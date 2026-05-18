@@ -5,7 +5,7 @@ import type { Song } from '../songs/types';
 
 const INITIAL_BATCH_SIZE = 20;
 
-// Module-level cache to persist songs across navigations
+// Persists the loaded list across navigations/remounts.
 let cachedSongs: Song[] = [];
 let cacheTimestamp = 0;
 
@@ -17,59 +17,48 @@ type UseSongsProgressiveLoadResult = {
   refetch: () => Promise<void>;
 };
 
-const useSongsProgressiveLoad = (): UseSongsProgressiveLoadResult => {
-  const hasCachedData = cachedSongs.length > 0;
-  const [songs, setSongs] = useState<Song[]>(cachedSongs);
-  const [loading, setLoading] = useState(!hasCachedData);
+const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult => {
+  const initialSongs = cachedSongs.length > 0 ? cachedSongs : (seed && seed.length > 0 ? seed : []);
+  const [songs, setSongs] = useState<Song[]>(initialSongs);
+  const [loading, setLoading] = useState(initialSongs.length === 0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const mountTimestampRef = useRef(cacheTimestamp);
 
-  const fetchSongs = useCallback(async (isRefetch = false) => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
+  const fetchSongs = useCallback(async () => {
+    if (abortControllerRef.current) abortControllerRef.current.abort();
     abortControllerRef.current = new AbortController();
     const signal = abortControllerRef.current.signal;
-
-    // Only show loading if we don't have cached data
-    if (cachedSongs.length === 0) setLoading(true);
     setError(null);
 
     try {
-      // Fetch initial batch
-      const params = new URLSearchParams();
-      params.set('limit', String(INITIAL_BATCH_SIZE));
-      const initialRes = await fetch(`/api/songs?${params.toString()}`, { signal });
-      if (!initialRes.ok) throw new Error(`Failed to fetch songs: ${initialRes.status}`);
-      const initialData = await initialRes.json();
-      const initialSongs: Song[] = initialData.songs;
-      if (signal.aborted) return;
+      // Fast first paint only when there is nothing to show yet (no SSR
+      // seed and an empty cache). A seeded list skips straight to the
+      // full fetch below, so there is no visible 50->20 shrink.
+      if (cachedSongs.length === 0) {
+        setLoading(true);
+        const res = await fetch(`/api/songs?limit=${INITIAL_BATCH_SIZE}`, { signal });
+        if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
+        const data = await res.json();
+        if (signal.aborted) return;
+        cachedSongs = data.songs;
+        cacheTimestamp = Date.now();
+        setSongs(data.songs);
+        setLoading(false);
+      }
 
-      // Update cache and state with initial batch
-      cachedSongs = initialSongs;
-      cacheTimestamp = Date.now();
-      setSongs(initialSongs);
-      setLoading(false);
-
-      if (initialSongs.length < INITIAL_BATCH_SIZE) return;
-
-      // Fetch remaining in background
+      // Load the whole corpus (recency-ordered) and swap it in. This is
+      // the only path that loads songs beyond the SSR seed/initial batch.
       setLoadingMore(true);
-      const remainingParams = new URLSearchParams();
-      remainingParams.set('offset', String(INITIAL_BATCH_SIZE));
-      const remainingRes = await fetch(`/api/songs?${remainingParams.toString()}`, { signal });
-      if (!remainingRes.ok) throw new Error(`Failed to fetch remaining songs: ${remainingRes.status}`);
-      const remainingData = await remainingRes.json();
+      const res = await fetch('/api/songs?offset=0', { signal });
+      if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
+      const data = await res.json();
       if (signal.aborted) return;
-
-      const loadedIds = new Set(initialSongs.map(s => s.id));
-      const newSongs = (remainingData.songs as Song[]).filter(s => !loadedIds.has(s.id));
-      const allSongs = [...initialSongs, ...newSongs];
-      cachedSongs = allSongs;
+      cachedSongs = data.songs;
       cacheTimestamp = Date.now();
-      setSongs(allSongs);
+      setSongs(data.songs);
+      setLoading(false);
       setLoadingMore(false);
     } catch (err) {
       if (signal.aborted) return;
@@ -81,7 +70,11 @@ const useSongsProgressiveLoad = (): UseSongsProgressiveLoadResult => {
   }, []);
 
   useEffect(() => {
-    // If cache was updated by another instance, sync state
+    if (seed && seed.length > 0 && cachedSongs.length === 0) {
+      cachedSongs = seed;
+      cacheTimestamp = Date.now();
+      mountTimestampRef.current = cacheTimestamp;
+    }
     if (cacheTimestamp > mountTimestampRef.current && cachedSongs.length > 0) {
       setSongs(cachedSongs);
       mountTimestampRef.current = cacheTimestamp;
@@ -90,11 +83,10 @@ const useSongsProgressiveLoad = (): UseSongsProgressiveLoadResult => {
     return () => {
       if (abortControllerRef.current) abortControllerRef.current.abort();
     };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchSongs]);
 
-  const refetch = useCallback(async () => {
-    await fetchSongs(true);
-  }, [fetchSongs]);
+  const refetch = useCallback(() => fetchSongs(), [fetchSongs]);
 
   return { songs, loading, loadingMore, error, refetch };
 };

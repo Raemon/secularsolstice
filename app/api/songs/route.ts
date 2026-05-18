@@ -1,6 +1,10 @@
 import { NextResponse } from 'next/server';
 import { createSong, findVersionBySongTitleAndLabel, listSongsWithVersions, listSongsWithVersionsPaginated, createVersionWithLineage } from '@/lib/songsRepository';
 
+// Serve from cache and revalidate in the background so a stale list never
+// blocks navigation. `public` is fine while the corpus is public.
+const LIST_CACHE_CONTROL = 'public, s-maxage=15, stale-while-revalidate=60';
+
 export async function GET(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
@@ -32,11 +36,11 @@ export async function GET(request: Request) {
       const excludeIds = excludeIdsParam ? excludeIdsParam.split(',').filter(Boolean) : [];
       const maxVersions = maxVersionsParam ? parseInt(maxVersionsParam, 10) : undefined;
       const result = await listSongsWithVersionsPaginated({ limit, offset, excludeIds, maxVersions });
-      return NextResponse.json(result);
+      return NextResponse.json(result, { headers: { 'Cache-Control': LIST_CACHE_CONTROL } });
     }
 
     const songs = await listSongsWithVersions();
-    return NextResponse.json({ songs });
+    return NextResponse.json({ songs }, { headers: { 'Cache-Control': LIST_CACHE_CONTROL } });
   } catch (error) {
     console.error('Failed to load songs from database:', error);
     const errorMessage = error instanceof Error ? error.message : String(error);
