@@ -11,6 +11,8 @@ const CONCURRENT_TOOLS = new Set(['web_search', 'fetch_url']);
 // conversation and sends it back, with these tool results, for the next turn.
 
 export const maxDuration = 300;
+/** Slow tools stop by here, leaving time to send what the turn did. */
+const TOOL_DEADLINE_MS = 280_000;
 
 const MAX_TOKENS = 32000;
 const MAX_MESSAGES = 600;
@@ -24,6 +26,7 @@ const isMessage = (m: unknown): m is Anthropic.MessageParam =>
 const TOOLS: Anthropic.Tool[] = TOOL_DEFINITIONS.map(t => ({ name: t.name, description: t.description, input_schema: t.input_schema }));
 
 export async function POST(request: Request) {
+  const began = Date.now();
   if (!process.env.ANTHROPIC_API_KEY) return Response.json({ error: 'Claude isn’t set up on this server (no ANTHROPIC_API_KEY).' }, { status: 503 });
   const text = await request.text();
   if (text.length > MAX_BODY) return Response.json({ error: 'This conversation is too long: start a new one.' }, { status: 413 });
@@ -81,9 +84,10 @@ export async function POST(request: Request) {
         if (message.stop_reason === 'tool_use') {
           const calls = message.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
           const timed = async (block: Anthropic.ToolUseBlock): Promise<ToolRun> => {
-            const began = Date.now();
-            const result = await runTool(actor, block.name, block.input, { searchModel });
-            return { id: block.id, name: block.name, input: block.input, result, ms: Date.now() - began };
+            const started = Date.now();
+            const signal = AbortSignal.any([request.signal, AbortSignal.timeout(Math.max(5_000, TOOL_DEADLINE_MS - (started - began)))]);
+            const result = await runTool(actor, block.name, block.input, { searchModel, signal });
+            return { id: block.id, name: block.name, input: block.input, result, ms: Date.now() - started };
           };
           const early = new Map(calls.filter(b => CONCURRENT_TOOLS.has(b.name)).map(b => [b.id, timed(b)]));
           for (const block of calls) {
