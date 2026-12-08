@@ -5,6 +5,7 @@ import { useSearchParams } from 'next/navigation';
 import type { Program } from './types';
 import ProgramItem from './ProgramItem';
 import NewProgramButton from './programBrowser/components/NewProgramButton';
+import ImportProgramButton from './assistant/ImportProgramButton';
 import useProgramsProgressiveLoad from '../hooks/useProgramsProgressiveLoad';
 
 type ProgramsListProps = {
@@ -72,6 +73,7 @@ const ProgramsList = ({ initialPrograms }: ProgramsListProps = {}) => {
             >Recent</button>
           </div>
           <NewProgramButton className="text-xs text-gray-400 hover:underline whitespace-nowrap" />
+          <ImportProgramButton />
         </div>
         {filteredPrograms.map((program) => (
           <ProgramItem key={program.id} program={program} />
