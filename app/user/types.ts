@@ -5,6 +5,8 @@ export type User = {
   performed_program_ids: string[];
   is_admin: boolean;
   ever_set_username: boolean;
+  /** Absent where the user just logged in with a password. */
+  has_password?: boolean;
 };
 
 export type AuthBody = {

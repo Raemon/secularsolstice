@@ -16,6 +16,7 @@
     "db:bootstrap": "tsx scripts/bootstrapDb.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.18.0",
     "@aws-sdk/client-s3": "^3.958.0",
     "@floating-ui/react-dom": "^2.1.6",
     "@neondatabase/serverless": "^1.0.2",
