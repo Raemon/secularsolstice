@@ -25,7 +25,6 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
   const [locked, setLocked] = useState(false);
   const [createdBy, setCreatedBy] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
 
   useEffect(() => {
     const loadProgram = async () => {
@@ -61,7 +60,6 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
 
   const handleSave = async () => {
     setSaving(true);
-    setSaveSuccess(false);
     try {
       let body: Record<string, unknown>;
       if (program?.locked && canToggleLock) {
@@ -126,8 +124,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
     );
   }
 
-  const isLocked = program?.locked ?? false;
-  const fieldsDisabled = isLocked;
+  const fieldsDisabled = program.locked;
 
   return (
     <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-2xl mx-auto overflow-x-hidden">
@@ -139,7 +136,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
         </button>
         Edit Program
       </h2>
-      {isLocked && <div className="mb-4 text-yellow-500 text-sm">This program is locked. {canToggleLock ? 'Unlock it to edit other fields.' : 'Only the creator or an admin can unlock it.'}</div>}
+      {fieldsDisabled && <div className="mb-4 text-yellow-500 text-sm">This program is locked. {canToggleLock ? 'Unlock it to edit other fields.' : 'Only the creator or an admin can unlock it.'}</div>}
       <div className="space-y-4">
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Title</label>
@@ -169,27 +166,17 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
           <input type="checkbox" checked={isSubprogram} readOnly />
           <span>Mark as subprogram (hidden from main dropdown)</span>
         </div>
-        {canToggleLock ? (
-          <div className="flex items-center gap-2 text-sm text-gray-200 cursor-pointer" onClick={() => setLocked(!locked)}>
-            <input type="checkbox" checked={locked} readOnly />
-            <span>Lock program (prevent others from editing)</span>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2 text-sm text-gray-200 opacity-50 cursor-not-allowed">
-            <input type="checkbox" checked={locked} disabled />
-            <span>Lock program (prevent others from editing)</span>
-          </div>
-        )}
+        <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setLocked(!locked)}>
+          <input type="checkbox" checked={locked} readOnly disabled={!canToggleLock} />
+          <span>Lock program (prevent others from editing)</span>
+        </div>
         {isAdmin && (
           <div className={fieldsDisabled ? 'opacity-50' : ''}>
             <label className="block text-sm mb-1">Created By (admin only)</label>
             <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  disabled:cursor-not-allowed"/>
           </div>
         )}
-        <div className="flex items-center gap-2">
-          <button onClick={handleSave} disabled={saving || (isLocked && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
-          {saveSuccess && <span className="text-green-600">Saved!</span>}
-        </div>
+        <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
       </div>
       <ProgramChangelogList programId={programId} />
     </div>
