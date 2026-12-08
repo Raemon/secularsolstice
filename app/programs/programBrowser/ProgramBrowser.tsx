@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { usePathname } from 'next/navigation';
+import { usePathname, useRouter } from 'next/navigation';
 import VersionDetailPanel from '../../songs/VersionDetailPanel';
 import { useUser } from '../../contexts/UserContext';
 import type { Program, VersionOption } from '../types';
@@ -27,6 +27,7 @@ type ProgramBrowserProps = {
 
 const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
   const pathname = usePathname();
+  const router = useRouter();
   const { userName, canEdit, isAdmin, userId, loading: isLoadingUser } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
@@ -390,7 +391,8 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const handleCancelPendingChanges = useCallback(() => {
     setPendingElementChanges({});
     setIsEditingProgram(false);
-  }, []);
+    if (selectedProgramId) router.push(`/programs/${selectedProgramId}/script`);
+  }, [router, selectedProgramId]);
 
   const handleCreateSubprogram = useCallback(async (programId: string) => {
     if (!programId || !userName) {
