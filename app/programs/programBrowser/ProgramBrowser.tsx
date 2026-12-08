@@ -22,7 +22,7 @@ type ProgramBrowserProps = {
 
 const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserProps) => {
   const pathname = usePathname();
-  const { userName, canEdit, isAdmin, userId } = useUser();
+  const { userName, canEdit, isAdmin, userId, loading: isLoadingUser } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
@@ -36,6 +36,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
   const [programVersions, setProgramVersions] = useState<SongVersion[]>([]);
   const [isLoadingProgramVersions, setIsLoadingProgramVersions] = useState(false);
   const hasHydratedInitialVersion = useRef(false);
+  const hasAppliedInitialEditMode = useRef(false);
   const getBasePath = useCallback(
     () => (selectedProgramId ? `/programs/${selectedProgramId}` : '/programs'),
     [selectedProgramId],
@@ -248,6 +249,17 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
     clearSelection();
     setIsEditingProgram(true);
   };
+
+  useEffect(() => {
+    if (hasAppliedInitialEditMode.current) return;
+    if (isLoadingUser || isLoadingPrograms || !selectedProgramId) return;
+    hasAppliedInitialEditMode.current = true;
+    if (!new URLSearchParams(window.location.search).has('edit')) return;
+    window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
+    if (canEdit && (!isProgramLocked(selectedProgramId) || isAdmin)) {
+      handleEditClick();
+    }
+  });
 
   const handleVersionClickWithEditClose = useCallback((versionId: string, options?: { skipUrlUpdate?: boolean }) => {
     if (hasPendingChanges) {
