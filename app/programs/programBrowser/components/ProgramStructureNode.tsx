@@ -19,7 +19,7 @@ export type ProgramStructureNodeProps = {
   onElementClick: (versionId: string) => void;
   onReorderElements: (programId: string, reorderedElementIds: string[]) => void | Promise<void>;
   onChangeVersion: (programId: string, oldId: string, newId: string) => void | Promise<void>;
-  onAddElement: (programId: string, versionId: string) => void | Promise<void>;
+  onAddElement: (programId: string, versionId: string, options?: { saveImmediately?: boolean }) => void | Promise<void>;
   onRemoveElement: (programId: string, elementId: string) => void | Promise<void>;
   canEdit: boolean;
   isEditing?: boolean;

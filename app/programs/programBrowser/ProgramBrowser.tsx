@@ -363,9 +363,13 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }
   }, [effectiveProgramMap, isEditingProgram, userId]);
 
-  const handleAddElement = useCallback(async (programId: string, versionId: string) => {
+  // Newly created songs/speeches are saved straight away (saveImmediately) so
+  // they aren't lost if the user leaves edit mode without pressing Save.
+  // Only the new element is persisted; other pending edits stay pending.
+  const handleAddElement = useCallback(async (programId: string, versionId: string, options?: { saveImmediately?: boolean }) => {
     const program = effectiveProgramMap[programId];
-    if (!program) {
+    const savedProgram = programMap[programId];
+    if (!program || !savedProgram) {
       return;
     }
     if (program.elementIds.includes(versionId)) {
@@ -373,14 +377,19 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }
     const nextElementIds = [...program.elementIds, versionId];
     if (isEditingProgram) {
-      setPendingElementChanges((prev) => ({ ...prev, [programId]: nextElementIds }));
-      return;
+      setPendingElementChanges((prev) => (
+        prev[programId] || !options?.saveImmediately ? { ...prev, [programId]: nextElementIds } : prev
+      ));
+      if (!options?.saveImmediately) {
+        return;
+      }
     }
+    const savedElementIds = savedProgram.elementIds.includes(versionId) ? savedProgram.elementIds : [...savedProgram.elementIds, versionId];
     try {
       const response = await fetch(`/api/programs/${programId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: nextElementIds, programIds: program.programIds, userId }),
+        body: JSON.stringify({ elementIds: savedElementIds, programIds: savedProgram.programIds, userId }),
       });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
@@ -393,7 +402,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       console.error('Failed to add element:', err);
       setDataError(err instanceof Error ? err.message : 'Failed to add element');
     }
-  }, [effectiveProgramMap, isEditingProgram]);
+  }, [effectiveProgramMap, programMap, isEditingProgram, userId]);
 
   const handleRemoveElement = useCallback(async (programId: string, elementId: string) => {
     const program = effectiveProgramMap[programId];

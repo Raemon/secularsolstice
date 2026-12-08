@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useState } from 'react';
+import camelCase from 'lodash/camelCase';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
 type UseCreateSongOptions = {
@@ -11,28 +12,72 @@ type UseCreateSongOptions = {
   versionLabel?: string;
 };
 
+export type NewVersionFields = {
+  label: string;
+  content: string;
+  slideCredits: string;
+  programCredits: string;
+};
+
+const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '' });
+
+const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
+  const extension = defaultTags?.includes('speech') ? 'md' : 'cho';
+  return `${camelCase(title) || 'untitled'}.${extension}`;
+};
+
 const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, versionLabel }: UseCreateSongOptions) => {
   const [isCreatingSong, setIsCreatingSong] = useState(false);
   const [newSongTitle, setNewSongTitle] = useState('');
+  const [versionFields, setVersionFieldsState] = useState<NewVersionFields>(() => emptyVersionFields(versionLabel));
   const [isSubmittingSong, setIsSubmittingSong] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  const setVersionFields = useCallback((updates: Partial<NewVersionFields>) => {
+    setVersionFieldsState((prev) => ({ ...prev, ...updates }));
+  }, []);
+
+  const resetForm = useCallback(() => {
+    setNewSongTitle('');
+    setVersionFieldsState(emptyVersionFields(versionLabel));
+  }, [versionLabel]);
+
+  const labelPlaceholder = versionLabel || fallbackVersionLabel(newSongTitle, defaultTags);
+
   const handleCreateSong = useCallback(async () => {
-    if (!newSongTitle.trim()) {
+    const title = newSongTitle.trim();
+    if (!title) {
       const errorMessage = 'Song title is required';
       setError(errorMessage);
       onError?.(errorMessage);
       return;
     }
-    
+
+    const content = versionFields.content.trim();
+    const slideCredits = versionFields.slideCredits.trim();
+    const programCredits = versionFields.programCredits.trim();
+    const typedLabel = versionFields.label.trim();
+    const wantsVersion = Boolean(versionLabel || typedLabel || content || slideCredits || programCredits);
+    const label = typedLabel || versionLabel || fallbackVersionLabel(title, defaultTags);
+
     setIsSubmittingSong(true);
     setError(null);
-    
+
     try {
       const response = await fetch('/api/songs', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: newSongTitle.trim(), createdBy, tags: defaultTags, versionLabel }),
+        body: JSON.stringify({
+          title,
+          createdBy,
+          tags: defaultTags,
+          ...(wantsVersion && {
+            versionLabel: label,
+            content: content || null,
+            slideCredits: slideCredits || null,
+            programCredits: programCredits || null,
+          }),
+        }),
       });
 
       if (!response.ok) {
@@ -48,7 +93,7 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
 
       const data = await response.json();
       setIsCreatingSong(false);
-      setNewSongTitle('');
+      resetForm();
       await onSongCreated?.(data);
     } catch (err) {
       console.error('Error creating song:', err);
@@ -58,7 +103,7 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
     } finally {
       setIsSubmittingSong(false);
     }
-  }, [newSongTitle, createdBy, onSongCreated, onError, defaultTags, versionLabel, setIsCreatingSong, setNewSongTitle, setError, setIsSubmittingSong]);
+  }, [newSongTitle, versionFields, createdBy, onSongCreated, onError, defaultTags, versionLabel, resetForm]);
 
   const resetError = useCallback(() => setError(null), []);
 
@@ -67,6 +112,10 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
     setIsCreatingSong,
     newSongTitle,
     setNewSongTitle,
+    versionFields,
+    setVersionFields,
+    labelPlaceholder,
+    resetForm,
     isSubmittingSong,
     error,
     handleCreateSong,
@@ -75,4 +124,3 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
 };
 
 export default useCreateSong;
-
