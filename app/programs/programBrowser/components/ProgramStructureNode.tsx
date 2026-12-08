@@ -53,10 +53,9 @@ const ProgramStructureNode = ({
 }: ProgramStructureNodeProps): ReactElement => {
   const nextTrail = new Set(trail);
   nextTrail.add(current.id);
-  const isLocked = parentIsLocked ?? isProgramLocked?.(current.id) ?? false;
+  const isLocked = !!parentIsLocked || (isProgramLocked?.(current.id) ?? false);
 
   const dragDisabled = !canEdit || !isEditing || isLocked;
-  console.log('ProgramStructureNode drag state:', { programId: current.id, canEdit, isEditing, isLocked, dragDisabled, depth });
 
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
@@ -136,7 +135,7 @@ const ProgramStructureNode = ({
                 programMap={programMap}
                 versionMap={versionMap}
                 versions={versions}
-                parentIsLocked={isLocked || parentIsLocked}
+                parentIsLocked={isLocked}
                 selectedVersionId={selectedVersionId}
                 onElementClick={onElementClick}
                 onReorderElements={onReorderElements}
