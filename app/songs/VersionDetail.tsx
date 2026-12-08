@@ -6,14 +6,8 @@ import VersionDetailPanel from './VersionDetailPanel';
 import type { SongVersion } from './types';
 import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
-import { detectFileType } from '@/lib/lyricsExtractor';
-import { generateChordmarkRenderedContent } from '../chordmark-converter/clientRenderUtils';
-
-const emptyForm = {
-  label: '', content: '', audioUrl: '', slidesMovieUrl: '', slideMovieStart: 0,
-  playMovieAudio: false, bpm: 0, transpose: 0, previousVersionId: '', nextVersionId: '',
-  slideCredits: '', programCredits: '', blobUrl: '',
-};
+import { emptyVersionForm } from './versionForm';
+import { postNewVersion, validateNewVersion } from './postNewVersion';
 
 // Detail panel for a single version. The version (with content) is fetched
 // server-side per route; the persistent song list does not remount around it.
@@ -26,7 +20,7 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isArchiving, setIsArchiving] = useState(false);
   const [panelError, setPanelError] = useState<string | null>(null);
-  const [newVersionForm, setNewVersionForm] = useState(emptyForm);
+  const [newVersionForm, setNewVersionForm] = useState(emptyVersionForm);
 
   // Resolve the owning song from the persistent list for tags. Title and id
   // fall back to the server-fetched version so an off-seed song still works.
@@ -88,40 +82,16 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   };
 
   const handleSubmitVersion = async () => {
-    const trimmedLabel = newVersionForm.label.trim();
-    if (!trimmedLabel) { setPanelError('Label is required'); return; }
-    if (!userName || userName.trim().length < 3) {
-      setPanelError('Please set your username (at least 3 characters) before creating versions');
-      return;
-    }
+    const validationError = validateNewVersion(newVersionForm, userName);
+    if (validationError) { setPanelError(validationError); return; }
     if (!songId) { setPanelError('Could not determine song'); return; }
     setIsSubmitting(true);
     setPanelError(null);
     try {
-      const fileType = detectFileType(trimmedLabel, newVersionForm.content);
-      const renderedContent = fileType === 'chordmark' && newVersionForm.content
-        ? generateChordmarkRenderedContent(newVersionForm.content) : undefined;
-      const response = await fetch('/api/songs/versions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          songId, label: trimmedLabel, content: newVersionForm.content || null,
-          audioUrl: newVersionForm.audioUrl || null, slidesMovieUrl: newVersionForm.slidesMovieUrl || null,
-          slideMovieStart: newVersionForm.slideMovieStart ?? null, playMovieAudio: newVersionForm.playMovieAudio ?? false,
-          bpm: newVersionForm.bpm || null,
-          transpose: newVersionForm.transpose ?? null, previousVersionId: version.id || null,
-          createdBy: userName, renderedContent, slideCredits: newVersionForm.slideCredits || null,
-          programCredits: newVersionForm.programCredits || null, blobUrl: newVersionForm.blobUrl || null,
-        }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to create version');
-      }
-      const data = await response.json();
+      const created = await postNewVersion({ songId, form: newVersionForm, previousVersionId: version.id || null, userName });
       setCreating(false);
       await refetch();
-      router.push(`/songs/${songId}/${data.version.id}`);
+      router.push(`/songs/${songId}/${created.id}`);
     } catch (err) {
       console.error('Error creating version:', err);
       setPanelError(err instanceof Error ? err.message : 'Failed to create version');
