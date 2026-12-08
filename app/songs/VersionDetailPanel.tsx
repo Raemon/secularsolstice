@@ -10,6 +10,7 @@ import PastVersionUsage from './PastVersionUsage';
 import SongChangelogList from '../changelog/SongChangelogList';
 import Comments from './Comments';
 import type { SongVersion } from './types';
+import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
 
@@ -62,7 +63,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   previousVersions?: SongVersion[];
   isExpandedPreviousVersions?: boolean;
   isCreatingVersion?: boolean;
-  newVersionForm?: { label: string; content: string; audioUrl: string; slidesMovieUrl: string; slideMovieStart: number; playMovieAudio: boolean; bpm: number; transpose: number; previousVersionId: string; nextVersionId: string; slideCredits: string; programCredits: string; blobUrl: string };
+  newVersionForm?: VersionForm;
   isSubmitting?: boolean;
   isArchiving?: boolean;
   error?: string | null;
@@ -77,12 +78,25 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   onVersionClick?: (version: SongVersion) => void;
   onCreateVersionClick?: () => void;
   onCancelCreateVersion?: () => void;
-  onFormChange?: (updates: Partial<{ label: string; content: string; audioUrl: string; slidesMovieUrl: string; slideMovieStart: number; playMovieAudio: boolean; bpm: number; transpose: number; previousVersionId: string; nextVersionId: string; slideCredits: string; programCredits: string; blobUrl: string }>) => void;
+  onFormChange?: (updates: Partial<VersionForm>) => void;
   onSubmitVersion?: () => void;
   onArchiveVersion?: () => void;
   onTitleChange?: (newTitle: string) => void;
 }) => {
   const { canEdit, loading } = useUser();
+  const actionButtons = (
+    <VersionActionButtons
+      isCreatingVersion={isCreatingVersion}
+      version={version}
+      isSubmitting={isSubmitting}
+      isArchiving={isArchiving}
+      canEdit={canEdit}
+      onSubmitVersion={onSubmitVersion ?? (() => {})}
+      onArchiveVersion={onArchiveVersion ?? (() => {})}
+      onCreateVersionClick={onCreateVersionClick ?? (() => {})}
+      onCancelCreateVersion={onCancelCreateVersion ?? (() => {})}
+    />
+  );
 
   if (isLoadingVersion) {
     return (
@@ -123,33 +137,11 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
           Slides View
         </a>
         <GithubIOLink songTitle={songTitle} tags={initialTags} version={version} previousVersions={previousVersions} />
-          {canEdit || loading ? (
-            <VersionActionButtons
-              isCreatingVersion={isCreatingVersion}
-              version={version}
-              isSubmitting={isSubmitting}
-              isArchiving={isArchiving}
-              canEdit={canEdit}
-              onSubmitVersion={onSubmitVersion ?? (() => {})}
-              onArchiveVersion={onArchiveVersion ?? (() => {})}
-              onCreateVersionClick={onCreateVersionClick ?? (() => {})}
-              onCancelCreateVersion={onCancelCreateVersion ?? (() => {})}
-            />
-          ) : (
-            <Tooltip content="Log in to edit" placement="left-start">
-              <VersionActionButtons
-                isCreatingVersion={isCreatingVersion}
-                version={version}
-                isSubmitting={isSubmitting}
-                isArchiving={isArchiving}
-                canEdit={canEdit}
-                onSubmitVersion={onSubmitVersion ?? (() => {})}
-                onArchiveVersion={onArchiveVersion ?? (() => {})}
-                onCreateVersionClick={onCreateVersionClick ?? (() => {})}
-                onCancelCreateVersion={onCancelCreateVersion ?? (() => {})}
-              />
-            </Tooltip>
-          )}
+        {canEdit || loading ? actionButtons : (
+          <Tooltip content="Log in to edit" placement="left-start">
+            {actionButtons}
+          </Tooltip>
+        )}
       </div>
       
       {isCreatingVersion && newVersionForm ? (
