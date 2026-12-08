@@ -32,7 +32,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId ?? null);
   const [isEditingProgram, setIsEditingProgram] = useState(false);
   const [pendingElementChanges, setPendingElementChanges] = useState<PendingElementChanges>({});
-  const [pendingDeletions, setPendingDeletions] = useState<Set<string>>(new Set());
   const [isSavingChanges, setIsSavingChanges] = useState(false);
   const [programVersions, setProgramVersions] = useState<SongVersion[]>([]);
   const [isLoadingProgramVersions, setIsLoadingProgramVersions] = useState(false);
@@ -196,7 +195,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     return map;
   }, [programMap, pendingElementChanges, isEditingProgram]);
 
-  const hasPendingChanges = Object.keys(pendingElementChanges).length > 0 || pendingDeletions.size > 0;
+  const hasPendingChanges = Object.keys(pendingElementChanges).length > 0;
 
   const versionMap = useMemo(() => {
     const map: Record<string, VersionOption> = {};
@@ -232,7 +231,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       const confirmed = typeof window !== 'undefined' && window.confirm('You have unsaved changes. Discard them?');
       if (!confirmed) return;
       setPendingElementChanges({});
-      setPendingDeletions(new Set());
     }
     leaveEditPath();
     setSelectedProgramId(programId);
@@ -288,7 +286,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       const confirmed = typeof window !== 'undefined' && window.confirm('You have unsaved changes. Discard them?');
       if (!confirmed) return;
       setPendingElementChanges({});
-      setPendingDeletions(new Set());
     }
     leaveEditPath();
     setIsEditingProgram(false);
@@ -307,6 +304,26 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     setPrograms((prev) => prev.map((p) => (p.id === updatedProgram.id ? updatedProgram : p)));
   };
 
+  const persistElementIds = useCallback(async (programId: string, elementIds: string[], programIds: string[]) => {
+    try {
+      const response = await fetch(`/api/programs/${programId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ elementIds, programIds, userId }),
+      });
+      if (!response.ok) {
+        const errorData = await response.json().catch(() => ({}));
+        throw new Error(errorData.error || 'Failed to update program');
+      }
+      const data = await response.json();
+      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
+      setDataError(null);
+    } catch (err) {
+      console.error('Failed to update program:', err);
+      setDataError(err instanceof Error ? err.message : 'Failed to update program');
+    }
+  }, [userId]);
+
   const handleReorderElements = useCallback(async (programId: string, reorderedElementIds: string[]) => {
     const program = effectiveProgramMap[programId];
     if (!program) {
@@ -316,23 +333,8 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setPendingElementChanges((prev) => ({ ...prev, [programId]: reorderedElementIds }));
       return;
     }
-    try {
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: reorderedElementIds, programIds: program.programIds, userId }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to reorder elements');
-      }
-      const data = await response.json();
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
-    } catch (err) {
-      console.error('Failed to reorder elements:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to reorder elements');
-    }
-  }, [effectiveProgramMap, isEditingProgram]);
+    await persistElementIds(programId, reorderedElementIds, program.programIds);
+  }, [effectiveProgramMap, isEditingProgram, persistElementIds]);
 
   const handleChangeVersion = useCallback(async (programId: string, oldId: string, newId: string) => {
     const program = effectiveProgramMap[programId];
@@ -344,94 +346,30 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setPendingElementChanges((prev) => ({ ...prev, [programId]: nextElementIds }));
       return;
     }
-    try {
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: nextElementIds, programIds: program.programIds, userId }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to update program');
-      }
-      const data = await response.json();
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to change version:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to change version');
-    }
-  }, [effectiveProgramMap, isEditingProgram, userId]);
+    await persistElementIds(programId, nextElementIds, program.programIds);
+  }, [effectiveProgramMap, isEditingProgram, persistElementIds]);
 
-  // Newly created songs/speeches are saved straight away (saveImmediately) so
-  // they aren't lost if the user leaves edit mode without pressing Save.
-  // Only the new element is persisted; other pending edits stay pending.
-  const handleAddElement = useCallback(async (programId: string, versionId: string, options?: { saveImmediately?: boolean }) => {
-    const program = effectiveProgramMap[programId];
+  // Adds and removals are saved immediately, even in edit mode. Only the saved
+  // list changes on the server; any pending reorder for the program is kept.
+  const applyElementChange = useCallback(async (programId: string, change: (elementIds: string[]) => string[]) => {
     const savedProgram = programMap[programId];
-    if (!program || !savedProgram) {
+    if (!savedProgram) {
       return;
     }
-    if (program.elementIds.includes(versionId)) {
+    setPendingElementChanges((prev) => (prev[programId] ? { ...prev, [programId]: change(prev[programId]) } : prev));
+    await persistElementIds(programId, change(savedProgram.elementIds), savedProgram.programIds);
+  }, [programMap, persistElementIds]);
+
+  const handleAddElement = useCallback(async (programId: string, versionId: string) => {
+    if (effectiveProgramMap[programId]?.elementIds.includes(versionId)) {
       return;
     }
-    const nextElementIds = [...program.elementIds, versionId];
-    if (isEditingProgram) {
-      setPendingElementChanges((prev) => (
-        prev[programId] || !options?.saveImmediately ? { ...prev, [programId]: nextElementIds } : prev
-      ));
-      if (!options?.saveImmediately) {
-        return;
-      }
-    }
-    const savedElementIds = savedProgram.elementIds.includes(versionId) ? savedProgram.elementIds : [...savedProgram.elementIds, versionId];
-    try {
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: savedElementIds, programIds: savedProgram.programIds, userId }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to add element');
-      }
-      const data = await response.json();
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to add element:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to add element');
-    }
-  }, [effectiveProgramMap, programMap, isEditingProgram, userId]);
+    await applyElementChange(programId, (ids) => (ids.includes(versionId) ? ids : [...ids, versionId]));
+  }, [effectiveProgramMap, applyElementChange]);
 
   const handleRemoveElement = useCallback(async (programId: string, elementId: string) => {
-    const program = effectiveProgramMap[programId];
-    if (!program) {
-      return;
-    }
-    if (isEditingProgram) {
-      setPendingDeletions((prev) => new Set(prev).add(elementId));
-      return;
-    }
-    const nextElementIds = program.elementIds.filter((id) => id !== elementId);
-    try {
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: nextElementIds, programIds: program.programIds, userId }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to remove element');
-      }
-      const data = await response.json();
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to remove element:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to remove element');
-    }
-  }, [effectiveProgramMap, isEditingProgram]);
+    await applyElementChange(programId, (ids) => ids.filter((id) => id !== elementId));
+  }, [applyElementChange]);
 
   const handleSavePendingChanges = useCallback(async () => {
     const entries = Object.entries(pendingElementChanges);
@@ -439,19 +377,8 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     entries.forEach(([programId, elementIds]) => {
       programsToUpdate.set(programId, elementIds);
     });
-    if (pendingDeletions.size > 0) {
-      const hierarchyIds = collectProgramHierarchy(selectedProgramId);
-      programs.filter((p) => hierarchyIds.has(p.id)).forEach((program) => {
-        const currentElements = programsToUpdate.get(program.id) ?? program.elementIds;
-        const filteredElements = currentElements.filter((id) => !pendingDeletions.has(id));
-        if (filteredElements.length !== currentElements.length) {
-          programsToUpdate.set(program.id, filteredElements);
-        }
-      });
-    }
     if (programsToUpdate.size === 0) {
       setIsEditingProgram(false);
-      setPendingDeletions(new Set());
       return;
     }
     setIsSavingChanges(true);
@@ -500,16 +427,14 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setDataError(`Failed to save: ${errors.join(', ')}`);
     } else {
       setPendingElementChanges({});
-      setPendingDeletions(new Set());
       setIsEditingProgram(false);
       setDataError(null);
     }
     setIsSavingChanges(false);
-  }, [pendingElementChanges, pendingDeletions, programMap, programs, selectedProgramId, collectProgramHierarchy]);
+  }, [pendingElementChanges, programMap]);
 
   const handleCancelPendingChanges = useCallback(() => {
     setPendingElementChanges({});
-    setPendingDeletions(new Set());
     setIsEditingProgram(false);
   }, []);
 
@@ -742,7 +667,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onSongCreated={loadVersionOptions}
               onCreateSubprogram={handleCreateSubprogram}
               isProgramLocked={isProgramLocked}
-              pendingDeletions={pendingDeletions}
             />
           </div>  
           {selectedVersion ? (
