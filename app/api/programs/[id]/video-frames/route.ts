@@ -3,13 +3,14 @@ import { put } from '@vercel/blob';
 import { getProgramById, updateProgramVideoUrl } from '@/lib/programsRepository';
 import { getProgramBlobPrefix } from '@/lib/blobUtils';
 import { getUsernameById } from '@/lib/usersRepository';
+import { getSessionUserId } from '@/lib/session';
 
 export async function POST(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
     const {id: programId} = await params;
     const formData = await request.formData();
     const videoFile = formData.get('video') as File;
-    const userId = formData.get('userId') as string | null;
+    const userId = await getSessionUserId();
 
     if (!videoFile) {
       return NextResponse.json({error: 'No video file provided'}, {status: 400});

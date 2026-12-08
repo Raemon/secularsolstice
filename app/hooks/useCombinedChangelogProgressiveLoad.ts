@@ -171,7 +171,14 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     };
   }, [load]);
 
-  return { items, loading, loadingMore, error, hasMore, loadMore };
+  const oldestLoaded = (type: CombinedChangelogItem['type'], streamHasMore: boolean) => {
+    const createdAt = streamHasMore ? items.filter(item => item.type === type).at(-1)?.data.createdAt : undefined;
+    return createdAt ? new Date(createdAt).getTime() : -Infinity;
+  };
+  const cutoff = Math.max(oldestLoaded('song', songHasMore), oldestLoaded('program', programHasMore));
+  const visibleItems = items.filter(item => new Date(item.data.createdAt).getTime() >= cutoff);
+
+  return { items: visibleItems, loading, loadingMore, error, hasMore, loadMore };
 };
 
 export default useCombinedChangelogProgressiveLoad;

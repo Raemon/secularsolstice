@@ -9,6 +9,7 @@ import { generateSlidesFromChordmark } from '../../src/components/slides/slideGe
 import TransposeControls from './TransposeControls';
 import ChordmarkContent from './ChordmarkContent';
 import { CHORDMARK_STYLES } from './chordmarkStyles';
+import { sourceLineToSongLineIndex } from './chordUtils';
 
 export { CHORDMARK_STYLES } from './chordmarkStyles';
 
@@ -275,9 +276,9 @@ const ChordmarkRenderer = ({
   const lineCount = useMemo(() => content.split('\n').length, [content]);
 
   const handlePlayFromLine = useCallback((lineIndex: number) => {
-    setPlayerStartLine(lineIndex);
+    setPlayerStartLine(sourceLineToSongLineIndex(parsedSong.song, content, lineIndex));
     setShouldAutoPlay(true);
-  }, []);
+  }, [parsedSong.song, content]);
 
   // Memoized line numbers to avoid re-rendering on every content change
   const lineNumbers = useMemo(() => {

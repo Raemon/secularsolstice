@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getVotesSummary, upsertVote, deleteVote } from '@/lib/votesRepository';
 import { getVersionById } from '@/lib/songsRepository';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
 const VALID_WEIGHTS = new Set([-3, -1, 0, 1, 2, 3]);
 const VALID_TYPES = new Set(['Hate', 'Dislike', 'Eh', 'Like', 'Love', 'Easy', 'Med', 'Hard']);
@@ -47,7 +48,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { versionId, songId, userId, weight, type, category } = body;
+    const { versionId, songId, weight, type, category } = body;
+    const userId = await getSessionUserId();
 
     if (!versionId) {
       return NextResponse.json({ error: 'versionId is required' }, { status: 400 });
@@ -99,7 +101,7 @@ export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
-    const userId = searchParams.get('userId');
+    const userId = await getSessionUserId();
     const category = searchParams.get('category');
 
     if (!versionId) {

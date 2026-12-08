@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   try {
@@ -66,7 +67,8 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { versionId, content, userId } = body;
+    const { versionId, content } = body;
+    const userId = await getSessionUserId();
 
     if (!versionId || !content) {
       return NextResponse.json(
@@ -98,7 +100,8 @@ export async function POST(request: NextRequest) {
 export async function PUT(request: NextRequest) {
   try {
     const body = await request.json();
-    const { commentId, content, userId } = body;
+    const { commentId, content } = body;
+    const userId = await getSessionUserId();
 
     if (!commentId || !content) {
       return NextResponse.json(
