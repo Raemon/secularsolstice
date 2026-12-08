@@ -8,6 +8,7 @@ import { DEFAULT_INSTRUCTIONS } from '@/app/programs/assistant/protocol';
 // "Authorization: Bearer <token>".
 
 export const maxDuration = 300;
+const TOOL_DEADLINE_MS = 280_000;
 
 const PROTOCOL_VERSIONS = ['2025-06-18', '2025-03-26', '2024-11-05'];
 
@@ -44,7 +45,7 @@ const handle = async (actor: Actor, message: JsonRpcRequest) => {
     case 'tools/call': {
       const name = message.params?.name;
       if (typeof name !== 'string' || !TOOL_DEFINITIONS.some(t => t.name === name)) return failure(id, -32602, `Unknown tool: ${String(name)}`);
-      const output = await runTool(actor, name, message.params?.arguments ?? {});
+      const output = await runTool(actor, name, message.params?.arguments ?? {}, { signal: AbortSignal.timeout(TOOL_DEADLINE_MS) });
       return result(id, { content: [{ type: 'text', text: JSON.stringify(output, null, 2) }], isError: 'error' in output });
     }
     default:

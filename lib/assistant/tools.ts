@@ -105,7 +105,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'web_search',
-    description: 'Search the web. Another model searches, reads the pages it needs and reports back with sources. With fullText: true it returns a song\'s lyrics or a reading\'s text complete and word for word (use this to find the words of a new song), with the source and its credits. Takes 10–60 seconds; ask for several pieces in separate calls.',
+    description: 'Search the web. Another model searches, reads the pages it needs and reports back with sources. With fullText: true it reads the page with a song\'s lyrics or a reading\'s text and returns that page\'s text whole in `pages`, with which page has the complete words and its credits in `found` (use this to find the words of a new song). Takes 10–60 seconds; several calls in one turn run at the same time.',
     input_schema: { type: 'object', properties: { query: { ...STRING, description: 'e.g. "Brighter Than Today by Raymond Arnold, lyrics"' }, why: { ...STRING, description: 'what you need it for, so the search knows what to look for' }, fullText: { type: 'boolean' } }, required: ['query'] },
   },
   {
@@ -348,7 +348,8 @@ const setProgramStructure = async (actor: Actor, input: Input) => {
 
 const MAX_RESULT = 100_000;
 
-export type ToolOptions = { searchModel?: string };
+/** `signal` ends a slow tool (a web search) when the request's time runs out or the user stops it. */
+export type ToolOptions = { searchModel?: string; signal?: AbortSignal };
 
 /** Runs one tool as `actor`; errors come back as `{error}` for Claude to read and correct. */
 export const runTool = async (actor: Actor, name: string, rawInput: unknown, options: ToolOptions = {}): Promise<Record<string, unknown>> => {
@@ -368,7 +369,7 @@ export const runTool = async (actor: Actor, name: string, rawInput: unknown, opt
       case 'update_program': result = await updateProgramTool(actor, input); break;
       case 'set_program_structure': result = await setProgramStructure(actor, input); break;
       case 'fetch_url': result = await fetchDocument(requireStr(input, 'url'), Number(input.offset) || 0); break;
-      case 'web_search': result = await webSearch(requireStr(input, 'query'), str(input, 'why'), input.fullText === true, options.searchModel ?? DEFAULT_SEARCH_MODEL); break;
+      case 'web_search': result = await webSearch(requireStr(input, 'query'), str(input, 'why'), input.fullText === true, options.searchModel ?? DEFAULT_SEARCH_MODEL, options.signal); break;
       case 'call_api': {
         const query = typeof input.query === 'object' && input.query !== null ? Object.fromEntries(Object.entries(input.query).map(([k, v]) => [k, String(v)])) : undefined;
         result = await callApi(actor, { method: requireStr(input, 'method'), path: requireStr(input, 'path'), query, body: input.body });

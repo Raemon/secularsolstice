@@ -50,7 +50,7 @@ IMPORTING A PROGRAM
 
 NEW SONGS (on import or when asked to add one)
 - Tag it "song", "speech" or "activity", and give it programCredits naming its writer (and composer).
-- It needs its words. If you weren't given them, find them: web_search with fullText: true, naming the piece and its writer if known. Check that what comes back is the right piece (title, writer, and any lines you were given), then create the song with those words: lyrics as "lyrics.txt", a speech or reading as "speech.md". Then add a "README.md" version saying where the words came from (the source URL) and who wrote it.
+- It needs its words. If you weren't given them, find them: web_search with fullText: true, naming the piece and its writer if known. Check that what comes back is the right piece (title, writer, and any lines you were given), then take the words from the fetched page in the result's "pages" (only the words: no site navigation, ads or notes) and create the song with them: lyrics as "lyrics.txt", a speech or reading as "speech.md". Then add a "README.md" version saying where the words came from (the source URL) and who wrote it.
 - If the document's words differ from what you found, the document's are what the program will sing: use them, and note the difference in the README.
 - If you can't find trustworthy words, create the song with a "lyrics.txt" that says the lyrics are still needed, and list it in your summary.
 - Use web_search too for anything else you need to know: who wrote a piece, or which of several songs of the same name is meant.
