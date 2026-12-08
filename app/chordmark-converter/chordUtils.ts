@@ -81,7 +81,6 @@ export const chordToNotes = (chordSymbol: string, octaveOffset: number = 0): str
   return notes;
 };
 
-// Extract chord events with timing from a parsed song
 const isGeneratedLine = (line: ParsedSong['allLines'][number]) =>
   line.isFromSectionMultiply || line.isFromAutoRepeatChords || (line.isFromSectionCopy && line.type !== lineTypes.SECTION_LABEL);
 
@@ -91,6 +90,7 @@ export const sourceLineToSongLineIndex = (song: ParsedSong | null, content: stri
   return index === -1 ? sourceLine : index;
 };
 
+// Extract chord events with timing from a parsed song
 export const extractChordEvents = (song: ParsedSong | null, transposeSteps: number = 0): ChordEvent[] => {
   if (!song?.allLines) return [];
   

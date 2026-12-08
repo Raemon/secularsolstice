@@ -37,10 +37,9 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
   try {
     const {id} = await params;
     const body = await request.json();
-    const userId = await getSessionUserId();
 
     // Verify user from database - never trust client-sent isAdmin/userName
-    const verifiedUser = await getVerifiedUser(userId);
+    const verifiedUser = await getVerifiedUser(await getSessionUserId());
     
     // Handle element/program ID updates (reordering)
     if ('elementIds' in body || 'programIds' in body) {
