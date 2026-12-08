@@ -58,6 +58,9 @@ async function handleRegister(existingUser: DbUser[], username: string, password
 }
 
 export async function POST(request: NextRequest) {
+  if (!request.headers.get('content-type')?.includes('application/json')) {
+    return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
+  }
   try {
     const body: AuthBody = await request.json();
     const { username, password, mode } = body;
