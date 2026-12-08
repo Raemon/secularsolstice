@@ -10,7 +10,7 @@ import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 export type AddElementControlsProps = {
   programId: string;
   versions: VersionOption[];
-  onAddElement: (programId: string, versionId: string, options?: { saveImmediately?: boolean }) => void | Promise<void>;
+  onAddElement: (programId: string, versionId: string) => void | Promise<void>;
   onSongCreated?: (data?: { song?: SongRecord; version?: SongVersionRecord }) => Promise<void> | void;
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
   topLevelProgramTitle?: string;
@@ -82,7 +82,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.cho` : undefined}
         onSongCreated={async (data?: { song?: SongRecord; version?: SongVersionRecord }) => {
           if (data?.version?.id) {
-            await onAddElement(programId, data.version.id, { saveImmediately: true });
+            await onAddElement(programId, data.version.id);
           }
           if (onSongCreated) {
             await onSongCreated(data);
@@ -95,7 +95,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.md` : undefined}
         onSongCreated={async (data?: { song?: SongRecord; version?: SongVersionRecord }) => {
           if (data?.version?.id) {
-            await onAddElement(programId, data.version.id, { saveImmediately: true });
+            await onAddElement(programId, data.version.id);
           }
           if (onSongCreated) {
             await onSongCreated(data);
