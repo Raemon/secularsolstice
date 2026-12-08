@@ -17,7 +17,7 @@ export async function POST(request: NextRequest) {
 
     while (attempts < maxAttempts) {
       try {
-        const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username`;
+        const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
         return setSessionCookie(NextResponse.json(result[0]), result[0].id);
       } catch (insertError: any) {
         // Check if it's a duplicate key error
