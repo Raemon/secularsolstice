@@ -23,14 +23,14 @@ export async function POST(request: NextRequest) {
     const [songs, programs, comments, votes] = await Promise.all([
       listSongsWithAllVersions(),
       listPrograms(),
-      sql`SELECT * FROM comments`,
-      sql`SELECT * FROM votes`,
+      hasValidSecret ? [] : sql`SELECT * FROM comments`,
+      hasValidSecret ? [] : sql`SELECT * FROM votes`,
     ]);
     if (!songs.length) {
       return NextResponse.json({ error: 'No songs available to backup' }, { status: 400 });
     }
 
-    const buffer = await generateFullExportBuffer(songs, programs, { comments, votes });
+    const buffer = await generateFullExportBuffer(songs, programs, hasValidSecret ? {} : { comments, votes });
     const date = new Date().toISOString().split('T')[0];
     const filename = `songs-export-${date}.zip`;
 

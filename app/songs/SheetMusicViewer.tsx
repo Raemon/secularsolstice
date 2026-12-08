@@ -6,6 +6,7 @@ import { convertMusicXmlToChordmark, detectFileType } from '../../lib/lyricsExtr
 import ChordmarkRenderer from '../chordmark-converter/ChordmarkRenderer';
 import { useSheetMusicPlayback } from './useSheetMusicPlayback';
 import { fetchMusicXmlContent, detectMusicXmlFormat } from '../../lib/musicXmlUtils';
+import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
 
 type TabType = 'sheet-music' | 'lyrics-chords' | 'raw-mxml';
 
@@ -43,19 +44,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
     if (isMsczUrl) {
       const convertMscz = async () => {
         try {
-          // Get the lilypond server URL from config
-          let serverUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-          if (!serverUrl) {
-            try {
-              const configRes = await fetch('/api/config');
-              if (configRes.ok) {
-                const config = await configRes.json();
-                serverUrl = config.lilypondServerUrl;
-              }
-            } catch (e) {
-              console.warn('Failed to fetch config:', e);
-            }
-          }
+          const serverUrl = await getLilypondServerUrl();
           // Fetch the .mscz file
           const response = await fetch(url);
           if (!response.ok) return;

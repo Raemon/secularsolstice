@@ -6,6 +6,7 @@ import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
+import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
 
 const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | null => {
   const ext = pathname.split('.').pop()?.toLowerCase();
@@ -52,19 +53,7 @@ const MuseScorePreview = ({ url, filename, version }: { url: string; filename: s
       setIsConverting(true);
       setError(null);
       try {
-        // Get the lilypond server URL from config (same server handles mscz conversion)
-        let serverUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-        if (!serverUrl) {
-          try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-              const config = await configRes.json();
-              serverUrl = config.lilypondServerUrl;
-            }
-          } catch (e) {
-            console.warn('Failed to fetch config:', e);
-          }
-        }
+        const serverUrl = await getLilypondServerUrl();
         // Fetch the .mscz file
         const response = await fetch(url);
         const blob = await response.blob();

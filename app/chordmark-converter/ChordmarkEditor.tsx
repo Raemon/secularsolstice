@@ -101,6 +101,15 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
   }, [parsedSong.error, renderedOutputs.renderError]);
 
   useEffect(() => {
+    if (debouncedValue === initialValueRef.current) return;
+    const payload: AutosaveSnapshot = {
+      value: debouncedValue,
+      savedAt: new Date().toISOString(),
+    };
+    persistAutosaveSnapshot(payload);
+  }, [debouncedValue, persistAutosaveSnapshot]);
+
+  useEffect(() => {
     if (!versionCreatedAt) {
       setPendingAutosave(null);
       return;
@@ -122,15 +131,6 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
       setPendingAutosave(null);
     }
   }, [versionCreatedAt, loadAutosaveSnapshot]);
-
-  useEffect(() => {
-    if (debouncedValue === initialValueRef.current) return;
-    const payload: AutosaveSnapshot = {
-      value: debouncedValue,
-      savedAt: new Date().toISOString(),
-    };
-    persistAutosaveSnapshot(payload);
-  }, [debouncedValue, persistAutosaveSnapshot]);
 
   const handleRestoreAutosave = () => {
     if (!pendingAutosave) {

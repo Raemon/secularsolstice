@@ -312,12 +312,16 @@ export async function POST(request: NextRequest) {
 
         sendProgress({ step: 'Restoring comments and votes...', completed: false });
         if (tableRows.comments) {
-          await sql`INSERT INTO comments SELECT * FROM json_populate_recordset(null::comments, ${tableRows.comments}::json) WHERE version_id IN (SELECT id FROM song_versions)`;
+          await sql`
+            INSERT INTO comments (id, version_id, content, created_by, created_at, privacy, user_id)
+            SELECT id, version_id, content, created_by, created_at, privacy, CASE WHEN user_id IN (SELECT id FROM users) THEN user_id END
+            FROM json_populate_recordset(null::comments, ${tableRows.comments}::json) WHERE version_id IN (SELECT id FROM song_versions)
+          `;
         }
         if (tableRows.votes) {
           await sql`
             INSERT INTO votes (id, weight, type, version_id, created_at, song_id, category, privacy, user_id, program_id)
-            SELECT id, weight, type, version_id, created_at, song_id, category, privacy, user_id, CASE WHEN program_id IN (SELECT id FROM programs) THEN program_id END
+            SELECT id, weight, type, version_id, created_at, song_id, category, privacy, CASE WHEN user_id IN (SELECT id FROM users) THEN user_id END, CASE WHEN program_id IN (SELECT id FROM programs) THEN program_id END
             FROM json_populate_recordset(null::votes, ${tableRows.votes}::json) WHERE version_id IN (SELECT id FROM song_versions)
           `;
         }
