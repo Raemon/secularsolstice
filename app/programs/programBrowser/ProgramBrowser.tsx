@@ -33,7 +33,7 @@ type ProgramBrowserProps = {
 const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { userName, canEdit, isAdmin, userId, loading: isLoadingUser } = useUser();
+  const { userName, canEdit, canUseClaude, isAdmin, userId, loading: isLoadingUser } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
@@ -58,23 +58,22 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }),
     [],
   );
-  const loadPrograms = useCallback(async (quiet = false) => {
-    if (!quiet) setIsLoadingPrograms(true);
+  const loadPrograms = useCallback(async () => {
+    setIsLoadingPrograms(true);
     try {
-      const response = await fetch('/api/programs', { cache: 'no-store' });
+      const response = await fetch('/api/programs');
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to load programs');
       }
       const data = await response.json();
       setPrograms(data.programs || []);
-      programsRef.current = data.programs || [];
       setDataError(null);
     } catch (err) {
       console.error('Failed to load programs:', err);
-      if (!quiet) setDataError(err instanceof Error ? err.message : 'Failed to load programs');
+      setDataError(err instanceof Error ? err.message : 'Failed to load programs');
     } finally {
-      if (!quiet) setIsLoadingPrograms(false);
+      setIsLoadingPrograms(false);
     }
   }, []);
 
@@ -112,10 +111,33 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     if (message) openAssistant(message);
   }, [selectedProgramId, openAssistant]);
 
-  const refreshAfterAssistant = useCallback(() => {
-    void loadPrograms(true);
+  const savesStarted = useRef(0);
+
+  // Claude has changed programs on the server. The user's own queued saves land first, a fetch that overlapped a save is
+  // fetched again, and an unsaved reorder in the editor keeps its order while taking in what Claude added or removed.
+  const refreshAfterAssistant = useCallback(async () => {
     void loadVersionOptions(true);
-  }, [loadPrograms, loadVersionOptions]);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await Promise.allSettled(Object.values(structureSaveQueue.current));
+      const before = savesStarted.current;
+      const response = await fetch('/api/programs', { cache: 'no-store' }).catch(() => null);
+      const data = response?.ok ? await response.json().catch(() => null) : null;
+      if (!data?.programs) return;
+      if (savesStarted.current !== before) continue;
+      const fresh: Program[] = data.programs;
+      setPrograms(fresh);
+      setPendingElementChanges((prev) => {
+        const next: PendingElementChanges = {};
+        Object.entries(prev).forEach(([programId, pending]) => {
+          const saved = fresh.find((p) => p.id === programId)?.elementIds;
+          if (!saved) return;
+          next[programId] = [...pending.filter((id) => saved.includes(id)), ...saved.filter((id) => !pending.includes(id))];
+        });
+        return next;
+      });
+      return;
+    }
+  }, [loadVersionOptions]);
 
   useEffect(() => {
     loadPrograms();
@@ -128,6 +150,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   // PATCHes for a program are queued and computed from the latest saved copy,
   // so rapid edits (e.g. two quick adds) don't overwrite each other.
   const saveProgramStructure = useCallback((programId: string, update: (saved: Program) => ProgramStructure): Promise<Program> => {
+    savesStarted.current += 1;
     const run = async (): Promise<Program> => {
       const saved = programsRef.current.find((p) => p.id === programId);
       if (!saved) throw new Error(`Program ${programId} not found`);
@@ -550,7 +573,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               />
             </div>
             <div className="mt-4 ml-1 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={() => setIsAssistantOpen((open) => !open)} onImportClick={() => setIsImportOpen(true)} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude ? () => setIsImportOpen(true) : undefined} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}
@@ -609,7 +632,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     </div>
       {isAssistantOpen && (
         <aside className="fixed bottom-0 right-0 top-[45px] z-[90] w-full sm:w-[var(--assistant-width)]">
-          <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={refreshAfterAssistant} onClose={() => setIsAssistantOpen(false)} />
+          <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={() => void refreshAfterAssistant()} onClose={() => setIsAssistantOpen(false)} />
         </aside>
       )}
       {isImportOpen && selectedProgram && (

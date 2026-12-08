@@ -5,9 +5,9 @@ import { useUser } from '../../contexts/UserContext';
 import ImportProgramModal from './ImportProgramModal';
 
 const ImportProgramButton = () => {
-  const { canEdit, loading } = useUser();
+  const { canUseClaude, loading } = useUser();
   const [open, setOpen] = useState(false);
-  if (loading || !canEdit) return null;
+  if (loading || !canUseClaude) return null;
   return (
     <>
       <button

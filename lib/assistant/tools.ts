@@ -99,8 +99,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'fetch_url',
-    description: 'Read a public web page or document as text. Google Docs, Sheets and Drive links are fetched as their plain-text export.',
-    input_schema: { type: 'object', properties: { url: STRING }, required: ['url'] },
+    description: 'Read a public web page or document as text. Google Docs, Sheets and Drive links are fetched as their plain-text export. Long documents come in pages: follow nextOffset.',
+    input_schema: { type: 'object', properties: { url: STRING, offset: { type: 'number', description: 'where to start reading, for long documents (from nextOffset)' } }, required: ['url'] },
   },
   {
     name: 'call_api',
@@ -359,7 +359,7 @@ export const runTool = async (actor: Actor, name: string, rawInput: unknown): Pr
       case 'create_program': result = await createProgramTool(actor, input); break;
       case 'update_program': result = await updateProgramTool(actor, input); break;
       case 'set_program_structure': result = await setProgramStructure(actor, input); break;
-      case 'fetch_url': result = await fetchDocument(requireStr(input, 'url')); break;
+      case 'fetch_url': result = await fetchDocument(requireStr(input, 'url'), Number(input.offset) || 0); break;
       case 'call_api': {
         const query = typeof input.query === 'object' && input.query !== null ? Object.fromEntries(Object.entries(input.query).map(([k, v]) => [k, String(v)])) : undefined;
         result = await callApi(actor, { method: requireStr(input, 'method'), path: requireStr(input, 'path'), query, body: input.body });

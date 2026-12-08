@@ -146,9 +146,11 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState('');
-  const [model, setModel] = useState<AskModel>(ASK_MODELS[0].id);
-  const [effort, setEffort] = useState<AskEffort>(ASK_EFFORTS[0].id);
-  const [instructions, setInstructions] = useState(DEFAULT_INSTRUCTIONS);
+  // The panel only renders in the browser (the page shows "Loading" until its data arrives), so storage can be read
+  // here, before an import's first message is sent.
+  const [model, setModel] = useState<AskModel>(() => ASK_MODELS.find(m => m.id === stored(MODEL_KEY))?.id ?? ASK_MODELS[0].id);
+  const [effort, setEffort] = useState<AskEffort>(() => ASK_EFFORTS.find(e => e.id === stored(EFFORT_KEY))?.id ?? ASK_EFFORTS[0].id);
+  const [instructions, setInstructions] = useState(() => stored(INSTRUCTIONS_KEY) ?? DEFAULT_INSTRUCTIONS);
   const [origin, setOrigin] = useState('');
   const history = useRef<Anthropic.MessageParam[]>([]);
   const log = useRef<HTMLDivElement>(null);
@@ -160,9 +162,6 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   contextRef.current = context;
 
   useEffect(() => {
-    setModel(ASK_MODELS.find(m => m.id === stored(MODEL_KEY))?.id ?? ASK_MODELS[0].id);
-    setEffort(ASK_EFFORTS.find(e => e.id === stored(EFFORT_KEY))?.id ?? ASK_EFFORTS[0].id);
-    setInstructions(stored(INSTRUCTIONS_KEY) ?? DEFAULT_INSTRUCTIONS);
     setOrigin(window.location.origin);
   }, []);
 
@@ -191,7 +190,6 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
       { type: 'text', text: said },
       { type: 'text', text: `OPEN ON THE PAGE: ${programId ? `program "${programTitle ?? ''}" (programId ${programId})` : 'no program'}` },
     ];
-    const sent = history.current.length;
     const last = history.current[history.current.length - 1];
     if (last?.role === 'user' && Array.isArray(last.content)) last.content.push(...content);
     else history.current.push({ role: 'user', content });
@@ -212,7 +210,11 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           },
           controller.signal,
         );
-        history.current.push({ role: 'assistant', content: done.content });
+        const calls = done.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+        const answered = done.stopReason === 'tool_use';
+        // A tool call cut off mid-answer was never run, and an unanswered tool call would make every later turn fail.
+        const kept = answered ? done.content : done.content.filter(b => b.type !== 'tool_use');
+        history.current.push({ role: 'assistant', content: kept.length ? kept : [{ type: 'text', text: '(no reply)', citations: null }] });
         const text = done.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('\n\n');
         const thinking = done.content.flatMap(b => (b.type === 'thinking' && b.thinking ? [b.thinking] : [])).join('\n\n') || undefined;
         if (text || thinking) setLast({ kind: 'claude', text, thinking, ms: performance.now() - began });
@@ -226,8 +228,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           add({ kind: 'note', text: 'Claude declined to continue.' });
           break;
         }
-        const calls = done.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
-        if (done.stopReason !== 'tool_use' || !calls.length) {
+        if (!answered || !calls.length) {
           if (done.stopReason === 'max_tokens') add({ kind: 'note', text: 'Claude ran out of room; say "continue" to let it go on.' });
           break;
         }
@@ -246,8 +247,12 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
     } catch (e) {
       const stopped = controller.signal.aborted;
       const detail = e instanceof Error ? e.message : String(e);
-      // A message that never got an answer is taken back; after tool results it stays, and the next message joins it.
-      if (history.current.length === sent + 1) history.current.length = sent;
+      // The server may have run some of the tools before the answer broke off, so Claude is told rather than the message
+      // being taken back. The note goes into the last user message, and the next message joins it.
+      const note: Anthropic.TextBlockParam = { type: 'text', text: `(Your answer here was ${stopped ? 'stopped by the user' : `cut off: ${detail}`}. Tools you called in it may have run: check what exists before redoing anything.)` };
+      const lastNow = history.current[history.current.length - 1];
+      if (lastNow?.role === 'user' && Array.isArray(lastNow.content)) lastNow.content.push(note);
+      else history.current.push({ role: 'user', content: [note] });
       setEntries(es => [...es.filter(x => !x.live), stopped ? { kind: 'note', text: 'Stopped.' } : { kind: 'claude', text: 'Claude couldn’t answer.', error: detail }]);
       onChanged();
     } finally {
