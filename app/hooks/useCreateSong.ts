@@ -17,9 +17,10 @@ export type NewVersionFields = {
   content: string;
   slideCredits: string;
   programCredits: string;
+  readme: string;
 };
 
-const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '' });
+const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '', readme: '' });
 
 const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
   const extension = defaultTags?.includes('speech') ? 'md' : 'cho';
@@ -56,6 +57,7 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
     const content = versionFields.content.trim();
     const slideCredits = versionFields.slideCredits.trim();
     const programCredits = versionFields.programCredits.trim();
+    const readme = versionFields.readme.trim();
     const typedLabel = versionFields.label.trim();
     const wantsVersion = Boolean(versionLabel || typedLabel || content || slideCredits || programCredits);
     const label = typedLabel || versionLabel || fallbackVersionLabel(title, defaultTags);
@@ -71,6 +73,7 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
           title,
           createdBy,
           tags: defaultTags,
+          readme: readme || null,
           ...(wantsVersion && {
             versionLabel: label,
             content: content || null,
