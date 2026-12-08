@@ -17,10 +17,21 @@ export type NewVersionFields = {
   content: string;
   slideCredits: string;
   programCredits: string;
-  readme: string;
+  readmeAuthor: string;
+  readmeTagline: string;
+  readmeNotes: string;
 };
 
-const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '', readme: '' });
+const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '', readmeAuthor: '', readmeTagline: '', readmeNotes: '' });
+
+// Matches the existing README.md convention: "*By Author*", "## tagline", then notes.
+export const buildReadmeContent = ({ readmeAuthor, readmeTagline, readmeNotes }: NewVersionFields): string => {
+  const author = readmeAuthor.trim().replace(/^(originally\s+written\s+)?by\s+/i, '');
+  const tagline = readmeTagline.trim();
+  const notes = readmeNotes.trim();
+  const header = [author && `*By ${author}*`, tagline && `## ${tagline}`].filter(Boolean).join('\n');
+  return [header, notes].filter(Boolean).join('\n\n');
+};
 
 const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
   const extension = defaultTags?.includes('speech') ? 'md' : 'cho';
@@ -57,7 +68,7 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
     const content = versionFields.content.trim();
     const slideCredits = versionFields.slideCredits.trim();
     const programCredits = versionFields.programCredits.trim();
-    const readme = versionFields.readme.trim();
+    const readme = buildReadmeContent(versionFields);
     const typedLabel = versionFields.label.trim();
     const wantsVersion = Boolean(versionLabel || typedLabel || content || slideCredits || programCredits);
     const label = typedLabel || versionLabel || fallbackVersionLabel(title, defaultTags);

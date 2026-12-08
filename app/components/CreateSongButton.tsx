@@ -2,7 +2,7 @@
 
 import { useEffect } from 'react';
 import { useUser } from '../contexts/UserContext';
-import useCreateSong from '../hooks/useCreateSong';
+import useCreateSong, { buildReadmeContent } from '../hooks/useCreateSong';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 import Tooltip from './Tooltip';
 
@@ -37,7 +37,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
     resetError();
   };
 
-  const hasTypedContent = Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim() || versionFields.readme.trim());
+  const hasTypedContent = Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim() || buildReadmeContent(versionFields));
   const dismissIfEmpty = () => {
     if (!hasTypedContent) closeModal();
   };
@@ -110,13 +110,6 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
                 rows={5}
                 className={`${fieldClass} font-mono resize-y`}
               />
-              <textarea
-                value={versionFields.readme}
-                onChange={(e) => setVersionFields({ readme: e.target.value })}
-                placeholder="Readme text: Originally written by..."
-                rows={2}
-                className={`${fieldClass} resize-y`}
-              />
               <div className="flex gap-1.5">
                 <input
                   type="text"
@@ -133,6 +126,28 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
                   className={fieldClass}
                 />
               </div>
+              <div className="text-[11px] uppercase tracking-wider text-gray-500 mt-2.5">Readme</div>
+              <input
+                type="text"
+                value={versionFields.readmeAuthor}
+                onChange={(e) => setVersionFields({ readmeAuthor: e.target.value })}
+                placeholder="Originally written by..."
+                className={fieldClass}
+              />
+              <input
+                type="text"
+                value={versionFields.readmeTagline}
+                onChange={(e) => setVersionFields({ readmeTagline: e.target.value })}
+                placeholder="One-line description"
+                className={fieldClass}
+              />
+              <textarea
+                value={versionFields.readmeNotes}
+                onChange={(e) => setVersionFields({ readmeNotes: e.target.value })}
+                placeholder="Notes, links to recordings..."
+                rows={2}
+                className={`${fieldClass} resize-y`}
+              />
             </div>
             {createSongError && (
               <div className="text-red-400 text-xs mb-3">{createSongError}</div>
