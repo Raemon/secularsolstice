@@ -1,7 +1,7 @@
 import path from 'path';
 import { promises as fs } from 'fs';
 import { put } from '@vercel/blob';
-import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, getLatestVersionBySongTitle, getLatestVersionIdForSong, addSongTags } from './songsRepository';
+import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, getLatestVersionBySongTitle, addSongTags } from './songsRepository';
 import { createProgram, getProgramByTitle, updateProgramElementIds } from './programsRepository';
 import { processVersionLilypondIfNeeded } from './lilypondRenderer';
 import sql from './db';
@@ -308,15 +308,7 @@ export const importSongDirectory = async (
         results.push(result);
         onResult?.(result);
       } else {
-        let previousVersionId: string | null = null;
-        try {
-          previousVersionId = await getLatestVersionIdForSong(songId!);
-        } catch (error) {
-          const result = { title: songTitle, label, status: 'failed', error: `Failed to get latest version: ${error instanceof Error ? error.message : 'unknown error'}` };
-          results.push(result);
-          onResult?.(result);
-          continue;
-        }
+        const previousVersionId = existingVersion?.existing?.id ?? null;
         if (file.isText) {
           try {
             const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
@@ -446,14 +438,7 @@ const importTextFile = async (
       onResult?.(result);
       return result;
     } else {
-      let previousVersionId: string | null = null;
-      try {
-        previousVersionId = await getLatestVersionIdForSong(songId!);
-      } catch (error) {
-        const result = { title, label, status: 'failed', error: `Failed to get latest version: ${error instanceof Error ? error.message : 'unknown error'}` };
-        onResult?.(result);
-        return result;
-      }
+      const previousVersionId = existingVersion?.existing?.id ?? null;
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
