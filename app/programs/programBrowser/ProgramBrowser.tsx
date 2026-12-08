@@ -15,6 +15,10 @@ import Link from 'next/link';
 
 type PendingElementChanges = Record<string, string[]>;
 
+type ProgramStructure = Pick<Program, 'elementIds' | 'programIds'>;
+
+const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+
 type ProgramBrowserProps = {
   initialProgramId?: string;
   initialVersionId?: string;
@@ -33,11 +37,11 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const [isEditingProgram, setIsEditingProgram] = useState(false);
   const [pendingElementChanges, setPendingElementChanges] = useState<PendingElementChanges>({});
   const [isSavingChanges, setIsSavingChanges] = useState(false);
-  const [programVersions, setProgramVersions] = useState<SongVersion[]>([]);
-  const [isLoadingProgramVersions, setIsLoadingProgramVersions] = useState(false);
   const hasHydratedInitialVersion = useRef(false);
   const hasAppliedInitialEditMode = useRef(false);
   const wasEditingProgram = useRef(false);
+  const programsRef = useRef<Program[]>([]);
+  const structureSaveQueue = useRef<Record<string, Promise<unknown>>>({});
   const getBasePath = useCallback(
     () => (selectedProgramId ? `/programs/${selectedProgramId}` : '/programs'),
     [selectedProgramId],
@@ -92,6 +96,49 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   }, [loadPrograms]);
 
   useEffect(() => {
+    programsRef.current = programs;
+  }, [programs]);
+
+  // PATCHes for a program are queued and computed from the latest saved copy,
+  // so rapid edits (e.g. two quick adds) don't overwrite each other.
+  const saveProgramStructure = useCallback((programId: string, update: (saved: Program) => ProgramStructure): Promise<Program> => {
+    const run = async (): Promise<Program> => {
+      const saved = programsRef.current.find((p) => p.id === programId);
+      if (!saved) throw new Error(`Program ${programId} not found`);
+      const { elementIds, programIds } = update(saved);
+      if (sameIds(elementIds, saved.elementIds) && sameIds(programIds, saved.programIds)) {
+        return saved;
+      }
+      const response = await fetch(`/api/programs/${programId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ elementIds, programIds, userId }),
+      });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) {
+        throw new Error(data.error || 'Failed to update program');
+      }
+      const updated: Program = data.program;
+      programsRef.current = programsRef.current.map((p) => (p.id === programId ? updated : p));
+      setPrograms((prev) => prev.map((p) => (p.id === programId ? updated : p)));
+      return updated;
+    };
+    const queued = (structureSaveQueue.current[programId] ?? Promise.resolve()).catch(() => undefined).then(run);
+    structureSaveQueue.current[programId] = queued;
+    return queued;
+  }, [userId]);
+
+  const saveElementIds = useCallback(async (programId: string, update: (savedElementIds: string[]) => string[]) => {
+    try {
+      await saveProgramStructure(programId, (saved) => ({ elementIds: update(saved.elementIds), programIds: saved.programIds }));
+      setDataError(null);
+    } catch (err) {
+      console.error('Failed to update program:', err);
+      setDataError(err instanceof Error ? err.message : 'Failed to update program');
+    }
+  }, [saveProgramStructure]);
+
+  useEffect(() => {
     loadVersionOptions();
   }, [loadVersionOptions]);
 
@@ -107,35 +154,14 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const replaceVersionInProgramHierarchy = useCallback(async (oldVersionId: string, newVersionId: string) => {
     const hierarchyIds = collectProgramHierarchy(selectedProgramId);
     const programsToUpdate = programs.filter((p) => hierarchyIds.has(p.id) && p.elementIds.includes(oldVersionId));
-    const updatePromises = programsToUpdate.map(async (program) => {
-      const nextElementIds = program.elementIds.map((id) => id === oldVersionId ? newVersionId : id);
-      try {
-        const response = await fetch(`/api/programs/${program.id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ elementIds: nextElementIds, programIds: program.programIds, userId }),
-        });
-        if (!response.ok) {
-          console.error(`Failed to update program ${program.id}`);
-          return null;
-        }
-        const data = await response.json();
-        return data.program as Program;
-      } catch (err) {
-        console.error(`Failed to update program ${program.id}:`, err);
-        return null;
-      }
-    });
-    const updatedPrograms = await Promise.all(updatePromises);
-    const successfulUpdates = updatedPrograms.filter((p): p is Program => p !== null);
-    if (successfulUpdates.length > 0) {
-      setPrograms((prev) => prev.map((p) => {
-        const updated = successfulUpdates.find((u) => u.id === p.id);
-        return updated ?? p;
-      }));
-    }
-  }, [programs, selectedProgramId, collectProgramHierarchy, userId]);
-  
+    await Promise.all(programsToUpdate.map((program) =>
+      saveProgramStructure(program.id, (saved) => ({
+        elementIds: saved.elementIds.map((id) => id === oldVersionId ? newVersionId : id),
+        programIds: saved.programIds,
+      })).catch((err) => console.error(`Failed to update program ${program.id}:`, err))
+    ));
+  }, [programs, selectedProgramId, collectProgramHierarchy, saveProgramStructure]);
+
   const handleVersionCreated = useCallback(async (newVersion: SongVersion) => {
     const oldVersionId = newVersion.previousVersionId;
     if (oldVersionId) {
@@ -181,7 +207,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     return map;
   }, [programs]);
 
-  // When editing, overlay pending changes on top of actual program data
   const effectiveProgramMap = useMemo(() => {
     if (!isEditingProgram || Object.keys(pendingElementChanges).length === 0) {
       return programMap;
@@ -195,7 +220,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     return map;
   }, [programMap, pendingElementChanges, isEditingProgram]);
 
-  const hasPendingChanges = Object.keys(pendingElementChanges).length > 0;
+  const hasPendingChanges = Object.entries(pendingElementChanges).some(
+    ([programId, elementIds]) => !programMap[programId] || !sameIds(elementIds, programMap[programId].elementIds),
+  );
 
   const versionMap = useMemo(() => {
     const map: Record<string, VersionOption> = {};
@@ -223,15 +250,19 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }
   }, [programs, selectedProgramId]);
 
+  const confirmDiscardPendingChanges = useCallback((): boolean => {
+    if (hasPendingChanges && !window.confirm('You have unsaved changes. Discard them?')) {
+      return false;
+    }
+    setPendingElementChanges({});
+    return true;
+  }, [hasPendingChanges]);
+
   const handleProgramSelect = (programId: string | null) => {
     if (selectedProgramId === programId) {
       return;
     }
-    if (hasPendingChanges) {
-      const confirmed = typeof window !== 'undefined' && window.confirm('You have unsaved changes. Discard them?');
-      if (!confirmed) return;
-      setPendingElementChanges({});
-    }
+    if (!confirmDiscardPendingChanges()) return;
     leaveEditPath();
     setSelectedProgramId(programId);
     setIsEditingProgram(false);
@@ -282,83 +313,44 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   }, [isEditingProgram, selectedProgramId]);
 
   const handleVersionClickWithEditClose = useCallback((versionId: string, options?: { skipUrlUpdate?: boolean }) => {
-    if (hasPendingChanges) {
-      const confirmed = typeof window !== 'undefined' && window.confirm('You have unsaved changes. Discard them?');
-      if (!confirmed) return;
-      setPendingElementChanges({});
-    }
+    if (!confirmDiscardPendingChanges()) return;
     leaveEditPath();
     setIsEditingProgram(false);
     return handleVersionClick(versionId, options);
-  }, [handleVersionClick, hasPendingChanges, leaveEditPath]);
+  }, [handleVersionClick, confirmDiscardPendingChanges, leaveEditPath]);
 
   const handleCloseEditPanel = () => {
-    if (hasPendingChanges) {
-      const confirmed = typeof window !== 'undefined' && window.confirm('You have unsaved changes. Discard them?');
-      if (!confirmed) return;
-    }
-    handleCancelPendingChanges();
+    if (!confirmDiscardPendingChanges()) return;
+    setIsEditingProgram(false);
   };
 
   const handleProgramUpdated = (updatedProgram: Program) => {
     setPrograms((prev) => prev.map((p) => (p.id === updatedProgram.id ? updatedProgram : p)));
   };
 
-  const persistElementIds = useCallback(async (programId: string, elementIds: string[], programIds: string[]) => {
-    try {
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds, programIds, userId }),
-      });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to update program');
-      }
-      const data = await response.json();
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? data.program : p)));
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to update program:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to update program');
-    }
-  }, [userId]);
-
   const handleReorderElements = useCallback(async (programId: string, reorderedElementIds: string[]) => {
-    const program = effectiveProgramMap[programId];
-    if (!program) {
-      return;
-    }
     if (isEditingProgram) {
       setPendingElementChanges((prev) => ({ ...prev, [programId]: reorderedElementIds }));
       return;
     }
-    await persistElementIds(programId, reorderedElementIds, program.programIds);
-  }, [effectiveProgramMap, isEditingProgram, persistElementIds]);
+    await saveElementIds(programId, () => reorderedElementIds);
+  }, [isEditingProgram, saveElementIds]);
 
   const handleChangeVersion = useCallback(async (programId: string, oldId: string, newId: string) => {
-    const program = effectiveProgramMap[programId];
-    if (!program) {
-      return;
-    }
-    const nextElementIds = program.elementIds.map((id) => id === oldId ? newId : id);
+    const swap = (ids: string[]) => ids.map((id) => id === oldId ? newId : id);
     if (isEditingProgram) {
-      setPendingElementChanges((prev) => ({ ...prev, [programId]: nextElementIds }));
+      setPendingElementChanges((prev) => ({ ...prev, [programId]: swap(prev[programId] ?? programMap[programId]?.elementIds ?? []) }));
       return;
     }
-    await persistElementIds(programId, nextElementIds, program.programIds);
-  }, [effectiveProgramMap, isEditingProgram, persistElementIds]);
+    await saveElementIds(programId, swap);
+  }, [isEditingProgram, programMap, saveElementIds]);
 
-  // Adds and removals are saved immediately, even in edit mode. Only the saved
-  // list changes on the server; any pending reorder for the program is kept.
+  // Adds and removals are saved immediately, even in edit mode, and also applied
+  // to any pending (unsaved) reorder of the same program so Save doesn't undo them.
   const applyElementChange = useCallback(async (programId: string, change: (elementIds: string[]) => string[]) => {
-    const savedProgram = programMap[programId];
-    if (!savedProgram) {
-      return;
-    }
     setPendingElementChanges((prev) => (prev[programId] ? { ...prev, [programId]: change(prev[programId]) } : prev));
-    await persistElementIds(programId, change(savedProgram.elementIds), savedProgram.programIds);
-  }, [programMap, persistElementIds]);
+    await saveElementIds(programId, change);
+  }, [saveElementIds]);
 
   const handleAddElement = useCallback(async (programId: string, versionId: string) => {
     if (effectiveProgramMap[programId]?.elementIds.includes(versionId)) {
@@ -373,53 +365,15 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
 
   const handleSavePendingChanges = useCallback(async () => {
     const entries = Object.entries(pendingElementChanges);
-    const programsToUpdate = new Map<string, string[]>();
-    entries.forEach(([programId, elementIds]) => {
-      programsToUpdate.set(programId, elementIds);
-    });
-    if (programsToUpdate.size === 0) {
-      setIsEditingProgram(false);
-      return;
-    }
     setIsSavingChanges(true);
     const results = await Promise.allSettled(
-      Array.from(programsToUpdate.entries()).map(async ([programId, elementIds]) => {
-        const program = programMap[programId];
-        if (!program) throw new Error(`Program ${programId} not found`);
-        const response = await fetch(`/api/programs/${programId}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ elementIds, programIds: program.programIds, userId }),
-        });
-        if (!response.ok) {
-          const errorData = await response.json().catch(() => ({}));
-          throw new Error(errorData.error || `Failed to update program ${programId}`);
-        }
-        const data = await response.json();
-        return { programId, program: data.program as Program };
-      })
+      entries.map(([programId, elementIds]) => saveProgramStructure(programId, (saved) => ({ elementIds, programIds: saved.programIds }))),
     );
-    const succeeded: Program[] = [];
-    const failedIds: string[] = [];
-    const errors: string[] = [];
-    results.forEach((result, index) => {
-      const programId = Array.from(programsToUpdate.keys())[index];
-      if (result.status === 'fulfilled') {
-        succeeded.push(result.value.program);
-      } else {
-        failedIds.push(programId);
-        errors.push(result.reason?.message || 'Unknown error');
-      }
-    });
-    if (succeeded.length > 0) {
-      setPrograms((prev) => prev.map((p) => {
-        const updated = succeeded.find((u) => u.id === p.id);
-        return updated ?? p;
-      }));
-    }
+    const failedIds = entries.filter((_, index) => results[index].status === 'rejected').map(([programId]) => programId);
+    const errors = results.flatMap((result) => (result.status === 'rejected' ? [result.reason?.message || 'Unknown error'] : []));
     if (failedIds.length > 0) {
       setPendingElementChanges((prev) => {
-        const next: Record<string, string[]> = {};
+        const next: PendingElementChanges = {};
         failedIds.forEach((id) => { if (prev[id]) next[id] = prev[id]; });
         return next;
       });
@@ -431,7 +385,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setDataError(null);
     }
     setIsSavingChanges(false);
-  }, [pendingElementChanges, programMap]);
+  }, [pendingElementChanges, saveProgramStructure]);
 
   const handleCancelPendingChanges = useCallback(() => {
     setPendingElementChanges({});
@@ -463,31 +417,16 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       }
       const newProgram: Program = createData.program;
       setPrograms((prev) => prev.some((p) => p.id === newProgram.id) ? prev : [...prev, newProgram]);
-      const updatedProgramIds = parentProgram.programIds.includes(newProgram.id) ? parentProgram.programIds : [...parentProgram.programIds, newProgram.id];
-      const patchResponse = await fetch(`/api/programs/${parentProgram.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds: parentProgram.elementIds, programIds: updatedProgramIds, userId }),
-      });
-      const patchData = await patchResponse.json().catch(() => ({}));
-      if (!patchResponse.ok) {
-        throw new Error(patchData.error || 'Failed to attach subprogram');
-      }
-      setPrograms((prev) => prev.map((p) => {
-        if (p.id === parentProgram.id) {
-          return patchData.program;
-        }
-        if (p.id === newProgram.id) {
-          return newProgram;
-        }
-        return p;
+      await saveProgramStructure(parentProgram.id, (saved) => ({
+        elementIds: saved.elementIds,
+        programIds: saved.programIds.includes(newProgram.id) ? saved.programIds : [...saved.programIds, newProgram.id],
       }));
       setDataError(null);
     } catch (err) {
       console.error('Failed to create subprogram:', err);
       setDataError(err instanceof Error ? err.message : 'Failed to create subprogram');
     }
-  }, [programMap, userName]);
+  }, [programMap, userName, saveProgramStructure]);
 
   const containsVersion = useCallback(
     (program: Program | null, targetVersionId: string, visited: Set<string>): boolean => {
@@ -536,66 +475,11 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   ]);
 
   useEffect(() => {
-    // Clear version selection when navigating back to program list or program detail (without version)
-    // Pathname patterns:
-    // - /programs -> no version
-    // - /programs/[programId] -> no version
-    // - /programs/[programId]/[versionId] -> has version
     const segments = pathname.split('/').filter(Boolean);
     if (segments[0] === 'programs' && segments.length <= 2) {
       clearSelection();
     }
   }, [pathname, clearSelection]);
-
-  useEffect(() => {
-    const loadProgramVersions = async () => {
-      if (!selectedProgramId || !selectedProgram || selectedVersion || isEditingProgram) {
-        setProgramVersions([]);
-        return;
-      }
-      const collectVersionIds = (program: Program | null, visited: Set<string> = new Set()): string[] => {
-        if (!program || visited.has(program.id)) {
-          return [];
-        }
-        visited.add(program.id);
-        let ids: string[] = [...program.elementIds];
-        for (const childId of program.programIds) {
-          const childProgram = effectiveProgramMap[childId] || null;
-          ids = ids.concat(collectVersionIds(childProgram, visited));
-        }
-        visited.delete(program.id);
-        return ids;
-      };
-      const versionIds = collectVersionIds(selectedProgram);
-      if (versionIds.length === 0) {
-        setProgramVersions([]);
-        return;
-      }
-      setIsLoadingProgramVersions(true);
-      try {
-        const response = await fetch('/api/songs/versions/batch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ versionIds }),
-        });
-        if (!response.ok) {
-          throw new Error('Failed to load program versions');
-        }
-        const data = await response.json();
-        const versionsMap = data.versions || {};
-        const orderedVersions = versionIds
-          .map((id) => versionsMap[id])
-          .filter((v): v is SongVersion => v !== undefined);
-        setProgramVersions(orderedVersions);
-      } catch (err) {
-        console.error('Failed to load program versions:', err);
-        setProgramVersions([]);
-      } finally {
-        setIsLoadingProgramVersions(false);
-      }
-    };
-    loadProgramVersions();
-  }, [selectedProgramId, selectedProgram, selectedVersion, isEditingProgram, effectiveProgramMap]);
 
   if (loading) {
     return (
@@ -702,31 +586,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 onProgramUpdated={handleProgramUpdated}
               />
             </div>
-          ) : (
-            null
-            // <div className="flex-3 flex-grow min-w-0">
-            //   {isLoadingProgramVersions ? (
-            //     <div className="text-gray-400 text-sm">Loading versions...</div>
-            //   ) : programVersions.length > 0 ? (
-            //     <div className="space-y-8">
-            //       {programVersions.map((version) => (
-            //         <VersionDetailPanel
-            //           key={version.id}
-            //           songTitle={(versionMap[version.id]?.songTitle || version.label || '').replace(/_/g, ' ')}
-            //           version={version}
-            //           songId={version.songId}
-            //           tags={versionMap[version.id]?.tags || []}
-            //           hideComments
-            //           hideHistory
-            //           hidePastUsage
-            //         />
-            //       ))}
-            //     </div>
-            //   ) : selectedProgramId ? (
-            //     <div className="text-gray-400 text-sm">No versions in this program.</div>
-            //   ) : null}
-            // </div>
-          )}
+          ) : null}
         </div>
       </div>
     </div>

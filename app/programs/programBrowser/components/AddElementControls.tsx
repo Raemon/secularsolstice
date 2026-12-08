@@ -18,9 +18,6 @@ export type AddElementControlsProps = {
 };
 
 const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, onCreateSubprogram, topLevelProgramTitle, disabled }: AddElementControlsProps) => {
-  if (disabled) {
-    return null;
-  }
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -58,6 +55,17 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     };
   }, [searchTerm]);
 
+  if (disabled) {
+    return null;
+  }
+
+  const handleNewVersionCreated = async (data?: { song?: SongRecord; version?: SongVersionRecord }) => {
+    if (data?.version?.id) {
+      await onAddElement(programId, data.version.id);
+    }
+    await onSongCreated?.(data);
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (!filteredVersions.length) {
       return;
@@ -80,27 +88,13 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     <div className="flex flex-wrap items-center gap-2">
       <CreateSongButton
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.cho` : undefined}
-        onSongCreated={async (data?: { song?: SongRecord; version?: SongVersionRecord }) => {
-          if (data?.version?.id) {
-            await onAddElement(programId, data.version.id);
-          }
-          if (onSongCreated) {
-            await onSongCreated(data);
-          }
-        }}
+        onSongCreated={handleNewVersionCreated}
       />
       <CreateSongButton
         defaultTags={['speech']}
         buttonText="+ Speech"
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.md` : undefined}
-        onSongCreated={async (data?: { song?: SongRecord; version?: SongVersionRecord }) => {
-          if (data?.version?.id) {
-            await onAddElement(programId, data.version.id);
-          }
-          if (onSongCreated) {
-            await onSongCreated(data);
-          }
-        }}
+        onSongCreated={handleNewVersionCreated}
       />
       {onCreateSubprogram && (
         <button
