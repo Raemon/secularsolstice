@@ -247,7 +247,7 @@ export const updateProgram = async (programId: string, updates: {title?: string;
       case when ${hasForeword} then ${updates.printProgramForeword ?? null} else lv.print_program_foreword end,
       case when ${hasEpitaph} then ${updates.printProgramEpitaph ?? null} else lv.print_program_epitaph end,
       case when ${hasLocked} then ${updates.locked ?? false} else lv.locked end,
-      coalesce(${versionCreatedBy ?? null}::text, case when ${hasCreatedBy} then ${updates.createdBy ?? null} else lv.created_by end)
+      case when ${hasCreatedBy} then ${updates.createdBy ?? null} else coalesce(${versionCreatedBy ?? null}::text, lv.created_by) end
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false

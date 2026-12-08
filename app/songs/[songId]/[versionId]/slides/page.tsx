@@ -82,7 +82,7 @@ const SongSlidesPage = () => {
   const handleSlideChange = (currentSlide: number) => {
     if (!slideData) return;
     const startAt = slideData.slideMovieStart ?? 1;
-    if (slideData.slidesMovieUrl && currentSlide >= startAt) {
+    if (slideData.slidesMovieUrl && currentSlide + 1 >= startAt) {
       if (backgroundMovieUrl !== slideData.slidesMovieUrl) {
         setBackgroundMovieUrl(slideData.slidesMovieUrl);
       }

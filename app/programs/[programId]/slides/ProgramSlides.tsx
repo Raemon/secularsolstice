@@ -375,6 +375,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         setProgramFrames(prev => ({ ...prev, [nextProgramId]: frames }));
       } catch (error) {
         console.error(`Error extracting frames from video for program ${nextProgramId}:`, error);
+        setProgramFrames(prev => ({ ...prev, [nextProgramId]: [] }));
       } finally {
         setIsExtractingFrames(false);
         setExtractingProgramId(null);

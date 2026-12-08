@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { put } from '@vercel/blob';
-import { updateProgramVideoUrl } from '@/lib/programsRepository';
+import { getProgramById, updateProgramVideoUrl } from '@/lib/programsRepository';
 import { getProgramBlobPrefix } from '@/lib/blobUtils';
 import { getUsernameById } from '@/lib/usersRepository';
 
@@ -13,6 +13,14 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
 
     if (!videoFile) {
       return NextResponse.json({error: 'No video file provided'}, {status: 400});
+    }
+
+    const program = await getProgramById(programId);
+    if (!program) {
+      return NextResponse.json({error: 'Program not found'}, {status: 404});
+    }
+    if (program.locked) {
+      return NextResponse.json({error: 'Program is locked'}, {status: 403});
     }
 
     const token = process.env.BLOB_READ_WRITE_TOKEN;
