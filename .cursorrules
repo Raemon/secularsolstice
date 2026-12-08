@@ -18,7 +18,7 @@ npx tsx scripts/aiAdminLogin.ts delete
 
 Or use curl directly:
 ```bash
-curl -X POST http://localhost:PORT/api/admin/ai-login \
+curl -c jar -X POST http://localhost:PORT/api/admin/ai-login \
   -H "Content-Type: application/json" \
   -d '{"username": "ai-test-admin", "password": "aiTestAdmin2026!"}'
 ```
@@ -31,9 +31,8 @@ Both return the user object with `id`, `username`, `is_admin`, etc.
 4. Navigate to `/admin` to access admin dashboard
 
 ### Testing Admin API Endpoints
-Admin API endpoints read the user from the `session` cookie. Log in with a cookie jar, then reuse it:
+Admin API endpoints read the user from the `session` cookie saved by the curl login above:
 ```bash
-curl -c jar -H 'Content-Type: application/json' -d '{"username":"ai-test-admin","password":"aiTestAdmin2026!"}' "http://localhost:PORT/api/admin/ai-login"
 curl -b jar "http://localhost:PORT/api/admin/users"
 ```
 
