@@ -82,7 +82,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   onArchiveVersion?: () => void;
   onTitleChange?: (newTitle: string) => void;
 }) => {
-  const { canEdit } = useUser();
+  const { canEdit, loading } = useUser();
 
   if (isLoadingVersion) {
     return (
@@ -123,7 +123,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
           Slides View
         </a>
         <GithubIOLink songTitle={songTitle} tags={initialTags} version={version} previousVersions={previousVersions} />
-          {canEdit ? (
+          {canEdit || loading ? (
             <VersionActionButtons
               isCreatingVersion={isCreatingVersion}
               version={version}
@@ -136,7 +136,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
               onCancelCreateVersion={onCancelCreateVersion ?? (() => {})}
             />
           ) : (
-            <Tooltip content="To edit, update your name in the top-right corner" placement="left-start">
+            <Tooltip content="Log in to edit" placement="left-start">
               <VersionActionButtons
                 isCreatingVersion={isCreatingVersion}
                 version={version}

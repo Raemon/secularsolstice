@@ -15,7 +15,7 @@ export type CreateSongButtonProps = {
 };
 
 const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+ Song', versionLabel }: CreateSongButtonProps) => {
-  const { canEdit, userName } = useUser();
+  const { canEdit, userName, loading } = useUser();
   const {
     isCreatingSong,
     setIsCreatingSong,
@@ -44,9 +44,11 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
     return () => window.removeEventListener('keydown', handleEscape);
   }, [isCreatingSong]);
 
-  if (!canEdit) return <Tooltip content="Sign in to create a song">
-    <button className="text-xs px-2 py-1 border border-gray-500 rounded-sm text-white whitespace-nowrap opacity-50" disabled={true}>{buttonText}</button>
-    </Tooltip>;
+  if (!canEdit) {
+    const disabledButton = <button className="text-xs px-2 py-1 border border-gray-500 rounded-sm text-white whitespace-nowrap opacity-50" disabled={true}>{buttonText}</button>;
+    if (loading) return disabledButton;
+    return <Tooltip content="Sign in to create a song">{disabledButton}</Tooltip>;
+  }
 
   return (
     <>

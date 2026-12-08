@@ -34,7 +34,7 @@ export const handleCreateProgram = async (createdBy: string, onProgramCreated?: 
 };
 
 const NewProgramButton = ({onProgramCreated, className}: {onProgramCreated?: (program: Program) => void, className?: string}) => {
-  const { userName, canEdit } = useUser();
+  const { userName, canEdit, loading } = useUser();
   const router = useRouter();
 
   const button = (
@@ -50,7 +50,7 @@ const NewProgramButton = ({onProgramCreated, className}: {onProgramCreated?: (pr
     >+ Program</button>
   );
 
-  if (canEdit) {
+  if (canEdit || loading) {
     return button;
   }
 

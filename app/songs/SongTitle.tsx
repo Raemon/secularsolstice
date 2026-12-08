@@ -3,9 +3,10 @@
 import { useState, useRef, useEffect } from 'react';
 import { useUser } from '../contexts/UserContext';
 import Link from 'next/link';
+import Tooltip from '../components/Tooltip';
 
 const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
-  const { canEdit } = useUser();
+  const { canEdit, loading } = useUser();
   const [isEditing, setIsEditing] = useState(false);
   const [displayTitle, setDisplayTitle] = useState(title);
   const [editedTitle, setEditedTitle] = useState(title);
@@ -86,17 +87,19 @@ const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
   return (
     <span className="flex items-center gap-2">
       <Link href={`/songs/${songId}`}>{displayTitle}</Link>
-      {songId && (
-        <button
-          onClick={() => { setEditedTitle(displayTitle); setIsEditing(true); }}
-          disabled={!canEdit}
-          className={`text-gray-400 py-4 hover:text-gray-600 ${!canEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
-          title={canEdit ? 'Edit title' : 'Set username to edit'}
-        >
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
-            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-          </svg>
-        </button>
+      {songId && !loading && (
+        <Tooltip content={canEdit ? 'Edit title' : 'Log in to edit'}>
+          <button
+            onClick={() => { setEditedTitle(displayTitle); setIsEditing(true); }}
+            disabled={!canEdit}
+            aria-label="Edit title"
+            className={`text-gray-400 py-4 hover:text-gray-600 ${!canEdit ? 'opacity-50 cursor-not-allowed' : ''}`}
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 20 20" fill="currentColor">
+              <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+            </svg>
+          </button>
+        </Tooltip>
       )}
     </span>
   );

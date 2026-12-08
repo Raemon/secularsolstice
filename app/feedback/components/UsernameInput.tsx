@@ -6,7 +6,7 @@ import { useUser } from '../../contexts/UserContext';
 import SignInModal from './SignInModal';
 
 const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
-  const { userName, user, setUserFromAuth, logout } = useUser();
+  const { userName, user, setUserFromAuth, logout, loading } = useUser();
   const [showModal, setShowModal] = useState(false);
   const [modalMode, setModalMode] = useState<'login' | 'register'>('login');
   const isGuest = !user || !user?.ever_set_username;
@@ -18,13 +18,13 @@ const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
       {userName && <div className={`flex items-center gap-2 px-2 outline outline-1 ${outlineColor} rounded-md p-1`}>
         <span className={`text-xs ${textColor}`}>{userName}</span>
       </div>}
-      {isGuest ? (
+      {loading ? null : isGuest ? (
         <>
           <button onClick={() => openModal('login')} className="text-xs text-primary hover:bg-primary/25 whitespace-nowrap border border-primary rounded-md px-2 py-1">Sign In</button>
           <button onClick={() => openModal('register')} className="text-xs text-white hover:bg-white/25 whitespace-nowrap border border-white rounded-md px-2 py-1">Create Account</button>
         </>
       ) : (
-        <Tooltip content="Logout" placement="bottom"><button onClick={logout} className="text-xs text-gray-200 hover:text-gray-300" title="Logout">⏻</button></Tooltip>
+        <Tooltip content="Logout" placement="bottom"><button onClick={logout} className="text-xs text-gray-200 hover:text-gray-300">⏻</button></Tooltip>
       )}
       <SignInModal
         visible={showModal}
