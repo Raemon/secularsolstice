@@ -16,12 +16,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
     }
 
     const program = await getProgramById(programId);
-    if (!program) {
-      return NextResponse.json({error: 'Program not found'}, {status: 404});
-    }
-    if (program.locked) {
-      return NextResponse.json({error: 'Program is locked'}, {status: 403});
-    }
+    if (program?.locked) return NextResponse.json({error: 'Program is locked'}, {status: 403});
 
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) {

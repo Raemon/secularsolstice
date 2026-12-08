@@ -135,7 +135,7 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
 
       const patches: object[] = [programUpdates];
       if (Object.keys(versionIdMap).length > 0) {
-        patches.unshift({elementIds: selectedProgram.elementIds.map(id => versionIdMap[id] || id), programIds: selectedProgram.programIds});
+        patches.push({elementIds: selectedProgram.elementIds.map(id => versionIdMap[id] || id), programIds: selectedProgram.programIds});
       }
       let updatedPrograms = programs;
       for (const patch of patches.filter(p => Object.keys(p).length > 0)) {
@@ -147,8 +147,8 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
         if (!response.ok) throw new Error('Failed to update program');
         const data = await response.json();
         updatedPrograms = updatedPrograms.map(p => p.id === programId ? data.program : p);
+        setPrograms(updatedPrograms);
       }
-      setPrograms(updatedPrograms);
 
       // Update local versions state with new versions
       if (newVersionsData.length > 0) {

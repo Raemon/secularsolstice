@@ -15,7 +15,6 @@ export const useLineHighlighting = (
     container.querySelectorAll('[data-line-active]').forEach(line => line.removeAttribute('data-line-active'));
     if (lineIndex === null) return;
 
-    // Add active marker to current line
     const activeLine = container.querySelector(`[data-line-index="${lineIndex}"]`);
     if (activeLine) {
       activeLine.setAttribute('data-line-active', 'true');
