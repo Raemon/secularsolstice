@@ -18,7 +18,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const { userName, userId } = useUser();
+  const { userName, userId, loading } = useUser();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -52,6 +52,8 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
       setIsSubmitting(false);
     }
   };
+
+  if (loading) return null;
 
   if (!userName) {
     return (
