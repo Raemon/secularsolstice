@@ -104,7 +104,7 @@ const ProgramStructureNode = ({
                 selectedVersionId={selectedVersionId}
                 canEdit={canEdit && !isLocked}
                 isEditing={isEditing}
-                isPendingDeletion={pendingDeletions?.has(elementId)}
+                isPendingDeletion={pendingDeletions?.has(`${current.id}:${elementId}`)}
               />
             );
           }}

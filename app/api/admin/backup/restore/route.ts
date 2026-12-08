@@ -105,6 +105,9 @@ export async function POST(request: NextRequest) {
         const songFolderPattern = /^songs_export\/([^/]+)___([^/]+)\/$/;
         const versionDataPattern = /^songs_export\/[^/]+___([^/]+)\/versions\/([^/]+)___([^/]+)\/data\.json$/;
         const programsDataPattern = /^songs_export\/programs\/data\.json$/;
+        const songDataPattern = /^songs_export\/[^/]+___([^/]+)\/song\.json$/;
+        const tableDataPattern = /^songs_export\/(comments|votes)\.json$/;
+        const tableRows: Record<string, string> = {};
 
         const songFolders = new Set<string>();
         for (const filePath of Object.keys(zip.files)) {
@@ -139,6 +142,14 @@ export async function POST(request: NextRequest) {
             } catch (e) {
               console.warn(`Failed to parse version data at ${filePath}:`, e);
             }
+          }
+          const songDataMatch = filePath.match(songDataPattern);
+          if (songDataMatch) {
+            Object.assign(songs.find(s => s.id === songDataMatch[1]) ?? {}, JSON.parse(await file.async('string')));
+          }
+          const tableMatch = filePath.match(tableDataPattern);
+          if (tableMatch) {
+            tableRows[tableMatch[1]] = await file.async('string');
           }
           if (programsDataPattern.test(filePath)) {
             const content = await file.async('string');
@@ -296,6 +307,18 @@ export async function POST(request: NextRequest) {
               ${program.videoUrl}, ${program.printProgramForeword}, ${program.printProgramEpitaph},
               ${program.locked ?? false}, ${program.createdAt}, ${program.createdBy}
             )
+          `;
+        }
+
+        sendProgress({ step: 'Restoring comments and votes...', completed: false });
+        if (tableRows.comments) {
+          await sql`INSERT INTO comments SELECT * FROM json_populate_recordset(null::comments, ${tableRows.comments}::json) WHERE version_id IN (SELECT id FROM song_versions)`;
+        }
+        if (tableRows.votes) {
+          await sql`
+            INSERT INTO votes (id, weight, type, version_id, created_at, song_id, category, privacy, user_id, program_id)
+            SELECT id, weight, type, version_id, created_at, song_id, category, privacy, user_id, CASE WHEN program_id IN (SELECT id FROM programs) THEN program_id END
+            FROM json_populate_recordset(null::votes, ${tableRows.votes}::json) WHERE version_id IN (SELECT id FROM song_versions)
           `;
         }
 

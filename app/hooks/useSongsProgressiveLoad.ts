@@ -26,7 +26,9 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
   const abortControllerRef = useRef<AbortController | null>(null);
   const mountTimestampRef = useRef(cacheTimestamp);
 
-  const fetchSongs = useCallback(async () => {
+  const fetchSongs = useCallback(async (bypassCache = false) => {
+    const fetchOptions: RequestInit = bypassCache ? { cache: 'no-store' } : {};
+    const cacheBuster = bypassCache ? `&t=${Date.now()}` : '';
     if (abortControllerRef.current) abortControllerRef.current.abort();
     abortControllerRef.current = new AbortController();
     const signal = abortControllerRef.current.signal;
@@ -38,7 +40,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
       // full fetch below, so there is no visible 50->20 shrink.
       if (cachedSongs.length === 0) {
         setLoading(true);
-        const res = await fetch(`/api/songs?limit=${INITIAL_BATCH_SIZE}`, { signal });
+        const res = await fetch(`/api/songs?limit=${INITIAL_BATCH_SIZE}${cacheBuster}`, { ...fetchOptions, signal });
         if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
         const data = await res.json();
         if (signal.aborted) return;
@@ -51,7 +53,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
       // Load the whole corpus (recency-ordered) and swap it in. This is
       // the only path that loads songs beyond the SSR seed/initial batch.
       setLoadingMore(true);
-      const res = await fetch('/api/songs?offset=0', { signal });
+      const res = await fetch(`/api/songs?offset=0${cacheBuster}`, { ...fetchOptions, signal });
       if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
       const data = await res.json();
       if (signal.aborted) return;
@@ -86,7 +88,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchSongs]);
 
-  const refetch = useCallback(() => fetchSongs(), [fetchSongs]);
+  const refetch = useCallback(() => fetchSongs(true), [fetchSongs]);
 
   return { songs, loading, loadingMore, error, refetch };
 };

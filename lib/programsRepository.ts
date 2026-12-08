@@ -55,7 +55,7 @@ const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
 export const listPrograms = async (): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, p.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where lv.archived = false
@@ -118,7 +118,7 @@ export const createProgram = async (title: string, createdBy?: string | null, is
 export const getProgramById = async (programId: string): Promise<ProgramRecord | null> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, p.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false
@@ -133,7 +133,7 @@ export const getProgramById = async (programId: string): Promise<ProgramRecord |
 export const getProgramByTitle = async (title: string): Promise<ProgramRecord | null> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, p.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where LOWER(lv.title) = LOWER(${title}) and lv.archived = false
@@ -155,7 +155,7 @@ export const updateProgramElementIds = async (programId: string, elementIds: str
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false
-    returning program_id as id, title, ${elementIds}::uuid[] as element_ids, ${programIds}::uuid[] as program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
+    returning program_id as id, title, ${elementIds}::uuid[] as element_ids, ${programIds}::uuid[] as program_ids, (select o.created_by from programs o where o.id = program_id) as created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found or archived`);
@@ -172,7 +172,7 @@ export const archiveProgram = async (programId: string, createdBy?: string | nul
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false
-    returning program_id as id, title, element_ids, program_ids, created_by, created_at, true as archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
+    returning program_id as id, title, element_ids, program_ids, (select o.created_by from programs o where o.id = program_id) as created_by, created_at, true as archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found or already archived`);
@@ -189,7 +189,7 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false
-    returning program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, ${videoUrl} as video_url, print_program_foreword, print_program_epitaph, locked
+    returning program_id as id, title, element_ids, program_ids, (select o.created_by from programs o where o.id = program_id) as created_by, created_at, archived, is_subprogram, ${videoUrl} as video_url, print_program_foreword, print_program_epitaph, locked
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found or archived`);
@@ -201,7 +201,7 @@ export const getProgramsContainingVersion = async (versionId: string): Promise<P
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()}),
     programs_with_versions as (
-      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
+      select p.id, lv.title, lv.element_ids, lv.program_ids, p.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
       from programs p
       join latest_versions lv on lv.program_id = p.id
       where lv.archived = false
@@ -234,7 +234,9 @@ export const updateProgram = async (programId: string, updates: {title?: string;
   const hasVideoUrl = updates.videoUrl !== undefined;
   const hasIsSubprogram = updates.isSubprogram !== undefined;
   const hasLocked = updates.locked !== undefined;
-  const hasCreatedBy = updates.createdBy !== undefined;
+  if (updates.createdBy !== undefined) {
+    await sql`update programs set created_by = ${updates.createdBy} where id = ${programId}`;
+  }
   // Single INSERT...SELECT with conditional updates
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
@@ -247,11 +249,11 @@ export const updateProgram = async (programId: string, updates: {title?: string;
       case when ${hasForeword} then ${updates.printProgramForeword ?? null} else lv.print_program_foreword end,
       case when ${hasEpitaph} then ${updates.printProgramEpitaph ?? null} else lv.print_program_epitaph end,
       case when ${hasLocked} then ${updates.locked ?? false} else lv.locked end,
-      case when ${hasCreatedBy} then ${updates.createdBy ?? null} else coalesce(${versionCreatedBy ?? null}::text, lv.created_by) end
+      coalesce(${versionCreatedBy ?? null}::text, lv.created_by)
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId} and lv.archived = false
-    returning program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
+    returning program_id as id, title, element_ids, program_ids, (select o.created_by from programs o where o.id = program_id) as created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found or archived`);

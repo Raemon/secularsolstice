@@ -20,7 +20,6 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const selectedVersionId = params?.versionId;
 
   const { songs, loading, loadingMore, error, refetch, listDimmed } = useSongs();
-  const [localError, setLocalError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState<'alphabetical' | 'recently-updated'>('recently-updated');
   const searchInputRef = useRef<HTMLInputElement>(null);
@@ -89,9 +88,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [hasDetail, router]);
 
-  const displayError = error || localError;
-  if (displayError) {
-    return <p className="text-red-600 px-4">Error: {displayError}</p>;
+  if (error) {
+    return <p className="text-red-600 px-4">Error: {error}</p>;
   }
 
   if (loading) {
@@ -117,8 +115,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
             className={`text-xs px-2 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >Recent</button>
         </div>
-        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} />
-        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['speech']} buttonText="+ Speech" />
+        <CreateSongButton onSongCreated={refetch} defaultTags={['song']} />
+        <CreateSongButton onSongCreated={refetch} defaultTags={['speech']} buttonText="+ Speech" />
       </div>
       {filteredSongs.map((song) => (
         <SongItem

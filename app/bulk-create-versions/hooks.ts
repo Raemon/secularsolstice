@@ -245,14 +245,8 @@ export const useProcessSections = (
     const processedResults: ProcessResult[] = [];
 
     for (const item of itemsToProcess) {
-      if (item.candidateSong === null) {
-        // Create new song
-        processedResults.push({ title: item.sectionTitle, matched: false });
-        continue;
-      }
-
-      const matchedSong = songsToUse.find(s => s.id === item.candidateSong!.song.id);
-      if (!matchedSong) {
+      let songId = item.candidateSong?.song.id;
+      if (songId && !songsToUse.some(s => s.id === songId)) {
         processedResults.push({ title: item.sectionTitle, matched: false });
         continue;
       }
@@ -260,11 +254,22 @@ export const useProcessSections = (
       const previousVersionId = item.selectedVersionId;
 
       try {
+        if (!songId) {
+          const songResponse = await fetch('/api/songs', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title: item.sectionTitle, createdBy: userName }),
+          });
+          const songData = await songResponse.json();
+          if (!songResponse.ok) throw new Error(songData.error || 'Failed to create song');
+          songId = songData.song.id as string;
+        }
+
         const response = await fetch('/api/songs/versions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            songId: matchedSong.id,
+            songId,
             label: versionSuffix.trim(),
             content: item.content,
             previousVersionId,
@@ -277,21 +282,21 @@ export const useProcessSections = (
           processedResults.push({
             title: item.sectionTitle,
             matched: true,
-            songId: matchedSong.id,
+            songId,
             error: errorData.error || 'Failed to create version',
           });
         } else {
           processedResults.push({
             title: item.sectionTitle,
             matched: true,
-            songId: matchedSong.id,
+            songId,
           });
         }
       } catch (error) {
         processedResults.push({
           title: item.sectionTitle,
           matched: true,
-          songId: matchedSong.id,
+          songId,
           error: error instanceof Error ? error.message : 'Unknown error',
         });
       }

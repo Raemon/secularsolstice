@@ -162,7 +162,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
           {tabs.map(tab => (
             <button
               key={tab.id}
-              onClick={() => setActiveTab(tab.id)}
+              onClick={() => { handleStop(); setActiveTab(tab.id); }}
               className={`px-2 py-0.5 text-xs ${activeTab === tab.id ? 'font-medium' : 'text-gray-500'}`}
             >
               {tab.label}
