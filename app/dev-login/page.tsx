@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams, useRouter, notFound } from 'next/navigation';
+import { useSearchParams, notFound } from 'next/navigation';
 
 const DevLoginContent = () => {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
 
@@ -26,9 +25,9 @@ const DevLoginContent = () => {
 
     // Redirect after a brief delay
     setTimeout(() => {
-      router.push(redirect);
+      window.location.assign(redirect);
     }, 500);
-  }, [searchParams, router]);
+  }, [searchParams]);
 
   return (
     <div className="p-8 max-w-xl mx-auto">

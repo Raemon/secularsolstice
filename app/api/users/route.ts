@@ -4,7 +4,7 @@ import { generateUsername } from '@/lib/usernameGenerator';
 import { getSessionUserId, setSessionCookie } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId');
+  const userId = await getSessionUserId();
   
   if (!userId) {
     return NextResponse.json({ error: 'userId is required' }, { status: 400 });
@@ -25,6 +25,7 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
   try {
     const body = await request.json();
     const { username } = body;

@@ -42,21 +42,18 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const fetchExistingUser = async () => {
       try {
-        const userId = localStorage.getItem('userId');
-        if (userId) {
-          const response = await fetch('/api/users/session', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ userId }),
-          });
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-            setUserNameState(userData.username || '');
-            localStorage.setItem('userId', userData.id);
-          } else {
-            localStorage.removeItem('userId');
-          }
+        const response = await fetch('/api/users/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId: localStorage.getItem('userId') }),
+        });
+        if (response.ok) {
+          const userData = await response.json();
+          setUser(userData);
+          setUserNameState(userData.username || '');
+          localStorage.setItem('userId', userData.id);
+        } else {
+          localStorage.removeItem('userId');
         }
       } catch (error) {
         console.error('Error fetching user:', error);
