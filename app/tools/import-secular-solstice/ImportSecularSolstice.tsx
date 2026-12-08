@@ -34,8 +34,8 @@ const ImportSecularSolstice = () => {
     try {
       const typesParam = types ? `&types=${types.join(',')}` : '';
       const response = await fetch(`/api/admin/import-secular-solstice?dryRun=${dryRun ? 'true' : 'false'}&stream=true&requestingUserId=${userId}${typesParam}`, { method: 'POST' });
-      if (!response.body) {
-        setStatus('No response body');
+      if (!response.ok || !response.body) {
+        setStatus(response.ok ? 'No response body' : (await response.text()) || `Import failed (${response.status})`);
         return;
       }
       setProgress('Streaming results...');
@@ -130,11 +130,10 @@ const ImportSecularSolstice = () => {
       await runWithLimit(candidates, 3, async ({ version, songTitle }) => {
         setLilypondStatus(`Rendering ${songTitle} / ${version.label} (${completed + 1}/${candidates.length})`);
         try {
-          const formData = new FormData();
-          formData.append('content', version.content);
-          const renderResponse = await fetch('/api/lilypond-to-svg', {
+          const renderResponse = await fetch(`${process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL}/convert`, {
             method: 'POST',
-            body: formData,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ content: version.content }),
           });
           if (!renderResponse.ok) {
             const errorText = await renderResponse.text();
@@ -143,11 +142,14 @@ const ImportSecularSolstice = () => {
           const renderData = await renderResponse.json();
           const svgs = renderData.svgs || [];
           const renderedContent = { ...(version.renderedContent || {}), lilypond: JSON.stringify(svgs) };
-          await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
+          const saveResponse = await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ renderedContent }),
           });
+          if (!saveResponse.ok) {
+            throw new Error((await saveResponse.text()) || 'Failed to save rendered content');
+          }
           completed += 1;
           setLilypondResults((prev) => [...prev, { songTitle, label: version.label, status: 'rendered', pages: svgs.length }]);
         } catch (error) {

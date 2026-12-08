@@ -1,4 +1,5 @@
 import JSZip from 'jszip';
+import omit from 'lodash/omit';
 import type { SongWithVersions } from '@/lib/songsRepository';
 import type { ProgramRecord } from '@/lib/programsRepository';
 
@@ -21,7 +22,7 @@ const getFilenameFromUrl = (url: string): string => {
   }
 };
 
-const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], versionBlobs?: VersionBlobs): JSZip => {
+const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], versionBlobs?: VersionBlobs, tables?: Record<string, unknown[]>): JSZip => {
   const zip = new JSZip();
   const rootFolder = zip.folder('songs_export');
   if (!rootFolder) {
@@ -32,6 +33,7 @@ const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], v
     const songFolderName = `${sanitizeFileName(song.title || 'song')}___${song.id}`;
     const songFolder = rootFolder.folder(songFolderName);
     if (!songFolder) return;
+    songFolder.file('song.json', JSON.stringify(omit(song, 'versions'), null, 2));
 
     const versionsFolder = songFolder.folder('versions');
     if (!versionsFolder) return;
@@ -66,6 +68,8 @@ const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], v
       programsFolder.file('data.json', JSON.stringify(programs, null, 2));
     }
   }
+
+  Object.entries(tables ?? {}).forEach(([name, rows]) => rootFolder.file(`${name}.json`, JSON.stringify(rows)));
 
   return zip;
 };
@@ -108,7 +112,7 @@ export const fetchVersionBlobs = async (songs: SongWithVersions[]): Promise<Vers
   return versionBlobs;
 };
 
-export const generateFullExportBuffer = async (songs: SongWithVersions[], programs: ProgramRecord[]): Promise<Buffer> => {
+export const generateFullExportBuffer = async (songs: SongWithVersions[], programs: ProgramRecord[], tables: Record<string, unknown[]>): Promise<Buffer> => {
   const versionBlobs = await fetchVersionBlobs(songs);
-  return buildExportZip(songs, programs, versionBlobs).generateAsync({ type: 'nodebuffer' });
+  return buildExportZip(songs, programs, versionBlobs, tables).generateAsync({ type: 'nodebuffer' });
 };

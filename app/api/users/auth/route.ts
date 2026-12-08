@@ -41,7 +41,7 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     const result = await sql`
       UPDATE users 
       SET username = ${username}, password_hash = ${passwordHash}, ever_set_username = true 
-      WHERE id = ${currentUserId} AND password_hash IS NULL
+      WHERE id = ${currentUserId} AND password_hash IS NULL AND ever_set_username = false
       RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
     `;
     if (result.length > 0) {

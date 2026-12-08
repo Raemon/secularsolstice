@@ -61,9 +61,10 @@ export const usePianoPlayback = (): PianoPlaybackState & PianoPlaybackControls =
   const ToneRef = useRef<ToneModule | null>(null);
   const chordTimeoutRef = useRef<number | null>(null);
   
-  const loadPiano = useCallback(async (): Promise<boolean> => {
-    if (synthRef.current) return true;
-    
+  const loadPromiseRef = useRef<Promise<boolean> | null>(null);
+  
+  const loadPiano = useCallback((): Promise<boolean> => {
+    loadPromiseRef.current ??= (async () => {
     setIsLoading(true);
     setLoadError(null);
     
@@ -79,12 +80,7 @@ export const usePianoPlayback = (): PianoPlaybackState & PianoPlaybackControls =
       
       sampler.volume.value = -6;
       
-      await new Promise<void>((resolve) => {
-        Tone.loaded().then(() => {
-          console.log('Piano samples loaded');
-          resolve();
-        });
-      });
+      await Tone.loaded();
       
       synthRef.current = sampler;
       setIsLoading(false);
@@ -93,8 +89,11 @@ export const usePianoPlayback = (): PianoPlaybackState & PianoPlaybackControls =
       console.error('Failed to load piano:', err);
       setLoadError(err instanceof Error ? err.message : 'Failed to load piano');
       setIsLoading(false);
+      loadPromiseRef.current = null;
       return false;
     }
+    })();
+    return loadPromiseRef.current;
   }, []);
   
   const playSingleChord = useCallback(async (chordSymbol: string, octaveOffset: number = 0): Promise<void> => {

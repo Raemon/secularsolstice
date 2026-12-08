@@ -243,15 +243,16 @@ const ChordmarkRenderer = ({
     return generateSlidesFromChordmark(content, { linesPerSlide: 10 });
   }, [content]);
   
+  const chordLineIndices = useMemo(() => buildChordLineIndices(parsedSong.song), [parsedSong.song]);
   // Use cached content if available
   const finalOutputs = useMemo(() => {
     if (shouldUseCachedContent && renderedContent) {
       console.log('[ChordmarkRenderer] Using cached rendered content');
       // Apply bracket meta classes to cached content (not applied during server-side rendering)
       return {
-        htmlFull: addBracketMetaClasses(renderedContent.htmlFull || ''),
-        htmlChordsOnly: addBracketMetaClasses(renderedContent.htmlChordsOnly || ''),
-        htmlLyricsOnly: addBracketMetaClasses(renderedContent.htmlLyricsOnly || ''),
+        htmlFull: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlFull || '', chordLineIndices)),
+        htmlChordsOnly: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlChordsOnly || '', chordLineIndices)),
+        htmlLyricsOnly: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlLyricsOnly || '', chordLineIndices)),
         slides,
         renderError: null,
       };
@@ -260,7 +261,7 @@ const ChordmarkRenderer = ({
       ...renderedOutputs,
       slides,
     };
-  }, [renderedContent, renderedOutputs, slides, shouldUseCachedContent]);
+  }, [renderedContent, renderedOutputs, slides, shouldUseCachedContent, chordLineIndices]);
   
   const [currentLineIndex, setCurrentLineIndex] = useState<number | null>(null);
   const [bpm, setBpm] = useState<number>(initialBpm);

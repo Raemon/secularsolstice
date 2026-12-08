@@ -8,13 +8,17 @@ type RecentSongsProps = {
   initialSongs?: Song[];
 };
 
-const RecentSongs = ({ initialSongs }: RecentSongsProps = {}) => {
-  const { songs: clientSongs, loading: clientLoading } = useSongsProgressiveLoad();
-  const songs = initialSongs || clientSongs;
-  const loading = initialSongs ? false : clientLoading;
-  const recentSongs = songs.slice(0, 6);
-
+const ClientRecentSongs = () => {
+  const { songs, loading } = useSongsProgressiveLoad();
   if (loading) return <div className="text-gray-400 text-sm">Loading...</div>;
+  return <RecentSongsList songs={songs} />;
+};
+
+const RecentSongs = ({ initialSongs }: RecentSongsProps = {}) =>
+  initialSongs ? <RecentSongsList songs={initialSongs} /> : <ClientRecentSongs />;
+
+const RecentSongsList = ({ songs }: { songs: Song[] }) => {
+  const recentSongs = songs.slice(0, 6);
   if (!recentSongs.length) return <div className="text-gray-400 text-sm">No recent songs</div>;
 
   return (

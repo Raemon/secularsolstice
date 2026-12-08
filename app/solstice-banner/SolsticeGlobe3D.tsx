@@ -3,7 +3,7 @@ import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react'
 import { SolsticeGlobe3DProps, SolsticeGlobePoint } from './types';
 import { useGlobeDayNightMaterial, useGlobeReadyEffects, useEventListener } from './hooks';
 import { mapPointsToMarkers } from './utils';
-import { createLightBeams, setBeamHovered } from './LightBeams';
+import { createLightBeams, setBeamHovered, clearLightBeams } from './LightBeams';
 import { DEFAULT_DAY_IMAGE_URL, DEFAULT_NIGHT_IMAGE_URL, DEFAULT_LUMINOSITY_IMAGE_URL, DEFAULT_ALTITUDE_SCALE, DEFAULT_INITIAL_ALTITUDE_MULTIPLIER, DEFAULT_NIGHT_SKY_IMAGE_URL } from './solsticeSeasonConstants';
 import { type GlobeMethods } from 'react-globe.gl';
 import dynamic from 'next/dynamic';
@@ -228,7 +228,10 @@ export const SolsticeGlobe3D = ({
       lastMousePosRef.current = { x: e.clientX, y: e.clientY };
     };
     window.addEventListener('mousemove', trackMouse);
-    return () => window.removeEventListener('mousemove', trackMouse);
+    return () => {
+      window.removeEventListener('mousemove', trackMouse);
+      clearLightBeams();
+    };
   }, []);
 
   const handleObjectHover = useCallback((obj: object | null) => {

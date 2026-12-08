@@ -23,12 +23,12 @@ const run = async () => {
 
   // Step 1a: Count and delete song_versions created by secularsolstice-import
   const [versionCountBefore] = await query<{ count: string }>`
-    SELECT COUNT(*) as count FROM song_versions WHERE created_by = ${CREATED_BY}
+    SELECT COUNT(*) as count FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID}
   `;
   console.log(`Found ${versionCountBefore.count} song_versions created by ${CREATED_BY}`);
 
   const deletedVersions = await query<{ id: string }>`
-    DELETE FROM song_versions WHERE created_by = ${CREATED_BY} RETURNING id
+    DELETE FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID} RETURNING id
   `;
   console.log(`Deleted ${deletedVersions.length} song_versions`);
 
@@ -36,6 +36,7 @@ const run = async () => {
   const [anonVersionCountBefore] = await query<{ count: string }>`
     SELECT COUNT(*) as count FROM song_versions
     WHERE created_by IS NULL
+      AND song_id <> ${PRESERVE_SONG_ID}
       AND db_created_at >= ${CLUSTER1_START}::timestamptz
       AND db_created_at <= ${CLUSTER1_END}::timestamptz
   `;
@@ -44,6 +45,7 @@ const run = async () => {
   const deletedAnonVersions = await query<{ id: string }>`
     DELETE FROM song_versions
     WHERE created_by IS NULL
+      AND song_id <> ${PRESERVE_SONG_ID}
       AND db_created_at >= ${CLUSTER1_START}::timestamptz
       AND db_created_at <= ${CLUSTER1_END}::timestamptz
     RETURNING id
@@ -55,6 +57,7 @@ const run = async () => {
     SELECT s.id, s.title
     FROM songs s
     WHERE s.created_by = ${CREATED_BY}
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND NOT EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)
   `;
   console.log(`Found ${songsWithNoVersions.length} songs by ${CREATED_BY} with no remaining versions`);
@@ -62,6 +65,7 @@ const run = async () => {
   const deletedSongs = await query<{ id: string }>`
     DELETE FROM songs s
     WHERE s.created_by = ${CREATED_BY}
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND NOT EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)
     RETURNING id
   `;
@@ -76,6 +80,7 @@ const run = async () => {
     SELECT s.id, s.title
     FROM songs s
     WHERE s.created_by IS NULL
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND NOT EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)
   `;
   console.log(`Found ${anonSongsWithNoVersions.length} songs with NULL created_by and no versions (orphaned songs)`);
@@ -83,6 +88,7 @@ const run = async () => {
   const deletedAnonSongsNoVersions = await query<{ id: string }>`
     DELETE FROM songs s
     WHERE s.created_by IS NULL
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND NOT EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)
     RETURNING id
   `;
@@ -93,6 +99,7 @@ const run = async () => {
     SELECT s.id, s.title
     FROM songs s
     WHERE s.created_by IS NULL
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND s.created_at >= ${CLUSTER1_START}::timestamptz
       AND s.created_at <= ${CLUSTER1_END}::timestamptz
       AND EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)
@@ -110,6 +117,7 @@ const run = async () => {
   const deletedAnonSongsInCluster1 = await query<{ id: string }>`
     DELETE FROM songs s
     WHERE s.created_by IS NULL
+      AND s.id <> ${PRESERVE_SONG_ID}
       AND s.created_at >= ${CLUSTER1_START}::timestamptz
       AND s.created_at <= ${CLUSTER1_END}::timestamptz
       AND EXISTS (SELECT 1 FROM song_versions sv WHERE sv.song_id = s.id)

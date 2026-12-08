@@ -366,7 +366,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
       return;
     }
     if (isEditingProgram) {
-      setPendingDeletions((prev) => new Set(prev).add(elementId));
+      setPendingDeletions((prev) => new Set(prev).add(`${programId}:${elementId}`));
       return;
     }
     const nextElementIds = program.elementIds.filter((id) => id !== elementId);
@@ -399,7 +399,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
       const hierarchyIds = collectProgramHierarchy(selectedProgramId);
       programs.filter((p) => hierarchyIds.has(p.id)).forEach((program) => {
         const currentElements = programsToUpdate.get(program.id) ?? program.elementIds;
-        const filteredElements = currentElements.filter((id) => !pendingDeletions.has(id));
+        const filteredElements = currentElements.filter((id) => !pendingDeletions.has(`${program.id}:${id}`));
         if (filteredElements.length !== currentElements.length) {
           programsToUpdate.set(program.id, filteredElements);
         }
@@ -731,6 +731,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
               <ProgramEditPanel
                 programId={selectedProgramId}
                 onClose={handleCloseEditPanel}
+                onSaved={() => !hasPendingChanges && setIsEditingProgram(false)}
                 onProgramUpdated={handleProgramUpdated}
               />
             </div>
