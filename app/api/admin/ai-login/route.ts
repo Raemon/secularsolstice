@@ -3,8 +3,6 @@ import sql from '@/lib/db';
 import { verifyPassword } from '@/lib/authUtils';
 import { setSessionCookie } from '@/lib/session';
 
-// Simple API endpoint for AI agents to login and get admin credentials
-// This endpoint returns the user object if credentials are valid
 export async function POST(request: NextRequest) {
   try {
     const { username, password } = await request.json();
