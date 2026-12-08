@@ -11,8 +11,7 @@ const DevLoginContent = () => {
 
   useEffect(() => {
     const userId = searchParams.get('userId');
-    const requestedRedirect = searchParams.get('redirect') || '/';
-    const redirect = /^\/(?![/\\])/.test(requestedRedirect) ? requestedRedirect : '/';
+    const redirect = searchParams.get('redirect') || '/';
 
     if (!userId) {
       setStatus('error');

@@ -237,7 +237,6 @@ export const updateProgram = async (programId: string, updates: {title?: string;
   if (updates.createdBy !== undefined) {
     await sql`update programs set created_by = ${updates.createdBy} where id = ${programId}`;
   }
-  // Single INSERT...SELECT with conditional updates
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked, created_by)

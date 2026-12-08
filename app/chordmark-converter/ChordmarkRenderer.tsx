@@ -248,7 +248,6 @@ const ChordmarkRenderer = ({
   const finalOutputs = useMemo(() => {
     if (shouldUseCachedContent && renderedContent) {
       console.log('[ChordmarkRenderer] Using cached rendered content');
-      // Apply bracket meta classes to cached content (not applied during server-side rendering)
       return {
         htmlFull: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlFull || '', chordLineIndices)),
         htmlChordsOnly: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlChordsOnly || '', chordLineIndices)),

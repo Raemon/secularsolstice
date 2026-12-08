@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import { detectFileType } from '@/lib/lyricsExtractor';
 import { runWithLimit } from '@/lib/asyncUtils';
+import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
 
 type ImportResult = { title: string; label: string; status: string; url?: string; error?: string };
 type ProgramImportResult = { title: string; status: string; url?: string; error?: string; elementCount?: number; missingElements?: string[]; createdPlaceholders?: string[] };
@@ -130,7 +131,7 @@ const ImportSecularSolstice = () => {
       await runWithLimit(candidates, 3, async ({ version, songTitle }) => {
         setLilypondStatus(`Rendering ${songTitle} / ${version.label} (${completed + 1}/${candidates.length})`);
         try {
-          const renderResponse = await fetch(`${process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL}/convert`, {
+          const renderResponse = await fetch(`${await getLilypondServerUrl()}/convert`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content: version.content }),

@@ -133,15 +133,10 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
         }));
       }
 
-      const hierarchy: Program[] = [];
-      const collect = (p?: Program) => {
-        if (!p || hierarchy.some(h => h.id === p.id)) return;
-        hierarchy.push(p);
-        p.programIds.forEach(id => collect(programMap[id]));
-      };
-      collect(selectedProgram);
+      const hierarchyIds = new Set([programId]);
+      hierarchyIds.forEach(id => programMap[id]?.programIds.forEach(subId => hierarchyIds.add(subId)));
       const patches: [string, object][] = [[programId, programUpdates]];
-      hierarchy.filter(p => p.elementIds.some(id => versionIdMap[id])).forEach(p => {
+      programs.filter(p => hierarchyIds.has(p.id) && p.elementIds.some(id => versionIdMap[id])).forEach(p => {
         patches.push([p.id, {elementIds: p.elementIds.map(id => versionIdMap[id] || id), programIds: p.programIds}]);
       });
       let updatedPrograms = programs;
