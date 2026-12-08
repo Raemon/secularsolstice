@@ -1,7 +1,10 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { resolveActor } from '@/lib/assistant/actor';
 import { REFERENCE, TOOL_DEFINITIONS, WRITE_TOOLS, runTool } from '@/lib/assistant/tools';
-import { ASK_EFFORTS, ASK_MODELS, type AskEvent, type ToolRun } from '@/app/programs/assistant/protocol';
+import { ASK_EFFORTS, ASK_MODELS, DEFAULT_SEARCH_MODEL, type AskEvent, type ToolRun } from '@/app/programs/assistant/protocol';
+
+/** Tools that only read, and so can run alongside the rest of the turn: a web search takes up to a minute. */
+const CONCURRENT_TOOLS = new Set(['web_search', 'fetch_url']);
 
 // One turn of the program assistant's chat, on the site's ANTHROPIC_API_KEY: Claude answers, streamed back as lines of
 // JSON (protocol.ts), and the tools it calls are run here, as the logged-in user, before the turn ends. The page keeps the
@@ -35,6 +38,7 @@ export async function POST(request: Request) {
   if ('error' in actor) return Response.json({ error: actor.error }, { status: actor.status });
   const model = ASK_MODELS.find(m => m.id === body.model)?.id;
   const effort = ASK_EFFORTS.find(e => e.id === body.effort)?.id;
+  const searchModel = ASK_MODELS.find(m => m.id === body.searchModel)?.id ?? DEFAULT_SEARCH_MODEL;
   const { messages, instructions } = body;
   if (!model || !effort) return Response.json({ error: 'Unknown model or effort.' }, { status: 400 });
   if (!Array.isArray(messages) || !messages.length || messages.length > MAX_MESSAGES || !messages.every(isMessage)) {
@@ -75,13 +79,17 @@ export async function POST(request: Request) {
         const message = await turn.finalMessage();
         let changed = false;
         if (message.stop_reason === 'tool_use') {
-          for (const block of message.content) {
-            if (block.type !== 'tool_use') continue;
-            if (request.signal.aborted) break;
+          const calls = message.content.filter((b): b is Anthropic.ToolUseBlock => b.type === 'tool_use');
+          const timed = async (block: Anthropic.ToolUseBlock): Promise<ToolRun> => {
             const began = Date.now();
-            const result = await runTool(actor, block.name, block.input);
-            if (WRITE_TOOLS.has(block.name) && !('error' in result)) changed = true;
-            const run: ToolRun = { id: block.id, name: block.name, input: block.input, result, ms: Date.now() - began };
+            const result = await runTool(actor, block.name, block.input, { searchModel });
+            return { id: block.id, name: block.name, input: block.input, result, ms: Date.now() - began };
+          };
+          const early = new Map(calls.filter(b => CONCURRENT_TOOLS.has(b.name)).map(b => [b.id, timed(b)]));
+          for (const block of calls) {
+            if (request.signal.aborted) break;
+            const run = await (early.get(block.id) ?? timed(block));
+            if (WRITE_TOOLS.has(block.name) && !('error' in run.result)) changed = true;
             send({ type: 'tool', run });
           }
         }
