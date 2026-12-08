@@ -4,16 +4,24 @@ import { useRouter } from 'next/navigation';
 import SongInfoHeader from './SongInfoHeader';
 import VersionHeader from './VersionHeader';
 import VersionContent from './VersionContent';
+import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
+import { useUser } from '../contexts/UserContext';
+import Tooltip from '../components/Tooltip';
+import { emptyVersionForm } from './versionForm';
+import { useCreateVersion } from './useCreateVersion';
 
 // All-versions view for a single song. Reads from the persistent list
 // context, which already carries the latest version per label with content.
 const SongOnlyDetail = ({ songId }: { songId: string }) => {
   const router = useRouter();
   const { songs, loading, loadingMore, refetch } = useSongs();
+  const { canEdit, loading: userLoading } = useUser();
   const song = songs.find(s => s.id === songId) || null;
+  const creation = useCreateVersion(songId);
 
   const handleClose = () => router.push('/songs');
+  const handleSubmit = () => creation.submit(creation.form.previousVersionId.trim() || null);
 
   if (!song) {
     // The seed only holds the most-recent songs; the full corpus arrives
@@ -37,8 +45,38 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
           tags={song.tags}
           onClose={handleClose}
           onArchive={refetch}
+          disableClose={creation.isCreating}
         />
-        {[...song.versions].sort((a, b) => {
+        <div className="flex justify-end my-4 border-b border-gray-500 pb-2">
+          {canEdit || userLoading ? (
+            <button
+              onClick={creation.isCreating ? creation.cancel : () => creation.start(emptyVersionForm)}
+              disabled={creation.isSubmitting || !canEdit}
+              className="text-gray-400 text-xs hover:text-gray-200 disabled:opacity-50"
+            >
+              {creation.isCreating ? 'Cancel' : '+ Version'}
+            </button>
+          ) : (
+            <Tooltip content="Log in to add a version" placement="left-start">
+              <button disabled className="text-gray-400 text-xs opacity-50 cursor-not-allowed">+ Version</button>
+            </Tooltip>
+          )}
+        </div>
+        {creation.isCreating && (
+          <div className="mb-8">
+            <CreateVersionForm
+              form={creation.form}
+              onFormChange={creation.updateForm}
+              onSubmit={handleSubmit}
+              onCancel={creation.cancel}
+              isSubmitting={creation.isSubmitting}
+              error={creation.error}
+              autosaveKey={`new-version-${songId}`}
+              songId={songId}
+            />
+          </div>
+        )}
+        {!creation.isCreating && [...song.versions].sort((a, b) => {
           if (a.label === 'README.md' && b.label !== 'README.md') return -1;
           if (a.label !== 'README.md' && b.label === 'README.md') return 1;
           return 0;
