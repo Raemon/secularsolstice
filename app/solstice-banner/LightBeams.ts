@@ -23,7 +23,7 @@ type PulsingBeam = {
 
 const pulsingBeams: Array<PulsingBeam> = [];
 const beamsByIndex = new Map<number, PulsingBeam>();
-let animationStarted = false;
+let animationFrameId: number | null = null;
 
 const animatePulse = () => {
   const time = Date.now() * 0.001;
@@ -39,7 +39,14 @@ const animatePulse = () => {
     if (baseSphereMat.uniforms) baseSphereMat.uniforms.opacity.value = item.baseSphereBaseOpacity * opacityPulse * hoverBoost;
     item.group.scale.z = heightPulse;
   }
-  requestAnimationFrame(animatePulse);
+  animationFrameId = requestAnimationFrame(animatePulse);
+};
+
+export const clearLightBeams = () => {
+  if (animationFrameId !== null) cancelAnimationFrame(animationFrameId);
+  animationFrameId = null;
+  pulsingBeams.length = 0;
+  beamsByIndex.clear();
 };
 
 export const setBeamHovered = (index: number, hovered: boolean) => {
@@ -188,10 +195,7 @@ export const createLightBeams = (obj: object): THREE.Object3D => {
   };
   pulsingBeams.push(pulsingBeam);
   beamsByIndex.set(d._index, pulsingBeam);
-  if (!animationStarted) {
-    animationStarted = true;
-    animatePulse();
-  }
+  if (animationFrameId === null) animatePulse();
   (group as THREE.Object3D & { __markerIndex?: number }).__markerIndex = d._index;
   (group as THREE.Object3D & { __data?: LightBeamData }).__data = d;
   return group;

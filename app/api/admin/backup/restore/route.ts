@@ -62,9 +62,7 @@ type ProgramData = {
 };
 
 export async function POST(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const requestingUserId = searchParams.get('requestingUserId');
-  const adminError = await requireAdmin(requestingUserId);
+  const adminError = await requireAdmin();
   if (adminError) return adminError;
 
   const body = await request.json();
@@ -105,6 +103,9 @@ export async function POST(request: NextRequest) {
         const songFolderPattern = /^songs_export\/([^/]+)___([^/]+)\/$/;
         const versionDataPattern = /^songs_export\/[^/]+___([^/]+)\/versions\/([^/]+)___([^/]+)\/data\.json$/;
         const programsDataPattern = /^songs_export\/programs\/data\.json$/;
+        const songDataPattern = /^songs_export\/[^/]+___([^/]+)\/song\.json$/;
+        const tableDataPattern = /^songs_export\/(comments|votes)\.json$/;
+        const tableRows: Record<string, string> = {};
 
         const songFolders = new Set<string>();
         for (const filePath of Object.keys(zip.files)) {
@@ -140,6 +141,14 @@ export async function POST(request: NextRequest) {
               console.warn(`Failed to parse version data at ${filePath}:`, e);
             }
           }
+          const songDataMatch = filePath.match(songDataPattern);
+          if (songDataMatch) {
+            Object.assign(songs.find(s => s.id === songDataMatch[1]) ?? {}, JSON.parse(await file.async('string')));
+          }
+          const tableMatch = filePath.match(tableDataPattern);
+          if (tableMatch) {
+            tableRows[tableMatch[1]] = await file.async('string');
+          }
           if (programsDataPattern.test(filePath)) {
             const content = await file.async('string');
             try {
@@ -152,6 +161,8 @@ export async function POST(request: NextRequest) {
         }
 
         sendProgress({ step: 'Deleting existing data...', completed: false });
+        tableRows.comments ??= JSON.stringify(await sql`SELECT * FROM comments`);
+        tableRows.votes ??= JSON.stringify(await sql`SELECT * FROM votes`);
         await sql`DELETE FROM song_versions WHERE 1=1`;
         await sql`DELETE FROM songs WHERE 1=1`;
         await sql`DELETE FROM program_versions WHERE 1=1`;
@@ -296,6 +307,22 @@ export async function POST(request: NextRequest) {
               ${program.videoUrl}, ${program.printProgramForeword}, ${program.printProgramEpitaph},
               ${program.locked ?? false}, ${program.createdAt}, ${program.createdBy}
             )
+          `;
+        }
+
+        sendProgress({ step: 'Restoring comments and votes...', completed: false });
+        if (tableRows.comments) {
+          await sql`
+            INSERT INTO comments (id, version_id, content, created_by, created_at, privacy, user_id)
+            SELECT id, version_id, content, created_by, created_at, privacy, CASE WHEN user_id IN (SELECT id FROM users) THEN user_id END
+            FROM json_populate_recordset(null::comments, ${tableRows.comments}::json) WHERE version_id IN (SELECT id FROM song_versions)
+          `;
+        }
+        if (tableRows.votes) {
+          await sql`
+            INSERT INTO votes (id, weight, type, version_id, created_at, song_id, category, privacy, user_id, program_id)
+            SELECT id, weight, type, version_id, created_at, song_id, category, privacy, CASE WHEN user_id IN (SELECT id FROM users) THEN user_id END, CASE WHEN program_id IN (SELECT id FROM programs) THEN program_id END
+            FROM json_populate_recordset(null::votes, ${tableRows.votes}::json) WHERE version_id IN (SELECT id FROM song_versions)
           `;
         }
 

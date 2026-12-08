@@ -21,7 +21,7 @@ export async function POST(request: NextRequest) {
     // Check for import secret (for GitHub Actions) or admin auth
     const hasValidSecret = validateBearerSecret(request, process.env.IMPORT_SECRET);
     if (!hasValidSecret) {
-      const authError = await requireAdmin(url.searchParams.get('requestingUserId'));
+      const authError = await requireAdmin();
       if (authError) return authError;
     }
     const dryRun = url.searchParams.get('dryRun') === 'true';

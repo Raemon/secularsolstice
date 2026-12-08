@@ -4,6 +4,7 @@ import { listPrograms } from '@/lib/programsRepository';
 import { generateFullExportBuffer } from '@/lib/exportUtils';
 import { requireAdmin } from '@/lib/adminAuth';
 import { validateBearerSecret } from '@/lib/authUtils';
+import sql from '@/lib/db';
 
 // Increase timeout for backup operation (fetches all songs + downloads blobs)
 export const maxDuration = 300; // 5 minutes
@@ -13,21 +14,17 @@ export async function POST(request: NextRequest) {
     // Check for backup secret (for GitHub Actions) or admin auth
     const hasValidSecret = validateBearerSecret(request, process.env.BACKUP_SECRET);
     if (!hasValidSecret) {
-      const { searchParams } = new URL(request.url);
-      const requestingUserId = searchParams.get('requestingUserId');
-      const adminError = await requireAdmin(requestingUserId);
+      const adminError = await requireAdmin();
       if (adminError) return adminError;
     }
 
-    const [songs, programs] = await Promise.all([
-      listSongsWithAllVersions(),
-      listPrograms()
-    ]);
+    const [songs, programs] = await Promise.all([listSongsWithAllVersions(), listPrograms()]);
+    const tables: Record<string, unknown[]> = hasValidSecret ? {} : { comments: await sql`SELECT * FROM comments`, votes: await sql`SELECT * FROM votes` };
     if (!songs.length) {
       return NextResponse.json({ error: 'No songs available to backup' }, { status: 400 });
     }
 
-    const buffer = await generateFullExportBuffer(songs, programs);
+    const buffer = await generateFullExportBuffer(songs, programs, tables);
     const date = new Date().toISOString().split('T')[0];
     const filename = `songs-export-${date}.zip`;
 

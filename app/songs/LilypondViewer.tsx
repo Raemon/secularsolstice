@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import ChevronDropdown from '../components/ChevronDropdown';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
+import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
@@ -75,19 +76,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
       setError(null);
 
       try {
-        // Fetch config from server to get the lilypond server URL (avoids Turbopack env var caching issues)
-        let lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-        if (!lilypondServerUrl) {
-          try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-              const config = await configRes.json();
-              lilypondServerUrl = config.lilypondServerUrl;
-            }
-          } catch (e) {
-            console.warn('[LilypondViewer] Failed to fetch config:', e);
-          }
-        }
+        const lilypondServerUrl = await getLilypondServerUrl();
         const endpoint = lilypondServerUrl 
           ? `${lilypondServerUrl}/convert`
           : '/api/lilypond-to-svg';

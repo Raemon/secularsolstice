@@ -224,20 +224,6 @@ export const latestVersionPerLabelCte = () => sql`
   order by song_id, label, created_at desc
 `;
 
-// Get the ID of the most recently created version for a song (from among latest-per-label versions)
-export const getLatestVersionIdForSong = async (songId: string): Promise<string | null> => {
-  const rows = await sql`
-    with latest_per_label as (
-      ${latestVersionPerLabelCte()}
-    )
-    select id from latest_per_label
-    where song_id = ${songId}
-    order by created_at desc
-    limit 1
-  `;
-  return rows.length > 0 ? (rows[0] as { id: string }).id : null;
-};
-
 export const listSongsWithVersions = async (): Promise<SongWithVersions[]> => {
   const rows = await sql`
     with latest_per_label as (

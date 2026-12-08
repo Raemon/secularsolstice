@@ -122,8 +122,6 @@ const ChordmarkPlayer = ({
             <option value="3/4">3/4</option>
             <option value="4/4">4/4</option>
             <option value="6/4">6/4</option>
-            <option value="quarter">Quarter</option>
-            <option value="triplet">Triplet</option>
           </select>
         </div>
         {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}

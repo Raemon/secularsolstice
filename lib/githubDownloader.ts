@@ -1,10 +1,10 @@
 import { promises as fs } from 'fs';
 import path from 'path';
 import os from 'os';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
 
 const REPO_URL = 'https://github.com/SecularSolstice/SecularSolstice.github.io.git';
 const CLONED_FOLDER_NAME = 'SecularSolstice.github.io';
@@ -34,10 +34,7 @@ export type DownloadOptions = {
 const getFileCommitDate = async (repoPath: string, filePath: string): Promise<string | null> => {
   try {
     const relativePath = path.relative(repoPath, filePath);
-    const { stdout } = await execAsync(
-      `git log -1 --format="%aI" -- "${relativePath}"`,
-      { cwd: repoPath }
-    );
+    const { stdout } = await execFileAsync('git', ['log', '-1', '--format=%aI', '--', relativePath], { cwd: repoPath });
     const date = stdout.trim();
     return date || null;
   } catch {
@@ -86,7 +83,7 @@ export const downloadSecularSolsticeRepo = async (
       console.log('Using cached git clone at:', expectedBasePath);
       onProgress?.({ phase: 'pulling' });
       try {
-        await execAsync('git pull --ff-only', { cwd: expectedBasePath });
+        await execFileAsync('git', ['pull', '--ff-only'], { cwd: expectedBasePath });
       } catch (pullErr) {
         console.warn('Git pull failed (continuing with cached version):', (pullErr as Error).message);
       }
@@ -110,7 +107,7 @@ export const downloadSecularSolsticeRepo = async (
     onProgress?.({ phase: 'cloning' });
     // Clone with --depth 1 for faster download, but we still get file history via git log
     // Actually, we need full history to get accurate commit dates, so don't use --depth 1
-    await execAsync(`git clone "${REPO_URL}" "${expectedBasePath}"`, { cwd: baseDir });
+    await execFileAsync('git', ['clone', REPO_URL, expectedBasePath], { cwd: baseDir });
     onProgress?.({ phase: 'done' });
 
     // Verify the clone worked

@@ -560,6 +560,7 @@ export async function extractFrames(video: HTMLVideoElement, numFrames: number, 
     }
     
     const onLoadedMetadata = async () => {
+      video.removeEventListener('error', onError);
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       
@@ -586,11 +587,12 @@ export async function extractFrames(video: HTMLVideoElement, numFrames: number, 
     };
     
     const onError = () => {
+      video.removeEventListener('loadedmetadata', onLoadedMetadata);
       reject(new Error('Error loading video'));
     };
     
-    video.addEventListener('loadedmetadata', onLoadedMetadata);
-    video.addEventListener('error', onError);
+    video.addEventListener('loadedmetadata', onLoadedMetadata, { once: true });
+    video.addEventListener('error', onError, { once: true });
     
     // Trigger metadata load
     video.load();

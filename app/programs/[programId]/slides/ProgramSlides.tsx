@@ -29,7 +29,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const [totalVersionsToLoad, setTotalVersionsToLoad] = useState<number | null>(null);
   const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [programFrames, setProgramFrames] = useState<Record<string, string[]>>({});
-  const [showUploader, setShowUploader] = useState(false);
   const [isExtractingFrames, setIsExtractingFrames] = useState(false);
   const [extractingProgramId, setExtractingProgramId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -156,6 +155,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         .then((data) => {
           if (data && data.versions) {
             setFullVersions(data.versions);
+            setTotalVersionsToLoad(Object.keys(data.versions).length);
           }
         })
         .catch((err) => {
@@ -375,6 +375,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         setProgramFrames(prev => ({ ...prev, [nextProgramId]: frames }));
       } catch (error) {
         console.error(`Error extracting frames from video for program ${nextProgramId}:`, error);
+        setProgramFrames(prev => ({ ...prev, [nextProgramId]: [] }));
       } finally {
         setIsExtractingFrames(false);
         setExtractingProgramId(null);
@@ -482,9 +483,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         </div>
       )}
       <div className={`fixed top-4 right-4 z-10 ${isFullyLoaded ? 'opacity-0 hover:opacity-100' : 'opacity-100'} hover:opacity-100 space-x-2`}>
-        <button onClick={() => setShowUploader(!showUploader)} className="text-white text-xs bg-black bg-opacity-50 px-3 py-1 rounded">
-          {showUploader ? 'Close' : 'Video Backgrounds'}
-        </button>
         <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />
       </div>
       <SlideViewer slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} />

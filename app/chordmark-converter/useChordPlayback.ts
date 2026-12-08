@@ -110,27 +110,8 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     if (!player) return;
     clearMetronome(Tone);
     
-    // Determine interval and beats per measure based on mode
-    let interval: string;
-    let beatsPerMeasure: number | null = null;
-    
-    if (mode === '2/4') {
-      interval = '2n';
-      beatsPerMeasure = 2;
-    } else if (mode === '3/4') {
-      interval = '3n';
-      beatsPerMeasure = 3;
-    } else if (mode === '4/4') {
-      interval = '4n';
-      beatsPerMeasure = 4;
-    } else if (mode === '6/4') {
-      interval = '6n';
-      beatsPerMeasure = 6;
-    } else {
-      interval = '2n';
-      beatsPerMeasure = 2;
-    }
-    
+    const beatsPerMeasure = Number(mode.split('/')[0]);
+
     let beatInMeasure = 0;
     metronomeIdRef.current = Tone.Transport.scheduleRepeat((time) => {
       const isDownbeat = beatInMeasure === 0;
@@ -139,8 +120,8 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
         player.buffer = buffer;
         player.start(time);
       }
-      beatInMeasure = (beatInMeasure + 1) % beatsPerMeasure!;
-    }, interval);
+      beatInMeasure = (beatInMeasure + 1) % beatsPerMeasure;
+    }, '4n');
   }, [clearMetronome, getMetronomePlayer]);
   
   const handleStop = useCallback(() => {

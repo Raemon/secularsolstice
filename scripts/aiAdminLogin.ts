@@ -92,8 +92,8 @@ const login = async (port: string) => {
     console.log(`User ID: ${user.id}`);
     console.log(`Username: ${user.username}`);
     console.log(`Is Admin: ${user.is_admin}`);
-    console.log('\nUse this ID for admin API calls, e.g.:');
-    console.log(`curl "${baseUrl}/api/admin/users?requestingUserId=${user.id}"`);
+    console.log('\nAdmin API calls need the session cookie, e.g.:');
+    console.log(`curl -b "${response.headers.get('set-cookie')?.split(';')[0]}" "${baseUrl}/api/admin/users"`);
     console.log('\nTo delete this user when done:');
     console.log(`npx tsx scripts/aiAdminLogin.ts delete`);
   } catch (error: any) {

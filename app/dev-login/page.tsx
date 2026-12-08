@@ -1,11 +1,10 @@
 'use client';
 
 import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams, useRouter } from 'next/navigation';
+import { useSearchParams, notFound } from 'next/navigation';
 
 const DevLoginContent = () => {
   const searchParams = useSearchParams();
-  const router = useRouter();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [message, setMessage] = useState('');
 
@@ -26,9 +25,10 @@ const DevLoginContent = () => {
 
     // Redirect after a brief delay
     setTimeout(() => {
-      router.push(redirect);
+      const target = new URL(redirect, location.origin);
+      window.location.assign(target.origin === location.origin ? target.href : '/');
     }, 500);
-  }, [searchParams, router]);
+  }, [searchParams]);
 
   return (
     <div className="p-8 max-w-xl mx-auto">
@@ -41,6 +41,7 @@ const DevLoginContent = () => {
 };
 
 const DevLoginPage = () => {
+  if (process.env.NODE_ENV !== 'development') notFound();
   return (
     <Suspense fallback={<div className="p-8 max-w-xl mx-auto"><h1 className="text-2xl font-bold mb-4">Dev Login</h1><p className="text-gray-400">Loading...</p></div>}>
       <DevLoginContent />

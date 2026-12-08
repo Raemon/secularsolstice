@@ -133,23 +133,22 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
         }));
       }
 
-      // Update program with all changes at once
-      const allProgramUpdates: {printProgramForeword?: string | null; printProgramEpitaph?: string | null; elementIds?: string[]; programIds?: string[]} = {...programUpdates};
-      if (Object.keys(versionIdMap).length > 0) {
-        // Replace old version IDs with new version IDs in the program's elementIds
-        allProgramUpdates.elementIds = selectedProgram.elementIds.map(id => versionIdMap[id] || id);
-        allProgramUpdates.programIds = selectedProgram.programIds;
-      }
-
-      if (Object.keys(allProgramUpdates).length > 0) {
-        const response = await fetch(`/api/programs/${programId}`, {
+      const hierarchyIds = new Set([programId]);
+      hierarchyIds.forEach(id => programMap[id]?.programIds.forEach(subId => hierarchyIds.add(subId)));
+      const patches: [string, object][] = [[programId, programUpdates]];
+      programs.filter(p => hierarchyIds.has(p.id) && p.elementIds.some(id => versionIdMap[id])).forEach(p => {
+        patches.push([p.id, {elementIds: p.elementIds.map(id => versionIdMap[id] || id), programIds: p.programIds}]);
+      });
+      let updatedPrograms = programs;
+      for (const [patchProgramId, patch] of patches.filter(([, p]) => Object.keys(p).length > 0)) {
+        const response = await fetch(`/api/programs/${patchProgramId}`, {
           method: 'PATCH',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({...allProgramUpdates, userId}),
+          body: JSON.stringify({...patch, userId}),
         });
         if (!response.ok) throw new Error('Failed to update program');
         const data = await response.json();
-        const updatedPrograms = programs.map(p => p.id === programId ? data.program : p);
+        updatedPrograms = updatedPrograms.map(p => p.id === patchProgramId ? data.program : p);
         setPrograms(updatedPrograms);
       }
 

@@ -9,10 +9,11 @@ import ProgramChangelogList from './ProgramChangelogList';
 type ProgramEditPanelProps = {
   programId: string;
   onClose: () => void;
+  onSaved: () => void;
   onProgramUpdated?: (program: Program) => void;
 };
 
-const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditPanelProps) => {
+const ProgramEditPanel = ({ programId, onClose, onSaved, onProgramUpdated }: ProgramEditPanelProps) => {
   const { isAdmin, userName, userId } = useUser();
   const [program, setProgram] = useState<Program | null>(null);
   const [loading, setLoading] = useState(true);
@@ -25,7 +26,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
   const [locked, setLocked] = useState(false);
   const [createdBy, setCreatedBy] = useState('');
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
+  const [saveError, setSaveError] = useState<string | null>(null);
 
   useEffect(() => {
     const loadProgram = async () => {
@@ -61,7 +62,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
 
   const handleSave = async () => {
     setSaving(true);
-    setSaveSuccess(false);
+    setSaveError(null);
     try {
       let body: Record<string, unknown>;
       if (program?.locked && canToggleLock) {
@@ -93,10 +94,10 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
       setLocked(programData.locked);
       setCreatedBy(programData.createdBy || '');
       onProgramUpdated?.(programData);
-      onClose();
+      onSaved();
     } catch (err) {
       console.error('Failed to save program:', err);
-      setError(err instanceof Error ? err.message : 'Failed to save program');
+      setSaveError(err instanceof Error ? err.message : 'Failed to save program');
     } finally {
       setSaving(false);
     }
@@ -188,7 +189,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
         )}
         <div className="flex items-center gap-2">
           <button onClick={handleSave} disabled={saving || (isLocked && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
-          {saveSuccess && <span className="text-green-600">Saved!</span>}
+          {saveError && <span className="text-red-600">{saveError}</span>}
         </div>
       </div>
       <ProgramChangelogList programId={programId} />

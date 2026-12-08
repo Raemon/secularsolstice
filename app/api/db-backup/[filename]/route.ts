@@ -6,9 +6,7 @@ type RouteParams = { params: Promise<{ filename: string }> };
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestingUserId = searchParams.get('requestingUserId');
-    const adminError = await requireAdmin(requestingUserId);
+    const adminError = await requireAdmin();
     if (adminError) return adminError;
 
     const { filename } = await params;
@@ -17,7 +15,7 @@ export async function GET(request: NextRequest, { params }: RouteParams) {
     }
 
     const data = await downloadBackup(filename);
-    return new NextResponse(data.toString(), {
+    return new NextResponse(new Uint8Array(data), {
       status: 200,
       headers: {
         'Content-Type': 'application/gzip',

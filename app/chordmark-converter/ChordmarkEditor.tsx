@@ -9,6 +9,7 @@ import Link from 'next/link';
 import SlideDisplay from '../../src/components/slides/SlideDisplay';
 import { generateSlidesFromChordmark } from '../../src/components/slides/slideGenerators';
 import TransposeControls from './TransposeControls';
+import { sourceLineToSongLineIndex } from './chordUtils';
 
 interface ChordmarkEditorProps {
   value: string;
@@ -39,6 +40,7 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
   const [transposeSteps, setTransposeSteps] = useState(initialTranspose);
   const previewRef = useRef<HTMLDivElement>(null);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const initialValueRef = useRef(value);
   const autosaveStorageKey = `chordmark-editor:${autosaveKey || 'default'}`;
   
   const lineCount = useMemo(() => value.split('\n').length, [value]);
@@ -100,6 +102,7 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
   }, [parsedSong.error, renderedOutputs.renderError]);
 
   useEffect(() => {
+    if (debouncedValue === initialValueRef.current) return;
     const payload: AutosaveSnapshot = {
       value: debouncedValue,
       savedAt: new Date().toISOString(),
@@ -123,12 +126,12 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
       setPendingAutosave(null);
       return;
     }
-    if (savedAtMs > createdAtMs && parsed.value !== value) {
+    if (savedAtMs > createdAtMs && parsed.value !== initialValueRef.current) {
       setPendingAutosave(parsed);
     } else {
       setPendingAutosave(null);
     }
-  }, [versionCreatedAt, value, loadAutosaveSnapshot]);
+  }, [versionCreatedAt, loadAutosaveSnapshot]);
 
   const handleRestoreAutosave = () => {
     if (!pendingAutosave) {
@@ -143,9 +146,9 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
   };
 
   const handlePlayFromLine = useCallback((lineIndex: number) => {
-    setPlayerStartLine(lineIndex);
+    setPlayerStartLine(sourceLineToSongLineIndex(parsedSong.song, debouncedValue, lineIndex));
     setShouldAutoPlay(true);
-  }, []);
+  }, [parsedSong.song, debouncedValue]);
 
   // Memoized line numbers to avoid re-rendering on every keystroke
   const lineNumbers = useMemo(() => {

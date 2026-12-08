@@ -26,7 +26,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
   const abortControllerRef = useRef<AbortController | null>(null);
   const mountTimestampRef = useRef(cacheTimestamp);
 
-  const fetchSongs = useCallback(async () => {
+  const fetchSongs = useCallback(async (bypassCache = false) => {
     if (abortControllerRef.current) abortControllerRef.current.abort();
     abortControllerRef.current = new AbortController();
     const signal = abortControllerRef.current.signal;
@@ -51,7 +51,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
       // Load the whole corpus (recency-ordered) and swap it in. This is
       // the only path that loads songs beyond the SSR seed/initial batch.
       setLoadingMore(true);
-      const res = await fetch('/api/songs?offset=0', { signal });
+      const res = await fetch(`/api/songs?offset=0${bypassCache ? `&t=${Date.now()}` : ''}`, { signal });
       if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
       const data = await res.json();
       if (signal.aborted) return;
@@ -86,7 +86,7 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fetchSongs]);
 
-  const refetch = useCallback(() => fetchSongs(), [fetchSongs]);
+  const refetch = useCallback(() => fetchSongs(true), [fetchSongs]);
 
   return { songs, loading, loadingMore, error, refetch };
 };
