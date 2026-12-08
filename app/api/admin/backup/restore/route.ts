@@ -163,6 +163,8 @@ export async function POST(request: NextRequest) {
         }
 
         sendProgress({ step: 'Deleting existing data...', completed: false });
+        tableRows.comments ??= JSON.stringify(await sql`SELECT * FROM comments`);
+        tableRows.votes ??= JSON.stringify(await sql`SELECT * FROM votes`);
         await sql`DELETE FROM song_versions WHERE 1=1`;
         await sql`DELETE FROM songs WHERE 1=1`;
         await sql`DELETE FROM program_versions WHERE 1=1`;

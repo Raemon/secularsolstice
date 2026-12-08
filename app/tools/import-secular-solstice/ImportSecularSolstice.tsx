@@ -127,11 +127,12 @@ const ImportSecularSolstice = () => {
         setLilypondStatus('No missing lilypond renders found');
         return;
       }
+      const lilypondServerUrl = await getLilypondServerUrl();
       let completed = 0;
       await runWithLimit(candidates, 3, async ({ version, songTitle }) => {
         setLilypondStatus(`Rendering ${songTitle} / ${version.label} (${completed + 1}/${candidates.length})`);
         try {
-          const renderResponse = await fetch(`${await getLilypondServerUrl()}/convert`, {
+          const renderResponse = await fetch(`${lilypondServerUrl}/convert`, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ content: version.content }),
