@@ -18,9 +18,10 @@ type PendingElementChanges = Record<string, string[]>;
 type ProgramBrowserProps = {
   initialProgramId?: string;
   initialVersionId?: string;
+  initialEditMode?: boolean;
 };
 
-const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserProps) => {
+const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
   const pathname = usePathname();
   const { userName, canEdit, isAdmin, userId, loading: isLoadingUser } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -37,6 +38,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
   const [isLoadingProgramVersions, setIsLoadingProgramVersions] = useState(false);
   const hasHydratedInitialVersion = useRef(false);
   const hasAppliedInitialEditMode = useRef(false);
+  const wasEditingProgram = useRef(false);
   const getBasePath = useCallback(
     () => (selectedProgramId ? `/programs/${selectedProgramId}` : '/programs'),
     [selectedProgramId],
@@ -232,6 +234,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
       setPendingElementChanges({});
       setPendingDeletions(new Set());
     }
+    leaveEditPath();
     setSelectedProgramId(programId);
     setIsEditingProgram(false);
     clearSelection();
@@ -245,21 +248,40 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
     }
   };
 
+  const leaveEditPath = useCallback(() => {
+    if (selectedProgramId && window.location.pathname === `/programs/${selectedProgramId}/edit`) {
+      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
+    }
+  }, [selectedProgramId]);
+
   const handleEditClick = () => {
     clearSelection();
     setIsEditingProgram(true);
   };
 
   useEffect(() => {
-    if (hasAppliedInitialEditMode.current) return;
+    if (!initialEditMode || hasAppliedInitialEditMode.current) return;
     if (isLoadingUser || isLoadingPrograms || !selectedProgramId) return;
     hasAppliedInitialEditMode.current = true;
-    if (!new URLSearchParams(window.location.search).has('edit')) return;
-    window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
     if (canEdit && (!isProgramLocked(selectedProgramId) || isAdmin)) {
       handleEditClick();
+    } else {
+      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
     }
   });
+
+  useEffect(() => {
+    if (wasEditingProgram.current === isEditingProgram) return;
+    wasEditingProgram.current = isEditingProgram;
+    if (!selectedProgramId) return;
+    const editPath = `/programs/${selectedProgramId}/edit`;
+    const isOnEditPath = window.location.pathname === editPath;
+    if (isEditingProgram && !isOnEditPath) {
+      window.history.replaceState(null, '', editPath);
+    } else if (!isEditingProgram && isOnEditPath) {
+      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
+    }
+  }, [isEditingProgram, selectedProgramId]);
 
   const handleVersionClickWithEditClose = useCallback((versionId: string, options?: { skipUrlUpdate?: boolean }) => {
     if (hasPendingChanges) {
@@ -268,9 +290,10 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId }: ProgramBrowserPr
       setPendingElementChanges({});
       setPendingDeletions(new Set());
     }
+    leaveEditPath();
     setIsEditingProgram(false);
     return handleVersionClick(versionId, options);
-  }, [handleVersionClick, hasPendingChanges]);
+  }, [handleVersionClick, hasPendingChanges, leaveEditPath]);
 
   const handleCloseEditPanel = () => {
     if (hasPendingChanges) {

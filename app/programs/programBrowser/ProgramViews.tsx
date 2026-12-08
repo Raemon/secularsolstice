@@ -29,7 +29,7 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
           Editor
         </button>
       ) : (
-        <a href={`/programs/${programId}?edit`} className={linkClass('overview')}>
+        <a href={`/programs/${programId}/edit`} className={linkClass('overview')}>
           Editor
         </a>
       )}
