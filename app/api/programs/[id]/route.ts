@@ -21,7 +21,7 @@ type VerifiedUser = { username: string; isAdmin: boolean } | null;
 
 const getVerifiedUser = async (userId: string | null): Promise<VerifiedUser> => {
   if (!userId) return null;
-  const rows = await sql`SELECT username, is_admin FROM users WHERE id = ${userId}`;
+  const rows = await sql`SELECT username, is_admin AND password_hash IS NOT NULL AS is_admin FROM users WHERE id = ${userId}`;
   if (rows.length === 0) return null;
   return { username: rows[0].username, isAdmin: rows[0].is_admin };
 };
