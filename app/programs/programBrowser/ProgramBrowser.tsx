@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
 import VersionDetailPanel from '../../songs/VersionDetailPanel';
 import { useUser } from '../../contexts/UserContext';
@@ -12,6 +12,11 @@ import ProgramViews from './ProgramViews';
 import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
 import Link from 'next/link';
+import AssistantPanel, { type AssistantSeed } from '../assistant/AssistantPanel';
+import ImportProgramModal from '../assistant/ImportProgramModal';
+import { takeSeed } from '../assistant/storage';
+
+const ASSISTANT_WIDTH = 'min(440px, 42vw)';
 
 type PendingElementChanges = Record<string, string[]>;
 
@@ -53,29 +58,30 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }),
     [],
   );
-  const loadPrograms = useCallback(async () => {
-    setIsLoadingPrograms(true);
+  const loadPrograms = useCallback(async (quiet = false) => {
+    if (!quiet) setIsLoadingPrograms(true);
     try {
-      const response = await fetch('/api/programs');
+      const response = await fetch('/api/programs', { cache: 'no-store' });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to load programs');
       }
       const data = await response.json();
       setPrograms(data.programs || []);
+      programsRef.current = data.programs || [];
       setDataError(null);
     } catch (err) {
       console.error('Failed to load programs:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to load programs');
+      if (!quiet) setDataError(err instanceof Error ? err.message : 'Failed to load programs');
     } finally {
-      setIsLoadingPrograms(false);
+      if (!quiet) setIsLoadingPrograms(false);
     }
   }, []);
 
-  const loadVersionOptions = useCallback(async () => {
-    setIsLoadingVersions(true);
+  const loadVersionOptions = useCallback(async (quiet = false) => {
+    if (!quiet) setIsLoadingVersions(true);
     try {
-      const response = await fetch('/api/song-versions');
+      const response = await fetch('/api/song-versions', { cache: 'no-store' });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to load song versions');
@@ -85,11 +91,31 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setDataError(null);
     } catch (err) {
       console.error('Failed to load song versions:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to load song versions');
+      if (!quiet) setDataError(err instanceof Error ? err.message : 'Failed to load song versions');
     } finally {
-      setIsLoadingVersions(false);
+      if (!quiet) setIsLoadingVersions(false);
     }
   }, []);
+
+  const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  const [assistantSeed, setAssistantSeed] = useState<AssistantSeed | null>(null);
+  const [isImportOpen, setIsImportOpen] = useState(false);
+
+  const openAssistant = useCallback((message?: string) => {
+    if (message) setAssistantSeed({ message, at: Date.now() });
+    setIsAssistantOpen(true);
+  }, []);
+
+  useEffect(() => {
+    if (!selectedProgramId) return;
+    const message = takeSeed(selectedProgramId);
+    if (message) openAssistant(message);
+  }, [selectedProgramId, openAssistant]);
+
+  const refreshAfterAssistant = useCallback(() => {
+    void loadPrograms(true);
+    void loadVersionOptions(true);
+  }, [loadPrograms, loadVersionOptions]);
 
   useEffect(() => {
     loadPrograms();
@@ -194,7 +220,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     getBasePath,
     resolveSongContext,
     onVersionCreated: handleVersionCreated,
-    onVersionArchived: loadVersionOptions,
+    onVersionArchived: () => loadVersionOptions(),
   });
 
   const loading = isLoadingPrograms || isLoadingVersions;
@@ -498,8 +524,12 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const activeSongTitle =
     (selectedVersion && versionMap[selectedVersion.id]?.songTitle) || selectedVersion?.label || '';
 
+  const assistantContext = { programId: selectedProgramId, programTitle: selectedProgram?.title ?? null };
+  const layoutStyle: CSSProperties & { '--assistant-width': string } = { '--assistant-width': isAssistantOpen ? ASSISTANT_WIDTH : '0px' };
+
   return (
-    <div className="px-2 py-1 sm:p-4">
+    <div style={layoutStyle}>
+    <div className="px-2 py-1 sm:p-4 sm:mr-[var(--assistant-width)]">
       <div className="flex flex-col gap-4">
         <div className={`flex ${selectedVersion || isEditingProgram ? '' : 'mx-auto'} gap-4 overflow-x-scroll scrollbar-hide w-full sm:w-auto sm:overflow-x-visible`}>
           <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${selectedVersion || isEditingProgram ? 'hidden xl:block' : ''} w-auto`}>
@@ -513,11 +543,14 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 programs={programs}
                 selectedProgramId={selectedProgramId}
                 onSelect={handleProgramSelect}
-                onProgramCreated={(program) => setPrograms((prev) => prev.some((p) => p.id === program.id) ? prev : [...prev, program])}
+                onProgramCreated={(program) => {
+                  programsRef.current = programsRef.current.some((p) => p.id === program.id) ? programsRef.current : [...programsRef.current, program];
+                  setPrograms((prev) => prev.some((p) => p.id === program.id) ? prev : [...prev, program]);
+                }}
               />
             </div>
             <div className="mt-4 ml-1 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={() => setIsAssistantOpen((open) => !open)} onImportClick={() => setIsImportOpen(true)} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}
@@ -532,7 +565,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onRemoveElement={handleRemoveElement}
               canEdit={canEdit}
               isEditing={isEditingProgram}
-              onSongCreated={loadVersionOptions}
+              onSongCreated={() => loadVersionOptions()}
               onCreateSubprogram={handleCreateSubprogram}
               isProgramLocked={isProgramLocked}
             />
@@ -573,6 +606,18 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
           ) : null}
         </div>
       </div>
+    </div>
+      {isAssistantOpen && (
+        <aside className="fixed bottom-0 right-0 top-[45px] z-[90] w-full sm:w-[var(--assistant-width)]">
+          <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={refreshAfterAssistant} onClose={() => setIsAssistantOpen(false)} />
+        </aside>
+      )}
+      {isImportOpen && selectedProgram && (
+        <ImportProgramModal
+          onClose={() => setIsImportOpen(false)}
+          into={{ id: selectedProgram.id, title: selectedProgram.title, onStart: openAssistant }}
+        />
+      )}
     </div>
   );
 };
