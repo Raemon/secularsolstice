@@ -1,12 +1,13 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 import { latestProgramVersionCte } from '@/lib/programsRepository';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const programId = searchParams.get('programId');
-    const userId = searchParams.get('userId');
+    const userId = await getSessionUserId();
 
     if (!programId) {
       return NextResponse.json({ error: 'programId is required' }, { status: 400 });

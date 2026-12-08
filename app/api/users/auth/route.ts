@@ -34,7 +34,7 @@ async function handleLogin(existingUser: DbUser[], password: string) {
 }
 
 async function handleRegister(existingUser: DbUser[], username: string, password: string, currentUserId: string | null) {
-  if (existingUser.length > 0) {
+  if (existingUser.length > 0 && existingUser[0].id !== currentUserId) {
     return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
   }
   const passwordHash = await hashPassword(password);

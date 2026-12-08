@@ -2,10 +2,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById } from '@/lib/programsRepository';
 import { listVotesForVersion, type PublicVoteRecord, type VoteRecord } from '@/lib/votesRepository';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
     const {id} = await params;
+    const sessionUserId = await getSessionUserId();
     const program = await getProgramById(id);
     if (!program) {
       return NextResponse.json({error: 'Program not found'}, {status: 404});
@@ -128,7 +130,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
             votesForVersion.forEach(vote => {
               aggregatedVotes.push({
                 ...vote,
-                userId: vote.userId,
+                userId: vote.userId === sessionUserId ? vote.userId : null,
                 isPerformer: vote.userId ? performerUserIds.has(vote.userId) : false
               });
             });
@@ -148,7 +150,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
     const commentsData: Record<string, any[]> = {};
     if (uniqueSongIds.length > 0) {
       const commentsResult = await sql`
-        SELECT c.id, c.version_id, c.content, c.user_id, c.created_at, sv.label as version_label
+        SELECT c.id, c.version_id, c.content, CASE WHEN c.user_id = ${sessionUserId} THEN c.user_id END AS user_id, c.created_at, sv.label as version_label
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
         WHERE sv.song_id = ANY(${uniqueSongIds}) AND sv.archived = false

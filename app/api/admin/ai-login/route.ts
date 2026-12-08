@@ -4,6 +4,7 @@ import { verifyPassword } from '@/lib/authUtils';
 import { setSessionCookie } from '@/lib/session';
 
 export async function POST(request: NextRequest) {
+  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
   try {
     const { username, password } = await request.json();
     

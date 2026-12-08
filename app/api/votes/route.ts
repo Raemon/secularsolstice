@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
     const category = searchParams.get('category');
-    const userId = searchParams.get('userId'); // Optional: for checking if user has voted
+    const userId = await getSessionUserId();
 
     // Return all votes if no versionId provided (user_id excluded for privacy)
     if (!versionId) {

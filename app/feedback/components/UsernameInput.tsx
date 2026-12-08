@@ -24,7 +24,7 @@ const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
           <button onClick={() => openModal('register')} className="text-xs text-white hover:bg-white/25 whitespace-nowrap border border-white rounded-md px-2 py-1">Create Account</button>
         </>
       ) : (
-        <Tooltip content="Logout" placement="bottom"><button onClick={logout} className="text-xs text-gray-200 hover:text-gray-300" title="Logout">⏻</button></Tooltip>
+        <Tooltip content="Logout" placement="bottom"><button onClick={logout} className="text-xs text-gray-200 hover:text-gray-300">⏻</button></Tooltip>
       )}
       <SignInModal
         visible={showModal}

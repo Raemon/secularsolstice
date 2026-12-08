@@ -7,6 +7,7 @@ export async function GET(request: NextRequest) {
     const searchParams = request.nextUrl.searchParams;
     const songId = searchParams.get('songId');
     const songIds = searchParams.get('songIds');
+    const sessionUserId = await getSessionUserId();
 
     // Return all comments if no query parameters provided
     if (!songId && !songIds) {
@@ -15,7 +16,7 @@ export async function GET(request: NextRequest) {
           c.id, 
           c.version_id, 
           c.content, 
-          c.user_id,
+          CASE WHEN c.user_id = ${sessionUserId} THEN c.user_id END AS user_id,
           c.created_at,
           sv.label as version_label,
           sv.song_id,
@@ -38,7 +39,7 @@ export async function GET(request: NextRequest) {
       }
 
       const result = await sql`
-        SELECT c.id, c.version_id, c.content, c.user_id, c.created_at, sv.label as version_label
+        SELECT c.id, c.version_id, c.content, CASE WHEN c.user_id = ${sessionUserId} THEN c.user_id END AS user_id, c.created_at, sv.label as version_label
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
         WHERE sv.song_id = ANY(${songIdArray}) AND sv.archived = false
@@ -50,7 +51,7 @@ export async function GET(request: NextRequest) {
 
     // Handle single songId request
     const result = await sql`
-      SELECT c.id, c.version_id, c.content, c.user_id, c.created_at, sv.label as version_label
+      SELECT c.id, c.version_id, c.content, CASE WHEN c.user_id = ${sessionUserId} THEN c.user_id END AS user_id, c.created_at, sv.label as version_label
       FROM comments c
       JOIN song_versions sv ON c.version_id = sv.id
       WHERE sv.song_id = ${songId} AND sv.archived = false
