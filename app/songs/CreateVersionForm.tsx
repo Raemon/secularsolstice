@@ -2,10 +2,11 @@ import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { detectFileType } from '../../lib/lyricsExtractor';
 import SlidesMovieUpload from './SlidesMovieUpload';
 import BlobUpload from './BlobUpload';
+import type { VersionForm } from './versionForm';
 
 export type CreateVersionFormProps = {
-  form: { label: string; content: string; audioUrl: string; slidesMovieUrl: string; slideMovieStart: number; playMovieAudio: boolean; bpm: number; transpose: number; previousVersionId: string; nextVersionId: string; slideCredits: string; programCredits: string; blobUrl: string };
-  onFormChange: (updates: Partial<{ label: string; content: string; audioUrl: string; slidesMovieUrl: string; slideMovieStart: number; playMovieAudio: boolean; bpm: number; transpose: number; previousVersionId: string; nextVersionId: string; slideCredits: string; programCredits: string; blobUrl: string }>) => void;
+  form: VersionForm;
+  onFormChange: (updates: Partial<VersionForm>) => void;
   onSubmit: () => void;
   onCancel: () => void;
   isSubmitting: boolean;
