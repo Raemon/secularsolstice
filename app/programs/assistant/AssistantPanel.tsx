@@ -8,12 +8,13 @@ import type Anthropic from '@anthropic-ai/sdk';
 import Link from 'next/link';
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
-import { ASK_EFFORTS, ASK_MODELS, AskEffort, AskEvent, AskModel, AssistantContext, DEFAULT_INSTRUCTIONS, INSTRUCTIONS_KEY, ToolRun } from './protocol';
+import { ASK_EFFORTS, ASK_MODELS, AskEffort, AskEvent, AskModel, AssistantContext, DEFAULT_INSTRUCTIONS, DEFAULT_SEARCH_MODEL, INSTRUCTIONS_KEY, ToolRun } from './protocol';
 import { stored, store } from './storage';
 
 const ROUTE = '/api/assistant';
 const MODEL_KEY = 'program-assistant-model';
 const EFFORT_KEY = 'program-assistant-effort';
+const SEARCH_MODEL_KEY = 'program-assistant-search-model';
 /** Rounds of tool calls in one answer before the chat pauses Claude. A whole program import takes many. */
 const MAX_ROUNDS = 80;
 
@@ -82,6 +83,12 @@ const describeRun = (run: ToolRun): { text: string; link?: string } => {
     case 'create_program': return { text: `Created program: ${field(run.input, 'title') ?? ''}`, link: typeof r.programId === 'string' ? `/programs/${r.programId}` : undefined };
     case 'update_program': return { text: 'Updated program details' };
     case 'set_program_structure': return { text: `Set the running order (${typeof r.elements === 'number' ? r.elements : '?'} pieces${typeof r.subprograms === 'number' && r.subprograms ? `, ${r.subprograms} sections` : ''})` };
+    case 'web_search': {
+      const query = field(run.input, 'query') ?? '';
+      const fullText = typeof run.input === 'object' && run.input !== null && (run.input as Record<string, unknown>).fullText === true;
+      const sources = Array.isArray(r.sources) ? r.sources.length : 0;
+      return { text: `${fullText ? 'Looked up the words' : 'Searched the web'}: ${query}${sources ? ` (${sources} source${sources === 1 ? '' : 's'})` : ''}` };
+    }
     case 'fetch_url': return { text: `Read ${field(run.input, 'url') ?? 'a link'}` };
     case 'call_api': return { text: `${field(run.input, 'method') ?? ''} ${field(run.input, 'path') ?? ''}` };
     default: return { text: `Used ${run.name}` };
@@ -150,6 +157,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   // here, before an import's first message is sent.
   const [model, setModel] = useState<AskModel>(() => ASK_MODELS.find(m => m.id === stored(MODEL_KEY))?.id ?? ASK_MODELS[0].id);
   const [effort, setEffort] = useState<AskEffort>(() => ASK_EFFORTS.find(e => e.id === stored(EFFORT_KEY))?.id ?? ASK_EFFORTS[0].id);
+  const [searchModel, setSearchModel] = useState<AskModel>(() => ASK_MODELS.find(m => m.id === stored(SEARCH_MODEL_KEY))?.id ?? DEFAULT_SEARCH_MODEL);
   const [instructions, setInstructions] = useState(() => stored(INSTRUCTIONS_KEY) ?? DEFAULT_INSTRUCTIONS);
   const [origin, setOrigin] = useState('');
   const history = useRef<Anthropic.MessageParam[]>([]);
@@ -202,7 +210,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
         const show = () => setLast({ kind: 'claude', text: shown, thinking: thought || undefined, live: true });
         add({ kind: 'claude', text: '', live: true });
         const done = await turn(
-          { userId, model, effort, instructions, messages: history.current },
+          { userId, model, effort, searchModel, instructions, messages: history.current },
           {
             thinking: delta => { thought += delta; show(); },
             text: delta => { shown += delta; show(); },
@@ -260,7 +268,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
       stop.current = null;
       setBusy(false);
     }
-  }, [userId, model, effort, instructions, onChanged]);
+  }, [userId, model, effort, searchModel, instructions, onChanged]);
 
   useEffect(() => {
     if (!seed || seed.at === seeded.current || !userId) return;
@@ -301,6 +309,9 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           <select className={SELECT} value={effort} aria-label="Effort" onChange={e => { const x = ASK_EFFORTS.find(y => y.id === e.target.value); if (x) { setEffort(x.id); store(EFFORT_KEY, x.id); } }}>
             {ASK_EFFORTS.map(x => <option key={x.id} value={x.id} className="bg-black">{x.name}</option>)}
           </select>
+          <select className={SELECT} value={searchModel} aria-label="Model for web searches" title="Model for web searches" onChange={e => { const m = ASK_MODELS.find(x => x.id === e.target.value); if (m) { setSearchModel(m.id); store(SEARCH_MODEL_KEY, m.id); } }}>
+            {ASK_MODELS.map(m => <option key={m.id} value={m.id} className="bg-black">Search: {m.name}</option>)}
+          </select>
         </div>
       </header>
       <details className="border-b border-gray-700 text-[12px] text-gray-400">
@@ -311,7 +322,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           onChange={e => { setInstructions(e.target.value); store(INSTRUCTIONS_KEY, e.target.value); }}
         />
         <div className="flex items-center justify-between gap-2 px-3 py-2">
-          <span>A reference to the site’s songs, programs and API is added before these.</span>
+          <span>A reference to the site’s songs, programs, API and web search is added before these.</span>
           <button type="button" className={SMALL_BUTTON} onClick={() => { setInstructions(DEFAULT_INSTRUCTIONS); store(INSTRUCTIONS_KEY, null); }}>Reset</button>
         </div>
       </details>
