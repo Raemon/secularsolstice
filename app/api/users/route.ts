@@ -3,27 +3,6 @@ import sql from '@/lib/db';
 import { generateUsername } from '@/lib/usernameGenerator';
 import { getSessionUserId, setSessionCookie } from '@/lib/session';
 
-export async function GET(request: NextRequest) {
-  const userId = await getSessionUserId();
-  
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
-
-  try {
-    const result = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE id = ${userId}`;
-    
-    if (result.length === 0) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    return NextResponse.json(result[0]);
-  } catch (error) {
-    console.error('Error fetching user:', error);
-    return NextResponse.json({ error: 'Failed to fetch user' }, { status: 500 });
-  }
-}
-
 export async function POST(request: NextRequest) {
   if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
   try {
@@ -38,7 +17,7 @@ export async function POST(request: NextRequest) {
 
     while (attempts < maxAttempts) {
       try {
-        const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
+        const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username`;
         return setSessionCookie(NextResponse.json(result[0]), result[0].id);
       } catch (insertError: any) {
         // Check if it's a duplicate key error
@@ -80,11 +59,11 @@ export async function PATCH(request: NextRequest) {
     let result;
     try {
       if (username !== undefined && performedProgramIds !== undefined) {
-        result = await sql`UPDATE users SET username = ${username}, performed_program_ids = ${performedProgramIds}, ever_set_username = true WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
+        result = await sql`UPDATE users SET username = ${username}, performed_program_ids = ${performedProgramIds}, ever_set_username = true WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username`;
       } else if (username !== undefined) {
-        result = await sql`UPDATE users SET username = ${username}, ever_set_username = true WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
+        result = await sql`UPDATE users SET username = ${username}, ever_set_username = true WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username`;
       } else if (performedProgramIds !== undefined) {
-        result = await sql`UPDATE users SET performed_program_ids = ${performedProgramIds} WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
+        result = await sql`UPDATE users SET performed_program_ids = ${performedProgramIds} WHERE id = ${userId} RETURNING id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username`;
       } else {
         return NextResponse.json({ error: 'username or performedProgramIds is required' }, { status: 400 });
       }

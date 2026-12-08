@@ -25,7 +25,7 @@ const DevLoginContent = () => {
 
     // Redirect after a brief delay
     setTimeout(() => {
-      window.location.assign(redirect);
+      window.location.assign(/^\/(?!\/)/.test(redirect) ? redirect : '/');
     }, 500);
   }, [searchParams]);
 
