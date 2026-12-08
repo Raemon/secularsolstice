@@ -24,9 +24,15 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       <a href={`/programs/${programId}/script`} className={linkClass('script')}>
         Script
       </a>
-      <a href={`/programs/${programId}`} className={linkClass('overview')}>
-        Editor
-      </a>
+      {currentView === 'overview' ? (
+        <button onClick={showEditControls && !isEditing ? onEditClick : undefined} className={linkClass('overview')}>
+          Editor
+        </button>
+      ) : (
+        <a href={`/programs/${programId}?edit`} className={linkClass('overview')}>
+          Editor
+        </a>
+      )}
       <a href={`/programs/${programId}/slides`} className={linkClass('slides')}>
         Slides
       </a>
