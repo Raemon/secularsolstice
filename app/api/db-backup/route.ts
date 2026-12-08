@@ -8,9 +8,7 @@ export type DbBackupListResponse = {
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const requestingUserId = searchParams.get('requestingUserId');
-    const adminError = await requireAdmin(requestingUserId);
+    const adminError = await requireAdmin();
     if (adminError) return adminError;
 
     const backups = await listBackups();

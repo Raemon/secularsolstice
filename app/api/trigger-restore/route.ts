@@ -2,9 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminAuth';
 
 export async function POST(request: NextRequest) {
-  const { searchParams } = new URL(request.url);
-  const requestingUserId = searchParams.get('requestingUserId');
-  const adminError = await requireAdmin(requestingUserId);
+  const adminError = await requireAdmin();
   if (adminError) return adminError;
 
   const githubToken = process.env.GITHUB_TOKEN;

@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
-export async function requireAdmin(requestingUserId: string | null): Promise<NextResponse | null> {
+export async function requireAdmin(): Promise<NextResponse | null> {
+  const requestingUserId = await getSessionUserId();
   if (!requestingUserId) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
@@ -11,5 +13,3 @@ export async function requireAdmin(requestingUserId: string | null): Promise<Nex
   }
   return null;
 }
-
-

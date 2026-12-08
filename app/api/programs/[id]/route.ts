@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -18,7 +19,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
 
 type VerifiedUser = { username: string; isAdmin: boolean } | null;
 
-const getVerifiedUser = async (userId?: string): Promise<VerifiedUser> => {
+const getVerifiedUser = async (userId: string | null): Promise<VerifiedUser> => {
   if (!userId) return null;
   const rows = await sql`SELECT username, is_admin FROM users WHERE id = ${userId}`;
   if (rows.length === 0) return null;
@@ -36,7 +37,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
   try {
     const {id} = await params;
     const body = await request.json();
-    const { userId } = body;
+    const userId = await getSessionUserId();
 
     // Verify user from database - never trust client-sent isAdmin/userName
     const verifiedUser = await getVerifiedUser(userId);

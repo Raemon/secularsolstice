@@ -44,11 +44,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       try {
         const userId = localStorage.getItem('userId');
         if (userId) {
-          const response = await fetch(`/api/users?userId=${userId}`);
+          const response = await fetch('/api/users/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId }),
+          });
           if (response.ok) {
             const userData = await response.json();
             setUser(userData);
             setUserNameState(userData.username || '');
+            localStorage.setItem('userId', userData.id);
           } else {
             localStorage.removeItem('userId');
           }
@@ -115,7 +120,8 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     }
   };
 
-  const logout = () => {
+  const logout = async () => {
+    await fetch('/api/users/session', { method: 'DELETE' });
     localStorage.removeItem('userId');
     localStorage.removeItem('userName');
     setUser(null);

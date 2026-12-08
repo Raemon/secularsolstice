@@ -11,7 +11,7 @@ const query = async <T>(strings: TemplateStringsArray, ...values: unknown[]): Pr
 
 const CREATED_BY = 'secularsolstice-import';
 
-// Cluster 1: Bulk import on Nov 23, 2025 - 290 versions created in ~1 minute with null created_by
+// Cluster 1: Bulk import on Dec 22, 2025 - 290 versions created in ~1 minute with null created_by
 const CLUSTER1_START = '2025-12-22T09:40:25.821Z';
 const CLUSTER1_END = '2025-12-22T09:55:25.821Z';
 
@@ -23,12 +23,12 @@ const run = async () => {
 
   // Step 1a: Count and delete song_versions created by secularsolstice-import
   const [versionCountBefore] = await query<{ count: string }>`
-    SELECT COUNT(*) as count FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID}
+    SELECT COUNT(*) as count FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID} AND NOT EXISTS (SELECT 1 FROM song_versions child WHERE child.previous_version_id = song_versions.id)
   `;
   console.log(`Found ${versionCountBefore.count} song_versions created by ${CREATED_BY}`);
 
   const deletedVersions = await query<{ id: string }>`
-    DELETE FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID} RETURNING id
+    DELETE FROM song_versions WHERE created_by = ${CREATED_BY} AND song_id <> ${PRESERVE_SONG_ID} AND NOT EXISTS (SELECT 1 FROM song_versions child WHERE child.previous_version_id = song_versions.id) RETURNING id
   `;
   console.log(`Deleted ${deletedVersions.length} song_versions`);
 
@@ -37,6 +37,7 @@ const run = async () => {
     SELECT COUNT(*) as count FROM song_versions
     WHERE created_by IS NULL
       AND song_id <> ${PRESERVE_SONG_ID}
+      AND NOT EXISTS (SELECT 1 FROM song_versions child WHERE child.previous_version_id = song_versions.id)
       AND db_created_at >= ${CLUSTER1_START}::timestamptz
       AND db_created_at <= ${CLUSTER1_END}::timestamptz
   `;
@@ -46,6 +47,7 @@ const run = async () => {
     DELETE FROM song_versions
     WHERE created_by IS NULL
       AND song_id <> ${PRESERVE_SONG_ID}
+      AND NOT EXISTS (SELECT 1 FROM song_versions child WHERE child.previous_version_id = song_versions.id)
       AND db_created_at >= ${CLUSTER1_START}::timestamptz
       AND db_created_at <= ${CLUSTER1_END}::timestamptz
     RETURNING id

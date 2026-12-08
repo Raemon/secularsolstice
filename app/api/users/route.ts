@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { generateUsername } from '@/lib/usernameGenerator';
+import { getSessionUserId, setSessionCookie } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   const userId = request.nextUrl.searchParams.get('userId');
@@ -37,7 +38,7 @@ export async function POST(request: NextRequest) {
     while (attempts < maxAttempts) {
       try {
         const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
-        return NextResponse.json(result[0]);
+        return setSessionCookie(NextResponse.json(result[0]), result[0].id);
       } catch (insertError: any) {
         // Check if it's a duplicate key error
         if (insertError?.code === '23505' && insertError?.constraint === 'users_username_key') {
@@ -68,7 +69,8 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, username, performedProgramIds } = body;
+    const { username, performedProgramIds } = body;
+    const userId = await getSessionUserId();
     
     if (!userId) {
       return NextResponse.json({ error: 'userId is required' }, { status: 400 });

@@ -14,9 +14,7 @@ export async function POST(request: NextRequest) {
     // Check for backup secret (for GitHub Actions) or admin auth
     const hasValidSecret = validateBearerSecret(request, process.env.BACKUP_SECRET);
     if (!hasValidSecret) {
-      const { searchParams } = new URL(request.url);
-      const requestingUserId = searchParams.get('requestingUserId');
-      const adminError = await requireAdmin(requestingUserId);
+      const adminError = await requireAdmin();
       if (adminError) return adminError;
     }
 

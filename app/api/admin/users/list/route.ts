@@ -4,8 +4,7 @@ import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET(request: NextRequest) {
   try {
-    const { searchParams } = new URL(request.url);
-    const authError = await requireAdmin(searchParams.get('requestingUserId'));
+    const authError = await requireAdmin();
     if (authError) return authError;
 
     const users = await sql`
