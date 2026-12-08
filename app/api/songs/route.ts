@@ -56,7 +56,8 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { title, createdBy, versionLabel, tags } = body;
+    const { title, createdBy, versionLabel, tags, content, slideCredits, programCredits } = body;
+    const optionalText = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
     
     if (!title || typeof title !== 'string' || !title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
@@ -69,10 +70,10 @@ export async function POST(request: Request) {
       version = await createVersionWithLineage({
         songId: song.id,
         label: versionLabel.trim(),
-        content: null,
+        content: optionalText(content),
         createdBy: createdBy ?? null,
-        slideCredits: null,
-        programCredits: null,
+        slideCredits: optionalText(slideCredits),
+        programCredits: optionalText(programCredits),
       });
     }
     
