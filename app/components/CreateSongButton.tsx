@@ -37,7 +37,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
     resetError();
   };
 
-  const hasTypedContent = Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim());
+  const hasTypedContent = Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim() || versionFields.readme.trim());
   const dismissIfEmpty = () => {
     if (!hasTypedContent) closeModal();
   };
@@ -109,6 +109,13 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
                 placeholder="Content"
                 rows={5}
                 className={`${fieldClass} font-mono resize-y`}
+              />
+              <textarea
+                value={versionFields.readme}
+                onChange={(e) => setVersionFields({ readme: e.target.value })}
+                placeholder="Readme text: Originally written by..."
+                rows={2}
+                className={`${fieldClass} resize-y`}
               />
               <div className="flex gap-1.5">
                 <input

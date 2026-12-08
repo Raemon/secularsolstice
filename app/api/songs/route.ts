@@ -56,7 +56,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { title, createdBy, versionLabel, tags, content, slideCredits, programCredits } = body;
+    const { title, createdBy, versionLabel, tags, content, slideCredits, programCredits, readme } = body;
     const optionalText = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
     
     if (!title || typeof title !== 'string' || !title.trim()) {
@@ -77,6 +77,18 @@ export async function POST(request: Request) {
       });
     }
     
+    const readmeContent = optionalText(readme);
+    if (readmeContent) {
+      await createVersionWithLineage({
+        songId: song.id,
+        label: 'README.md',
+        content: readmeContent,
+        createdBy: createdBy ?? null,
+        slideCredits: null,
+        programCredits: null,
+      });
+    }
+
     return NextResponse.json({ song, version });
   } catch (error) {
     console.error('Failed to create song:', error);
