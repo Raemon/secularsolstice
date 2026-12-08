@@ -40,7 +40,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const [isSavingChanges, setIsSavingChanges] = useState(false);
   const hasHydratedInitialVersion = useRef(false);
   const hasAppliedInitialEditMode = useRef(false);
-  const wasEditingProgram = useRef(false);
   const programsRef = useRef<Program[]>([]);
   const structureSaveQueue = useRef<Record<string, Promise<unknown>>>({});
   const getBasePath = useCallback(
@@ -264,65 +263,49 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       return;
     }
     if (!confirmDiscardPendingChanges()) return;
-    leaveEditPath();
+    exitEditMode();
     setSelectedProgramId(programId);
-    setIsEditingProgram(false);
     clearSelection();
     resetPanelError();
-    if (typeof window !== 'undefined') {
-      if (programId) {
-        window.history.pushState(null, '', `/programs/${programId}`);
-      } else {
-        window.history.pushState(null, '', '/programs');
-      }
-    }
+    window.history.pushState(null, '', programId ? `/programs/${programId}` : '/programs');
   };
 
-  const leaveEditPath = useCallback(() => {
+  const enterEditMode = useCallback(() => {
+    clearSelection();
+    setIsEditingProgram(true);
+    const editPath = `/programs/${selectedProgramId}/edit`;
+    if (selectedProgramId && window.location.pathname !== editPath) {
+      window.history.replaceState(null, '', editPath);
+    }
+  }, [clearSelection, selectedProgramId]);
+
+  const exitEditMode = useCallback(() => {
+    setIsEditingProgram(false);
     if (selectedProgramId && window.location.pathname === `/programs/${selectedProgramId}/edit`) {
       window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
     }
   }, [selectedProgramId]);
-
-  const handleEditClick = () => {
-    clearSelection();
-    setIsEditingProgram(true);
-  };
 
   useEffect(() => {
     if (!initialEditMode || hasAppliedInitialEditMode.current) return;
     if (isLoadingUser || isLoadingPrograms || !selectedProgramId) return;
     hasAppliedInitialEditMode.current = true;
     if (canEdit && (!isProgramLocked(selectedProgramId) || isAdmin)) {
-      handleEditClick();
+      enterEditMode();
     } else {
-      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
+      exitEditMode();
     }
-  });
-
-  useEffect(() => {
-    if (wasEditingProgram.current === isEditingProgram) return;
-    wasEditingProgram.current = isEditingProgram;
-    if (!selectedProgramId) return;
-    const editPath = `/programs/${selectedProgramId}/edit`;
-    const isOnEditPath = window.location.pathname === editPath;
-    if (isEditingProgram && !isOnEditPath) {
-      window.history.replaceState(null, '', editPath);
-    } else if (!isEditingProgram && isOnEditPath) {
-      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
-    }
-  }, [isEditingProgram, selectedProgramId]);
+  }, [initialEditMode, isLoadingUser, isLoadingPrograms, selectedProgramId, canEdit, isAdmin, isProgramLocked, enterEditMode, exitEditMode]);
 
   const handleVersionClickWithEditClose = useCallback((versionId: string, options?: { skipUrlUpdate?: boolean }) => {
     if (!confirmDiscardPendingChanges()) return;
-    leaveEditPath();
-    setIsEditingProgram(false);
+    exitEditMode();
     return handleVersionClick(versionId, options);
-  }, [handleVersionClick, confirmDiscardPendingChanges, leaveEditPath]);
+  }, [handleVersionClick, confirmDiscardPendingChanges, exitEditMode]);
 
   const handleCloseEditPanel = () => {
     if (!confirmDiscardPendingChanges()) return;
-    setIsEditingProgram(false);
+    exitEditMode();
   };
 
   const handleProgramUpdated = (updatedProgram: Program) => {
@@ -382,16 +365,15 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setDataError(`Failed to save: ${errors.join(', ')}`);
     } else {
       setPendingElementChanges({});
-      setIsEditingProgram(false);
+      exitEditMode();
       setDataError(null);
     }
     setIsSavingChanges(false);
-  }, [pendingElementChanges, saveProgramStructure]);
+  }, [pendingElementChanges, saveProgramStructure, exitEditMode]);
 
+  // Leaving edit mode here would replaceState the URL, which makes Next.js discard this pending navigation.
   const handleCancelPendingChanges = useCallback(() => {
-    setPendingElementChanges({});
-    setIsEditingProgram(false);
-    if (selectedProgramId) router.push(`/programs/${selectedProgramId}/script`);
+    router.push(`/programs/${selectedProgramId}/script`);
   }, [router, selectedProgramId]);
 
   const handleCreateSubprogram = useCallback(async (programId: string) => {
@@ -535,7 +517,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               />
             </div>
             <div className="mt-4 ml-1 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={handleEditClick} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}
