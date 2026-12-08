@@ -13,6 +13,8 @@ type UserContextType = {
   logout: () => void;
   canVoteAndComment: boolean;
   canEdit: boolean;
+  /** Claude runs on the site's key, so it's for accounts with a password, not guests. */
+  canUseClaude: boolean;
   isAdmin: boolean;
   loading: boolean;
   togglePerformedProgram: (programId: string) => Promise<void>;
@@ -26,6 +28,7 @@ const UserContext = createContext<UserContextType>({
   logout: () => {},
   canVoteAndComment: false,
   canEdit: false,
+  canUseClaude: false,
   isAdmin: false,
   loading: true,
   togglePerformedProgram: async () => {},
@@ -104,6 +107,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
 
   const canVoteAndComment = !!user;
   const canEdit = !!user?.id
+  const canUseClaude = !!user?.id && user.has_password !== false;
   const isAdmin = user?.is_admin ?? false;
 
   const setUserFromAuth = (newUser: User) => {
@@ -148,7 +152,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   };
 
   return (
-    <UserContext.Provider value={{ user, userId: user?.id || null, userName, setUserFromAuth, logout, canVoteAndComment, canEdit, isAdmin, loading, togglePerformedProgram }}>
+    <UserContext.Provider value={{ user, userId: user?.id || null, userName, setUserFromAuth, logout, canVoteAndComment, canEdit, canUseClaude, isAdmin, loading, togglePerformedProgram }}>
       {children}
     </UserContext.Provider>
   );

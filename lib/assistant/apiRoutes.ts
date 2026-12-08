@@ -1,8 +1,9 @@
 import { NextRequest } from 'next/server';
 import type { Actor } from './actor';
 
-// Every route under app/api that takes JSON, so Claude can reach the whole API by calling the handlers in-process.
-// Left out: the password logins (ai-login, users/auth) and debug/env.
+// Every route under app/api, so Claude can reach the whole API by calling the handlers in-process. Left out: the password
+// logins (ai-login, users/auth), debug/env, and the admin actions a hostile imported document could talk Claude into and
+// that can't be undone from the site: restoring backups, granting or removing users, the bulk import.
 
 type RouteModule = Record<string, unknown>;
 
@@ -51,19 +52,14 @@ export const API_ROUTES: RouteEntry[] = [
   { path: '/api/config', methods: 'GET', note: 'site config', load: () => import('@/app/api/config/route') },
   { path: '/api/db-id', methods: 'GET', note: 'which database is in use', load: () => import('@/app/api/db-id/route') },
   { path: '/api/public-backups', methods: 'GET', note: 'public backups', load: () => import('@/app/api/public-backups/route') },
-  { path: '/api/public-backups/trigger', methods: 'POST', note: 'make a public backup', load: () => import('@/app/api/public-backups/trigger/route') },
   { path: '/api/db-backup', methods: 'GET', note: 'admin', load: () => import('@/app/api/db-backup/route') },
   { path: '/api/db-backup/[filename]', methods: 'GET', note: 'admin', load: () => import('@/app/api/db-backup/[filename]/route') },
-  { path: '/api/trigger-restore', methods: 'POST', note: 'admin: {filename}', load: () => import('@/app/api/trigger-restore/route') },
   { path: '/api/admin/stats', methods: 'GET', note: 'admin', load: () => import('@/app/api/admin/stats/route') },
-  { path: '/api/admin/users', methods: 'GET POST DELETE', note: 'admin: POST/DELETE {userId} of the target user', load: () => import('@/app/api/admin/users/route') },
   { path: '/api/admin/users/list', methods: 'GET', note: 'admin', load: () => import('@/app/api/admin/users/list/route') },
   { path: '/api/admin/users/all', methods: 'GET', note: 'admin', load: () => import('@/app/api/admin/users/all/route') },
   { path: '/api/admin/backup', methods: 'POST', note: 'admin', load: () => import('@/app/api/admin/backup/route') },
   { path: '/api/admin/backup/list', methods: 'GET', note: 'admin', load: () => import('@/app/api/admin/backup/list/route') },
   { path: '/api/admin/backup/contents', methods: 'GET', note: 'admin: ?filename', load: () => import('@/app/api/admin/backup/contents/route') },
-  { path: '/api/admin/backup/restore', methods: 'POST', note: 'admin: {filename}', load: () => import('@/app/api/admin/backup/restore/route') },
-  { path: '/api/admin/import-secular-solstice', methods: 'POST', note: 'admin: ?dryRun&types', load: () => import('@/app/api/admin/import-secular-solstice/route') },
 ];
 
 export const apiRouteList = () => API_ROUTES.map(r => `${r.methods} ${r.path}: ${r.note}`).join('\n');
@@ -119,7 +115,7 @@ export const callApi = async (
     if ('currentUserId' in given) given.currentUserId = actor.userId;
     if (isAdminRoute) given.requestingUserId = actor.userId;
     else given.userId = actor.userId;
-    if (method === 'POST' && !('createdBy' in given)) given.createdBy = actor.username;
+    if (method === 'POST' && !(actor.isAdmin && 'createdBy' in given)) given.createdBy = actor.username;
     body = JSON.stringify(given);
   }
   const request = new NextRequest(url, { method, body, headers: body ? { 'Content-Type': 'application/json' } : undefined });

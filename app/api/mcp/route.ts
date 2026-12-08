@@ -4,8 +4,8 @@ import { REFERENCE, TOOL_DEFINITIONS, runTool } from '@/lib/assistant/tools';
 import { DEFAULT_INSTRUCTIONS } from '@/app/programs/assistant/protocol';
 
 // The program assistant's tools as an MCP server (Streamable HTTP, stateless, JSON responses), for Claude Code, Claude
-// Desktop or any MCP client. The token is the user's id, as the chat panel's "Connect over MCP" shows it: send it as
-// "Authorization: Bearer <token>", or as ?token=<token> for clients that can only take a URL.
+// Desktop or any MCP client. The token is the user's id, as the chat panel's "Connect over MCP" shows it, sent as
+// "Authorization: Bearer <token>".
 
 export const maxDuration = 300;
 
@@ -22,8 +22,7 @@ const failure = (id: JsonRpcId, code: number, message: string) => ({ jsonrpc: '2
 
 const tokenOf = (request: NextRequest) => {
   const header = request.headers.get('authorization');
-  if (header?.toLowerCase().startsWith('bearer ')) return header.slice(7).trim();
-  return request.nextUrl.searchParams.get('token');
+  return header?.toLowerCase().startsWith('bearer ') ? header.slice(7).trim() : null;
 };
 
 const handle = async (actor: Actor, message: JsonRpcRequest) => {

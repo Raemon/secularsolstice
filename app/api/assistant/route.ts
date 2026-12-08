@@ -46,7 +46,13 @@ export async function POST(request: Request) {
   const encoder = new TextEncoder();
   const stream = new ReadableStream<Uint8Array>({
     async start(controller) {
-      const send = (event: AskEvent) => controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+      const send = (event: AskEvent) => {
+        try {
+          controller.enqueue(encoder.encode(`${JSON.stringify(event)}\n`));
+        } catch {
+          // The page has gone: the rest of this turn still runs, but nobody hears it.
+        }
+      };
       try {
         const turn = client.messages.stream({
           model,
@@ -71,6 +77,7 @@ export async function POST(request: Request) {
         if (message.stop_reason === 'tool_use') {
           for (const block of message.content) {
             if (block.type !== 'tool_use') continue;
+            if (request.signal.aborted) break;
             const began = Date.now();
             const result = await runTool(actor, block.name, block.input);
             if (WRITE_TOOLS.has(block.name) && !('error' in result)) changed = true;
@@ -84,7 +91,11 @@ export async function POST(request: Request) {
         const busy = e instanceof Anthropic.RateLimitError || (e instanceof Anthropic.APIError && e.status === 529);
         send({ type: 'error', message: busy ? 'Claude is busy right now; try again in a minute.' : 'Claude couldn’t answer.', detail });
       } finally {
-        controller.close();
+        try {
+          controller.close();
+        } catch {
+          // already closed by the page going away
+        }
       }
     },
   });

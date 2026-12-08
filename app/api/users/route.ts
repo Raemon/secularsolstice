@@ -10,7 +10,7 @@ export async function GET(request: NextRequest) {
   }
 
   try {
-    const result = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE id = ${userId}`;
+    const result = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, password_hash IS NOT NULL AS has_password FROM users WHERE id = ${userId}`;
     
     if (result.length === 0) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
