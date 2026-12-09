@@ -4,6 +4,9 @@ import { listSongsWithVersionsPaginated } from '@/lib/songsRepository';
 import { listPrograms } from '@/lib/programsRepository';
 import HomePage from "./HomePage";
 
+// Render per request so new songs and programs appear without a redeploy.
+export const dynamic = 'force-dynamic';
+
 export default async function Home() {
   const [{ songs }, programs, homeContent, aboutContent] = await Promise.all([
     listSongsWithVersionsPaginated({ limit: 6 }),
