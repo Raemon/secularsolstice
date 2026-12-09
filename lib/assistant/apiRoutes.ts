@@ -103,6 +103,10 @@ export const callApi = async (
   const handler = (await found.route.load())[method];
   if (typeof handler !== 'function') return { status: 405, data: { error: `${path} has no ${method}. It takes: ${found.route.methods}` } };
 
+  if (actor.isAi && path === '/api/users' && method !== 'GET') {
+    return { status: 403, data: { error: 'An AI account keeps the name its edits are signed with. Use identify to change it.' } };
+  }
+
   const isAdminRoute = path.startsWith('/api/admin/');
   const url = new URL(`http://internal${path}`);
   for (const [key, value] of Object.entries(args.query ?? {})) url.searchParams.set(key, String(value));
