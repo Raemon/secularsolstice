@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 import { listPrograms } from '@/lib/programsRepository';
 import ProgramsList from './ProgramsList';
 
+// Render per request so newly created programs appear without a redeploy.
+export const dynamic = 'force-dynamic';
+
 const ProgramPage = async () => {
   const programs = await listPrograms();
   return <div className="px-4">
