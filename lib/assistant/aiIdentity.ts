@@ -1,0 +1,87 @@
+import type { NextRequest } from 'next/server';
+import sql from '@/lib/db';
+import type { Actor } from './actor';
+
+// An AI that connects to the MCP server without a token gets its own non-admin, passwordless account, named for who it
+// says it is: "Claude (for Ray)" when it names the person it works for, else "Claude (203.0.113.7)" after its IP address.
+// Every edit it makes is signed with that name, as created_by and on the changelogs.
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const MAX_NAME = 40;
+
+/** Who the AI says it is, from the connection's settings and the identify tool. */
+export type AiIdentity = { aiName: string | null; ownerName: string | null; ip: string };
+export type AiSession = { id: string; clientName: string | null; aiName: string | null; ownerName: string | null };
+
+/** One line of plain text, without the brackets a label uses, so no one can pass "Bob (for Alice)" as a name. */
+export const cleanName = (value: unknown): string | null => {
+  if (typeof value !== 'string') return null;
+  const cleaned = value.replace(/[\p{C}()[\]{}<>]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, MAX_NAME).trim();
+  return cleaned || null;
+};
+
+const IP = /^[0-9a-f:.]{2,45}$/i;
+
+export const clientIp = (request: NextRequest): string => {
+  const candidates = [request.headers.get('x-forwarded-for')?.split(',')[0], request.headers.get('x-real-ip')];
+  return candidates.map(c => c?.trim()).find((c): c is string => !!c && IP.test(c)) ?? 'unknown IP';
+};
+
+/** What the person who set up the connection put in it: headers for Claude Code and the like, the URL's query for clients
+ *  that only take a URL (claude.ai connectors). */
+export const configuredIdentity = (request: NextRequest) => ({
+  aiName: cleanName(request.headers.get('x-ai-name') ?? request.nextUrl.searchParams.get('ai')),
+  ownerName: cleanName(request.headers.get('x-ai-owner') ?? request.nextUrl.searchParams.get('owner')),
+});
+
+/** Settings first, as the person configured them; then what the AI said with identify; then the client's own name. */
+export const resolveIdentity = (request: NextRequest, session: AiSession | null): AiIdentity => {
+  const configured = configuredIdentity(request);
+  return {
+    aiName: configured.aiName ?? session?.aiName ?? session?.clientName ?? null,
+    ownerName: configured.ownerName ?? session?.ownerName ?? null,
+    ip: clientIp(request),
+  };
+};
+
+export const labelFor = (identity: AiIdentity) =>
+  `${identity.aiName ?? 'Unnamed AI'} (${identity.ownerName ? `for ${identity.ownerName}` : identity.ip})`;
+
+export const sessionIdOf = (request: NextRequest) => request.headers.get('mcp-session-id')?.trim() || null;
+
+export const startSession = async (clientName: string | null): Promise<string> => {
+  const rows = await sql`INSERT INTO ai_mcp_sessions (client_name) VALUES (${clientName}) RETURNING id`;
+  return (rows[0] as { id: string }).id;
+};
+
+/** null for an id this server never gave out or has forgotten: the client should start over with initialize. */
+export const findSession = async (id: string): Promise<AiSession | null> => {
+  if (!UUID.test(id)) return null;
+  const rows = await sql`
+    UPDATE ai_mcp_sessions SET last_seen_at = now() WHERE id = ${id}
+    RETURNING id, client_name, ai_name, owner_name
+  ` as { id: string; client_name: string | null; ai_name: string | null; owner_name: string | null }[];
+  if (rows.length === 0) return null;
+  const row = rows[0];
+  return { id: row.id, clientName: row.client_name, aiName: row.ai_name, ownerName: row.owner_name };
+};
+
+export const saveSessionIdentity = async (id: string, aiName: string | null, ownerName: string | null) => {
+  await sql`UPDATE ai_mcp_sessions SET ai_name = ${aiName}, owner_name = ${ownerName} WHERE id = ${id}`;
+};
+
+export const endSession = async (id: string) => {
+  if (UUID.test(id)) await sql`DELETE FROM ai_mcp_sessions WHERE id = ${id}`;
+};
+
+/** The account the AI's edits are signed with, made the first time that name writes anything. A name a person's account
+ *  already holds is never taken over: the AI's account gets " [AI]" after it instead. */
+export const ensureAiActor = async (identity: AiIdentity): Promise<Actor> => {
+  const label = labelFor(identity);
+  for (const username of [label, `${label} [AI]`]) {
+    await sql`INSERT INTO users (username, is_ai, ever_set_username) VALUES (${username}, true, true) ON CONFLICT (username) WHERE username IS NOT NULL DO NOTHING`;
+    const rows = await sql`SELECT id, username, is_ai FROM users WHERE username = ${username}` as { id: string; username: string; is_ai: boolean }[];
+    if (rows[0]?.is_ai) return { userId: rows[0].id, username: rows[0].username, isAdmin: false, isAi: true };
+  }
+  throw new Error(`The name "${label}" belongs to a person's account. Call identify with another name.`);
+};
