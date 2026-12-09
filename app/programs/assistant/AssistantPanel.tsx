@@ -333,6 +333,8 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}</span></div>
           <div className="font-mono text-[11px] text-gray-300">Header: <span className="select-all break-all">Authorization: Bearer {userId}</span></div>
           <div className="font-mono text-[11px] text-gray-300">Claude Code: <span className="select-all break-all">{mcpCommand}</span></div>
+          <p>Or connect any AI with no token: it gets its own account, and everything it changes is signed with its name and the name of the person it works for (or its IP address).</p>
+          <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}?ai=Claude&amp;owner={encodeURIComponent(user?.username ?? 'your name')}</span></div>
         </div>
       </details>
       <div ref={log} className="flex flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-1.5 pt-3.5" aria-live="polite">

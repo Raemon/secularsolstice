@@ -385,6 +385,9 @@ export const runTool = async (actor: Actor, name: string, rawInput: unknown, opt
   }
 };
 
+/** Not offered to an AI without an account: they run on the site's own API key and fetch from its servers. */
+export const ACCOUNT_ONLY_TOOLS = new Set(['web_search', 'fetch_url']);
+
 /** Tools that change the database: the chat refreshes the page after any of these. */
 export const WRITE_TOOLS = new Set(['create_song', 'create_version', 'create_program', 'update_program', 'set_program_structure', 'call_api']);
 

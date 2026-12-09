@@ -1,7 +1,7 @@
 import sql from '@/lib/db';
 
-/** The user Claude acts as: the chat's reader, or the owner of an MCP token. */
-export type Actor = { userId: string; username: string; isAdmin: boolean };
+/** The user Claude acts as: the chat's reader, the owner of an MCP token, or an AI's own account (see aiIdentity). */
+export type Actor = { userId: string; username: string; isAdmin: boolean; isAi?: boolean };
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 

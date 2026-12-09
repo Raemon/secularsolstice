@@ -1,5 +1,15 @@
 create extension if not exists "pgcrypto";
 
+create table if not exists ai_mcp_sessions (
+  id uuid not null default gen_random_uuid(),
+  client_name text,
+  ai_name text,
+  owner_name text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  constraint ai_mcp_sessions_pkey PRIMARY KEY (id)
+);
+
 create table if not exists comments (
   id uuid not null default gen_random_uuid(),
   version_id uuid not null,
@@ -129,6 +139,7 @@ create table if not exists users (
   is_admin boolean not null default false,
   ever_set_username boolean not null default false,
   password_hash text,
+  is_ai boolean not null default false,
   constraint users_pkey PRIMARY KEY (id)
 );
 
