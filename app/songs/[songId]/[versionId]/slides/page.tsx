@@ -127,16 +127,6 @@ const SongSlidesPage = () => {
   const programTitleSlideIndices = new Set<number>([0]);
   const isChordmark = !!version?.content && detectFileType(version.label, version.content) === 'chordmark';
 
-  if (isEditing && version) {
-    return (
-      <SlideChordmarkEditor
-        version={version}
-        onCancel={() => setIsEditing(false)}
-        onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
-      />
-    );
-  }
-
   const editControl = version ? (
     <EditSlideButton
       onClick={() => setIsEditing(true)}
@@ -145,7 +135,16 @@ const SongSlidesPage = () => {
   ) : undefined;
 
   return (
-    <SlideViewer slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
+    <>
+      {isEditing && version && (
+        <SlideChordmarkEditor
+          version={version}
+          onCancel={() => setIsEditing(false)}
+          onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
+        />
+      )}
+      <SlideViewer keyboardEnabled={!isEditing} slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
+    </>
   );
 };
 

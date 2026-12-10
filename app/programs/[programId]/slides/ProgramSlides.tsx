@@ -39,7 +39,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const [backgroundMovieUrl, setBackgroundMovieUrl] = useState<string | null>(null);
   const [backgroundMovieAudio, setBackgroundMovieAudio] = useState(false);
   const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string } | null>(null);
-  const [resumeSlide, setResumeSlide] = useState(0);
   const [reloadCount, setReloadCount] = useState(0);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
@@ -478,6 +477,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const editDisabledReason = (() => {
     if (!currentSongData || currentSongData.versionId.startsWith('program-')) return 'Section title slides can\'t be edited';
     if (!currentVersion) return 'Song is still loading';
+    if (programMap[currentSongData.programId]?.locked) return 'This program is locked, so its songs can\'t be edited here';
     if (!currentVersion.content || detectFileType(currentVersion.label, currentVersion.content) !== 'chordmark') {
       return `${currentVersion.label} isn't a chordmark file, so it can't be edited here`;
     }
@@ -485,8 +485,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   })();
 
   const startEditing = () => {
-    if (!currentSongData || !currentVersion) return;
-    setResumeSlide(currentSlide);
+    if (!currentSongData || !currentVersion || editDisabledReason) return;
     setEditingSong({ version: currentVersion, programId: currentSongData.programId });
   };
 
@@ -512,23 +511,20 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     }
   };
 
-  if (editingSong) {
-    return (
-      <SlideChordmarkEditor
-        version={editingSong.version}
-        onCancel={() => setEditingSong(null)}
-        onSaved={async (newVersionId) => {
-          await pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId);
-          setEditingSong(null);
-          setReloadCount(count => count + 1);
-        }}
-      />
-    );
-  }
-
   return (
     <>
       <video ref={videoRef} style={{display: 'none'}} crossOrigin="anonymous" />
+      {editingSong && (
+        <SlideChordmarkEditor
+          version={editingSong.version}
+          onCancel={() => setEditingSong(null)}
+          onSaved={async (newVersionId) => {
+            await pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId);
+            setEditingSong(null);
+            setReloadCount(count => count + 1);
+          }}
+        />
+      )}
       
       <div className="fixed opacity-0 hover:opacity-100 top-4 left-4 z-10 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
         {!isFullyLoaded && totalVersionsToLoad !== null && totalVersionsToLoad > 0 && (<div>Loading: {loadedVersionsCount}/{totalVersionsToLoad} songs</div>)}
@@ -539,7 +535,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           Extracting frames from video{extractingProgramId && programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...
         </div>
       )}
-      <SlideViewer initialSlide={resumeSlide} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
+      <SlideViewer keyboardEnabled={!editingSong} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
         <>
           <EditSlideButton onClick={startEditing} disabledReason={editDisabledReason} />
           <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />

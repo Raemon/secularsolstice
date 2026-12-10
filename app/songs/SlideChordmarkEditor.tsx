@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { useUser } from '../contexts/UserContext';
 import { postNewVersion, validateNewVersion } from './useCreateVersion';
@@ -20,6 +20,13 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
   const [error, setError] = useState<string | null>(null);
 
   const isDirty = form.content !== (version.content || '') || form.transpose !== (version.transpose || 0);
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const warnBeforeLeaving = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener('beforeunload', warnBeforeLeaving);
+    return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
+  }, [isDirty]);
 
   const handleCancel = () => {
     if (isDirty && !window.confirm('Discard unsaved changes?')) return;
@@ -41,7 +48,7 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
   };
 
   return (
-    <div className="min-h-screen bg-black text-white">
+    <div className="fixed inset-0 z-[60] overflow-y-auto bg-black text-white" onKeyDown={(e) => e.stopPropagation()}>
       <div className="sticky top-0 z-20 flex items-center gap-2 px-4 py-2 bg-black/90 border-b border-gray-800">
         <div className="flex-1 truncate text-sm text-gray-300 font-georgia">
           Editing {version.label}
