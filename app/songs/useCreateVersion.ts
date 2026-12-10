@@ -6,7 +6,7 @@ import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import { emptyVersionForm, type VersionForm } from './versionForm';
 
-const postNewVersion = async ({ songId, form, previousVersionId, userName }: {
+export const postNewVersion = async ({ songId, form, previousVersionId, userName }: {
   songId: string;
   form: VersionForm;
   previousVersionId: string | null;
@@ -37,7 +37,7 @@ const postNewVersion = async ({ songId, form, previousVersionId, userName }: {
   return data.version;
 };
 
-const validateNewVersion = (form: VersionForm, userName: string): string | null => {
+export const validateNewVersion = (form: VersionForm, userName: string): string | null => {
   if (!form.label.trim()) return 'Label is required';
   if (!userName || userName.trim().length < 3) return 'Please set your username (at least 3 characters) before creating versions';
   return null;

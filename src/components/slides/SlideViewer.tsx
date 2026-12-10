@@ -5,6 +5,9 @@ import SlideItem from './SlideItem';
 import SlideControlButton from './SlideControlButton';
 import type { Slide } from './types';
 
+export const isTypingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
 type SlideViewerProps = {
   slides: Slide[];
   title?: string;
@@ -17,9 +20,10 @@ type SlideViewerProps = {
   className?: string;
   onSlideChange?: (slideIndex: number) => void;
   extraControls?: ReactNode;
+  keyboardEnabled?: boolean;
 };
 
-const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls}: SlideViewerProps) => {
+const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls, keyboardEnabled = true}: SlideViewerProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [userClickedUnlock, setUserClickedUnlock] = useState(false);
@@ -42,7 +46,7 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
   };
 
   useEffect(() => {
-    setCurrentSlide(0);
+    setCurrentSlide(prev => Math.max(0, Math.min(prev, slides.length - 1)));
   }, [slides.length]);
 
   useEffect(() => {
@@ -92,7 +96,7 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (slides.length === 0) return;
+      if (!keyboardEnabled || slides.length === 0 || isTypingTarget(e.target)) return;
       
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
@@ -105,7 +109,7 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides]);
+  }, [slides, keyboardEnabled]);
 
   if (slides.length === 0) {
     return (
