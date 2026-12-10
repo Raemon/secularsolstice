@@ -7,7 +7,6 @@ import { generateSlidesFromHtml, lyricsToHtml } from '../../../../../src/compone
 import type { Slide } from '../../../../../src/components/slides/types';
 import SlideControlButton from '../../../../../src/components/slides/SlideControlButton';
 import { detectFileType, extractLyrics } from '../../../../../lib/lyricsExtractor';
-import { useUser } from '../../../../contexts/UserContext';
 import type { SongVersion } from '../../../types';
 import SlideChordmarkEditor from './SlideChordmarkEditor';
 
@@ -24,7 +23,6 @@ type SongSlideData = {
 const SongSlidesPage = () => {
   const params = useParams();
   const router = useRouter();
-  const { canEdit } = useUser();
   const versionId = params.versionId as string;
   const [version, setVersion] = useState<SongVersion | null>(null);
   const [isEditing, setIsEditing] = useState(false);
@@ -139,7 +137,7 @@ const SongSlidesPage = () => {
     );
   }
 
-  const editControl = canEdit && isChordmark ? (
+  const editControl = isChordmark ? (
     <SlideControlButton label="Edit" onClick={() => setIsEditing(true)}>
       <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
     </SlideControlButton>
