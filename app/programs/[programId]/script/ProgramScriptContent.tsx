@@ -80,6 +80,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
             direction: rtl;
             scrollbar-width: thin;
             scrollbar-color: transparent transparent;
+            transition: scrollbar-color 0.3s;
           }
           .script-toc.is-scrolling {
             scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
