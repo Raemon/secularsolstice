@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import SlideViewer from '../../../../src/components/slides/SlideViewer';
+import SlideViewer, { isTypingTarget } from '../../../../src/components/slides/SlideViewer';
 import { generateSlidesFromHtml, lyricsToHtml } from '../../../../src/components/slides/slideGenerators';
 import { extractFrames } from '../../../../src/components/slides/slideUtils';
 import type { Slide } from '../../../../src/components/slides/types';
@@ -43,7 +43,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const [reloadCount, setReloadCount] = useState(0);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape' && !editingSong) {
+    if (e.key === 'Escape' && !editingSong && !isTypingTarget(e.target)) {
       router.push(`/programs/${programId}`);
     }
   }, [router, programId, editingSong]);
