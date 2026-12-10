@@ -1,11 +1,11 @@
 'use client';
 
 import { useState } from 'react';
-import ChordmarkEditor from '../../../../chordmark-converter/ChordmarkEditor';
-import { useUser } from '../../../../contexts/UserContext';
-import { postNewVersion, validateNewVersion } from '../../../useCreateVersion';
-import { versionToForm } from '../../../versionForm';
-import type { SongVersion } from '../../../types';
+import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
+import { useUser } from '../contexts/UserContext';
+import { postNewVersion, validateNewVersion } from './useCreateVersion';
+import { versionToForm } from './versionForm';
+import type { SongVersion } from './types';
 
 type SlideChordmarkEditorProps = {
   version: SongVersion;

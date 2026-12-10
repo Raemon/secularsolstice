@@ -5,10 +5,10 @@ import { useParams, useRouter } from 'next/navigation';
 import SlideViewer from '../../../../../src/components/slides/SlideViewer';
 import { generateSlidesFromHtml, lyricsToHtml } from '../../../../../src/components/slides/slideGenerators';
 import type { Slide } from '../../../../../src/components/slides/types';
-import SlideControlButton from '../../../../../src/components/slides/SlideControlButton';
+import EditSlideButton from '../../../../../src/components/slides/EditSlideButton';
 import { detectFileType, extractLyrics } from '../../../../../lib/lyricsExtractor';
 import type { SongVersion } from '../../../types';
-import SlideChordmarkEditor from './SlideChordmarkEditor';
+import SlideChordmarkEditor from '../../../SlideChordmarkEditor';
 
 type SongSlideData = {
   versionId: string;
@@ -138,9 +138,7 @@ const SongSlidesPage = () => {
   }
 
   const editControl = isChordmark ? (
-    <SlideControlButton label="Edit" onClick={() => setIsEditing(true)}>
-      <path d="M4 20h4L18.5 9.5a2.1 2.1 0 0 0-4-4L4 16v4zM13.5 6.5l4 4" />
-    </SlideControlButton>
+    <EditSlideButton onClick={() => setIsEditing(true)} />
   ) : undefined;
 
   return (

@@ -17,10 +17,11 @@ type SlideViewerProps = {
   className?: string;
   onSlideChange?: (slideIndex: number) => void;
   extraControls?: ReactNode;
+  initialSlide?: number;
 };
 
-const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls}: SlideViewerProps) => {
-  const [currentSlide, setCurrentSlide] = useState(0);
+const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls, initialSlide = 0}: SlideViewerProps) => {
+  const [currentSlide, setCurrentSlide] = useState(initialSlide);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [userClickedUnlock, setUserClickedUnlock] = useState(false);
   const userClickedUnlockRef = useRef(false);
@@ -42,8 +43,8 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
   };
 
   useEffect(() => {
-    setCurrentSlide(0);
-  }, [slides.length]);
+    setCurrentSlide(Math.max(0, Math.min(initialSlide, slides.length - 1)));
+  }, [slides.length, initialSlide]);
 
   useEffect(() => {
     if (onSlideChange) {
