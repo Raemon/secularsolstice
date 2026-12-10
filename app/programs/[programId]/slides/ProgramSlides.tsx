@@ -6,7 +6,10 @@ import SlideViewer from '../../../../src/components/slides/SlideViewer';
 import { generateSlidesFromHtml, lyricsToHtml } from '../../../../src/components/slides/slideGenerators';
 import { extractFrames } from '../../../../src/components/slides/slideUtils';
 import type { Slide } from '../../../../src/components/slides/types';
-import { extractLyrics } from '../../../../lib/lyricsExtractor';
+import { detectFileType, extractLyrics } from '../../../../lib/lyricsExtractor';
+import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
+import SlideChordmarkEditor from '../../../songs/SlideChordmarkEditor';
+import { useUser } from '../../../contexts/UserContext';
 import type { Program, VersionOption, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
 import DownloadSlidesButton from './DownloadSlidesButton';
@@ -20,6 +23,7 @@ type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; 
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
+  const { userId } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [fullVersions, setFullVersions] = useState<Record<string, SongVersion>>({});
@@ -34,12 +38,15 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [backgroundMovieUrl, setBackgroundMovieUrl] = useState<string | null>(null);
   const [backgroundMovieAudio, setBackgroundMovieAudio] = useState(false);
+  const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string } | null>(null);
+  const [resumeSlide, setResumeSlide] = useState(0);
+  const [reloadCount, setReloadCount] = useState(0);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !editingSong) {
       router.push(`/programs/${programId}`);
     }
-  }, [router, programId]);
+  }, [router, programId, editingSong]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleEscape);
@@ -48,7 +55,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
 
   useEffect(() => {
     const loadData = async () => {
-      setLoading(true);
+      if (reloadCount === 0) setLoading(true);
       try {
         const [programsResponse, versionsResponse] = await Promise.all([
           fetch('/api/programs'),
@@ -74,7 +81,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     };
 
     loadData();
-  }, [programId]);
+  }, [programId, reloadCount]);
 
   const programMap = useMemo(() => {
     const map: Record<string, Program> = {};
@@ -397,7 +404,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   };
 
   useEffect(() => {
-    setCurrentSlide(0);
     setBackgroundMovieUrl(null);
     setBackgroundMovieAudio(false);
   }, [flattenedSlides.length, selectedProgram?.id]);
@@ -467,6 +473,52 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     );
   }
 
+  const currentSongData = processedSlides[slideToSongIndex[currentSlide]];
+  const currentVersion = currentSongData ? fullVersions[currentSongData.versionId] : undefined;
+  const canEditCurrentSong = !!currentVersion?.content && detectFileType(currentVersion.label, currentVersion.content) === 'chordmark';
+
+  const startEditing = () => {
+    if (!currentSongData || !currentVersion) return;
+    setResumeSlide(currentSlide);
+    setEditingSong({ version: currentVersion, programId: currentSongData.programId });
+  };
+
+  const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string, targetProgramId: string) => {
+    const program = programMap[targetProgramId];
+    if (!program) return;
+    try {
+      const response = await fetch(`/api/programs/${program.id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          elementIds: program.elementIds.map(id => (id === oldVersionId ? newVersionId : id)),
+          programIds: program.programIds,
+          userId,
+        }),
+      });
+      if (!response.ok) {
+        const data = await response.json().catch(() => ({}));
+        throw new Error(data.error || 'Failed to update program');
+      }
+    } catch (err) {
+      window.alert(`Saved a new version, but the program still uses the old one: ${err instanceof Error ? err.message : err}`);
+    }
+  };
+
+  if (editingSong) {
+    return (
+      <SlideChordmarkEditor
+        version={editingSong.version}
+        onCancel={() => setEditingSong(null)}
+        onSaved={async (newVersionId) => {
+          await pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId);
+          setEditingSong(null);
+          setReloadCount(count => count + 1);
+        }}
+      />
+    );
+  }
+
   return (
     <>
       <video ref={videoRef} style={{display: 'none'}} crossOrigin="anonymous" />
@@ -480,8 +532,11 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           Extracting frames from video{extractingProgramId && programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...
         </div>
       )}
-      <SlideViewer slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
-        <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />
+      <SlideViewer initialSlide={resumeSlide} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
+        <>
+          {canEditCurrentSong && <EditSlideButton onClick={startEditing} />}
+          <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />
+        </>
       } />
     </>
   );
