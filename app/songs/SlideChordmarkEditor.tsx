@@ -59,7 +59,6 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
           type="button"
           onClick={handleSave}
           disabled={isSaving || !isDirty || !canEdit}
-          title={canEdit ? undefined : 'Log in to save'}
           className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
         >
           {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
