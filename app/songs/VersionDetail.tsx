@@ -6,6 +6,7 @@ import VersionDetailPanel from './VersionDetailPanel';
 import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
 import { useCreateVersion } from './useCreateVersion';
+import { versionToForm } from './versionForm';
 
 // Detail panel for a single version. The version (with content) is fetched
 // server-side per route; the persistent song list does not remount around it.
@@ -43,15 +44,7 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
         content = '';
       }
     }
-    creation.start({
-      label: version.label, content: content || '',
-      audioUrl: version.audioUrl || '', slidesMovieUrl: version.slidesMovieUrl || '',
-      slideMovieStart: version.slideMovieStart || 0, playMovieAudio: version.playMovieAudio ?? false,
-      bpm: version.bpm || 0, transpose: version.transpose || 0,
-      previousVersionId: version.id, nextVersionId: '',
-      slideCredits: version.slideCredits || '', programCredits: version.programCredits || '',
-      blobUrl: version.blobUrl || '',
-    });
+    creation.start(versionToForm(version, content || ''));
   };
 
   const handleArchiveVersion = async () => {

@@ -19,19 +19,20 @@ interface ChordmarkEditorProps {
   versionCreatedAt?: string;
   initialTranspose?: number;
   onTransposeChange?: (transpose: number) => void;
+  initialPreviewMode?: PreviewMode;
 }
 
-type PreviewMode = 'full' | 'chords' | 'lyrics' | 'side-by-side' | 'slides';
+export type PreviewMode = 'full' | 'chords' | 'lyrics' | 'side-by-side' | 'slides';
 
 type AutosaveSnapshot = {
   value: string;
   savedAt: string;
 };
 
-const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosaveKey, versionCreatedAt, initialTranspose = 0, onTransposeChange }: ChordmarkEditorProps) => {
+const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosaveKey, versionCreatedAt, initialTranspose = 0, onTransposeChange, initialPreviewMode = 'full' }: ChordmarkEditorProps) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
   const [error, setError] = useState<string | null>(null);
-  const [previewMode, setPreviewMode] = useState<PreviewMode>('full');
+  const [previewMode, setPreviewMode] = useState<PreviewMode>(initialPreviewMode);
   const [currentLineIndex, setCurrentLineIndex] = useState<number | null>(null);
   const [pendingAutosave, setPendingAutosave] = useState<AutosaveSnapshot | null>(null);
   const [playerStartLine, setPlayerStartLine] = useState(0);
