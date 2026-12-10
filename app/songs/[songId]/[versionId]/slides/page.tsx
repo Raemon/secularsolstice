@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import SlideViewer from '../../../../../src/components/slides/SlideViewer';
 import { generateSlidesFromHtml, lyricsToHtml } from '../../../../../src/components/slides/slideGenerators';
 import type { Slide } from '../../../../../src/components/slides/types';
-import { extractLyrics } from '../../../../../lib/lyricsExtractor';
+import EditSlideButton from '../../../../../src/components/slides/EditSlideButton';
+import { detectFileType, extractLyrics } from '../../../../../lib/lyricsExtractor';
+import type { SongVersion } from '../../../types';
+import SlideChordmarkEditor from '../../../SlideChordmarkEditor';
 
 type SongSlideData = {
   versionId: string;
@@ -19,7 +22,10 @@ type SongSlideData = {
 
 const SongSlidesPage = () => {
   const params = useParams();
+  const router = useRouter();
   const versionId = params.versionId as string;
+  const [version, setVersion] = useState<SongVersion | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [slideData, setSlideData] = useState<SongSlideData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +40,7 @@ const SongSlidesPage = () => {
         }
         const data = await response.json();
         const version = data.version;
+        setVersion(version);
         const songTitle = version.songTitle || 'Song';
         
         let slides: Slide[] = [];
@@ -118,9 +125,26 @@ const SongSlidesPage = () => {
   }
 
   const programTitleSlideIndices = new Set<number>([0]);
+  const isChordmark = !!version?.content && detectFileType(version.label, version.content) === 'chordmark';
+
+  const editControl = version ? (
+    <EditSlideButton
+      onClick={() => setIsEditing(true)}
+      disabledReason={isChordmark ? undefined : `${version.label} isn't a chordmark file, so it can't be edited here`}
+    />
+  ) : undefined;
 
   return (
-    <SlideViewer slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} />
+    <>
+      {isEditing && version && (
+        <SlideChordmarkEditor
+          version={version}
+          onCancel={() => setIsEditing(false)}
+          onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
+        />
+      )}
+      <SlideViewer keyboardEnabled={!isEditing} slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
+    </>
   );
 };
 
