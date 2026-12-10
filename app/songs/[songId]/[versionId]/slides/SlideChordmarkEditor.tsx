@@ -14,7 +14,7 @@ type SlideChordmarkEditorProps = {
 };
 
 const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEditorProps) => {
-  const { userName } = useUser();
+  const { userName, canEdit } = useUser();
   const [form, setForm] = useState(() => versionToForm(version, version.content || ''));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -58,10 +58,11 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
         <button
           type="button"
           onClick={handleSave}
-          disabled={isSaving || !isDirty}
+          disabled={isSaving || !isDirty || !canEdit}
+          title={canEdit ? undefined : 'Log in to save'}
           className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
         >
-          {isSaving ? 'Saving...' : 'Save'}
+          {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
         </button>
       </div>
       <div className="p-4">
