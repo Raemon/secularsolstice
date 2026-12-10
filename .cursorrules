@@ -44,3 +44,8 @@ curl "http://localhost:PORT/api/admin/users?requestingUserId=USER_ID_HERE"
 - `/users/all` - All users list
 - `/comments` - All comments
 - `/votes` - All votes
+
+
+## Tooltips
+
+Never use the HTML `title` attribute for tooltips. Always use the React `Tooltip` component (`app/components/Tooltip.tsx`). For icon-only buttons, set `aria-label` alongside the `Tooltip`.
