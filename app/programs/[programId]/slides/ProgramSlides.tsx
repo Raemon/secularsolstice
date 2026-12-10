@@ -475,7 +475,14 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
 
   const currentSongData = processedSlides[slideToSongIndex[currentSlide]];
   const currentVersion = currentSongData ? fullVersions[currentSongData.versionId] : undefined;
-  const canEditCurrentSong = !!currentVersion?.content && detectFileType(currentVersion.label, currentVersion.content) === 'chordmark';
+  const editDisabledReason = (() => {
+    if (!currentSongData || currentSongData.versionId.startsWith('program-')) return 'Section title slides can\'t be edited';
+    if (!currentVersion) return 'Song is still loading';
+    if (!currentVersion.content || detectFileType(currentVersion.label, currentVersion.content) !== 'chordmark') {
+      return `${currentVersion.label} isn't a chordmark file, so it can't be edited here`;
+    }
+    return undefined;
+  })();
 
   const startEditing = () => {
     if (!currentSongData || !currentVersion) return;
@@ -534,7 +541,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
       )}
       <SlideViewer initialSlide={resumeSlide} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
         <>
-          {canEditCurrentSong && <EditSlideButton onClick={startEditing} />}
+          <EditSlideButton onClick={startEditing} disabledReason={editDisabledReason} />
           <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />
         </>
       } />

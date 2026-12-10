@@ -137,8 +137,11 @@ const SongSlidesPage = () => {
     );
   }
 
-  const editControl = isChordmark ? (
-    <EditSlideButton onClick={() => setIsEditing(true)} />
+  const editControl = version ? (
+    <EditSlideButton
+      onClick={() => setIsEditing(true)}
+      disabledReason={isChordmark ? undefined : `${version.label} isn't a chordmark file, so it can't be edited here`}
+    />
   ) : undefined;
 
   return (
