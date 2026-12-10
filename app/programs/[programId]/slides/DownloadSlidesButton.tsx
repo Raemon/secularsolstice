@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import pptxgen from 'pptxgenjs';
+import SlideControlButton from '../../../../src/components/slides/SlideControlButton';
 import type { Slide, ParsedLine } from '../../../../src/components/slides/types';
 
 type DownloadSlidesButtonProps = {
@@ -9,10 +10,9 @@ type DownloadSlidesButtonProps = {
   programTitle: string;
   getBackgroundForSlide: (index: number) => string | undefined;
   programTitleSlideIndices: Set<number>;
-  className?: string;
 };
 
-const DownloadSlidesButton = ({ slides, programTitle, getBackgroundForSlide, programTitleSlideIndices, className }: DownloadSlidesButtonProps) => {
+const DownloadSlidesButton = ({ slides, programTitle, getBackgroundForSlide, programTitleSlideIndices }: DownloadSlidesButtonProps) => {
   const [isGenerating, setIsGenerating] = useState(false);
 
   const generatePowerPoint = async () => {
@@ -97,13 +97,13 @@ const DownloadSlidesButton = ({ slides, programTitle, getBackgroundForSlide, pro
   };
 
   return (
-    <button
+    <SlideControlButton
+      label={isGenerating ? 'Generating PPTX…' : 'Download PPTX'}
       onClick={generatePowerPoint}
       disabled={isGenerating || slides.length === 0}
-      className={className || "text-white text-xs bg-black bg-opacity-50 px-3 py-1 rounded disabled:opacity-50"}
     >
-      {isGenerating ? 'Generating...' : 'Download PPTX'}
-    </button>
+      <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+    </SlideControlButton>
   );
 };
 
