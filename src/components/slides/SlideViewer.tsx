@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SlideItem from './SlideItem';
+import SlideControlButton from './SlideControlButton';
 import type { Slide } from './types';
 
 type SlideViewerProps = {
@@ -15,9 +16,10 @@ type SlideViewerProps = {
   showControls?: boolean;
   className?: string;
   onSlideChange?: (slideIndex: number) => void;
+  extraControls?: ReactNode;
 };
 
-const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange}: SlideViewerProps) => {
+const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls}: SlideViewerProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [userClickedUnlock, setUserClickedUnlock] = useState(false);
@@ -154,11 +156,12 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
           </div>
         </div>
       )}
-      {showControls && (
-        <div className="fixed top-4 right-4 z-10 opacity-0 hover:opacity-100">
-          <button onClick={toggleFullscreen} className="text-white text-xs bg-black bg-opacity-50 px-3 py-1 rounded">
-            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          </button>
+      {showControls && !isFullscreen && (
+        <div className="fixed top-3 right-3 z-10 flex items-center gap-1">
+          {extraControls}
+          <SlideControlButton label="Fullscreen" onClick={toggleFullscreen}>
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </SlideControlButton>
         </div>
       )}
       <SlideItem slide={slides[currentSlide]} className={backgroundMovieUrl ? "w-screen h-screen flex items-center justify-center p-4 font-georgia bg-transparent" : "bg-black w-screen h-screen flex items-center justify-center p-4 font-georgia"} backgroundImageUrl={backgroundImageUrl} isProgramTitle={isProgramTitle} hasMovie={!!backgroundMovieUrl} />
