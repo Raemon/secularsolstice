@@ -5,6 +5,7 @@ import VersionContent from '@/app/songs/VersionContent';
 import { TableOfContents } from './TableOfContents';
 import type { SongVersion } from '@/app/songs/types';
 import ProgramViews from '../../programBrowser/ProgramViews';
+import { useStickyTocScroll } from './useStickyTocScroll';
 
 type Program = {
   id: string;
@@ -36,6 +37,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
   const [showSongs, setShowSongs] = useState(true);
   const [showSpeeches, setShowSpeeches] = useState(true);
   const [showActivities, setShowActivities] = useState(true);
+  const tocRef = useStickyTocScroll();
 
   const getVersionCategory = (version: ScriptSongVersion): 'song' | 'speech' | 'activity' => {
     const tags = version.tags || [];
@@ -65,6 +67,27 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
   return (
     <>
       <style dangerouslySetInnerHTML={{ __html: `
+        @media screen and (min-width: 1024px) {
+          .script-toc {
+            position: fixed;
+            left: 0;
+            top: var(--toc-top, 50px);
+            max-height: calc(100vh - var(--toc-top, 50px) - 4rem);
+            margin: 2rem 0;
+            padding-top: 0;
+            padding-bottom: 0;
+            overflow-y: auto;
+            direction: rtl;
+            scrollbar-width: thin;
+            scrollbar-color: transparent transparent;
+          }
+          .script-toc.is-scrolling {
+            scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
+          }
+          .script-toc > * {
+            direction: ltr;
+          }
+        }
         @media print {
           @page {
             size: 8.5in 11in;
@@ -141,7 +164,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
       <div className="hidden print:block print-title-page font-georgia">
         <h1 className="text-5xl font-semibold text-center">{programTitle}</h1>
       </div>
-      <div className="max-w-lg p-8 lg:fixed lg:top-[50px] lg:left-0 lg:max-h-[calc(100vh-50px)] lg:overflow-y-auto print-toc-container">
+      <div ref={tocRef} className="max-w-lg p-8 script-toc print-toc-container">
         <div className="print:hidden">
           <ProgramViews programId={programId} currentView="script" />
         </div>
