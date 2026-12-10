@@ -1,0 +1,83 @@
+'use client';
+
+import { useState } from 'react';
+import ChordmarkEditor from '../../../../chordmark-converter/ChordmarkEditor';
+import { useUser } from '../../../../contexts/UserContext';
+import { postNewVersion, validateNewVersion } from '../../../useCreateVersion';
+import { versionToForm } from '../../../versionForm';
+import type { SongVersion } from '../../../types';
+
+type SlideChordmarkEditorProps = {
+  version: SongVersion;
+  onCancel: () => void;
+  onSaved: (newVersionId: string) => void;
+};
+
+const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEditorProps) => {
+  const { userName } = useUser();
+  const [form, setForm] = useState(() => versionToForm(version, version.content || ''));
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const isDirty = form.content !== (version.content || '') || form.transpose !== (version.transpose || 0);
+
+  const handleCancel = () => {
+    if (isDirty && !window.confirm('Discard unsaved changes?')) return;
+    onCancel();
+  };
+
+  const handleSave = async () => {
+    const validationError = validateNewVersion(form, userName);
+    if (validationError) { setError(validationError); return; }
+    setIsSaving(true);
+    setError(null);
+    try {
+      const created = await postNewVersion({ songId: version.songId, form, previousVersionId: version.id, userName });
+      onSaved(created.id);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to save version');
+      setIsSaving(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-black text-white">
+      <div className="sticky top-0 z-20 flex items-center gap-2 px-4 py-2 bg-black/90 border-b border-gray-800">
+        <div className="flex-1 truncate text-sm text-gray-300 font-georgia">
+          Editing {version.label}
+        </div>
+        {error && <div className="text-red-500 text-xs">{error}</div>}
+        <button
+          type="button"
+          onClick={handleCancel}
+          disabled={isSaving}
+          className="text-xs px-3 py-1 border border-gray-500 text-gray-300 disabled:opacity-50"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={isSaving || !isDirty}
+          className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
+        >
+          {isSaving ? 'Saving...' : 'Save'}
+        </button>
+      </div>
+      <div className="p-4">
+        <ChordmarkEditor
+          value={form.content}
+          onChange={(content) => { setForm(prev => ({ ...prev, content })); setError(null); }}
+          bpm={form.bpm || 90}
+          autosaveKey={`slides-${version.id}`}
+          versionCreatedAt={version.createdAt}
+          initialTranspose={form.transpose}
+          onTransposeChange={(transpose) => setForm(prev => ({ ...prev, transpose }))}
+          initialPreviewMode="slides"
+        />
+      </div>
+    </div>
+  );
+};
+
+export default SlideChordmarkEditor;
