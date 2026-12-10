@@ -1,6 +1,7 @@
 'use client';
 
 import type { ReactNode } from 'react';
+import Tooltip from '../../../app/components/Tooltip';
 
 type SlideControlButtonProps = {
   label: string;
@@ -10,7 +11,7 @@ type SlideControlButtonProps = {
 };
 
 const SlideControlButton = ({ label, onClick, disabled, children }: SlideControlButtonProps) => (
-  <div className="relative group">
+  <Tooltip content={<span className="whitespace-nowrap text-xs">{label}</span>} placement="bottom-end" inlineBlock>
     <button
       type="button"
       onClick={onClick}
@@ -22,13 +23,7 @@ const SlideControlButton = ({ label, onClick, disabled, children }: SlideControl
         {children}
       </svg>
     </button>
-    <div
-      role="tooltip"
-      className="pointer-events-none absolute top-full right-0 mt-1 whitespace-nowrap rounded bg-black/80 px-2 py-1 text-xs text-white opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-    >
-      {label}
-    </div>
-  </div>
+  </Tooltip>
 );
 
 export default SlideControlButton;
