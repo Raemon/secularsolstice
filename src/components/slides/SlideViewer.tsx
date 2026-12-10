@@ -5,6 +5,9 @@ import SlideItem from './SlideItem';
 import SlideControlButton from './SlideControlButton';
 import type { Slide } from './types';
 
+export const isTypingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
+
 type SlideViewerProps = {
   slides: Slide[];
   title?: string;
@@ -93,7 +96,7 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (slides.length === 0) return;
+      if (slides.length === 0 || isTypingTarget(e.target)) return;
       
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
