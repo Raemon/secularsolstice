@@ -13,9 +13,10 @@ type SlideVersionEditorProps = {
   version: SongVersion;
   onCancel: () => void;
   onSaved: (newVersionId: string) => void;
+  notice?: string;
 };
 
-const SlideVersionEditor = ({ version, onCancel, onSaved }: SlideVersionEditorProps) => {
+const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersionEditorProps) => {
   const { userName, canEdit } = useUser();
   const [form, setForm] = useState(() => versionToForm(version, version.content || ''));
   const [editorKind] = useState(() => getSlideEditorKind(version));
@@ -23,6 +24,7 @@ const SlideVersionEditor = ({ version, onCancel, onSaved }: SlideVersionEditorPr
   const [error, setError] = useState<string | null>(null);
 
   const isDirty = form.content !== (version.content || '') || form.transpose !== (version.transpose || 0);
+  const isBlank = !form.content.trim();
 
   useEffect(() => {
     if (!isDirty) return;
@@ -73,13 +75,14 @@ const SlideVersionEditor = ({ version, onCancel, onSaved }: SlideVersionEditorPr
         <button
           type="button"
           onClick={handleSave}
-          disabled={isSaving || !isDirty || !canEdit}
+          disabled={isSaving || !isDirty || isBlank || !canEdit}
           className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
         >
           {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
         </button>
       </div>
       <div className="p-4">
+        {notice && <div className="mb-3 text-xs text-yellow-300/80">{notice}</div>}
         {editorKind === 'chordmark' ? (
           <ChordmarkEditor
             value={form.content}
