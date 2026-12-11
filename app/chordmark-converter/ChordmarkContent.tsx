@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import SlideDisplay from '../../src/components/slides/SlideDisplay';
 import { Slide } from '../../src/components/slides/types';
 import { ChordmarkViewMode } from './ChordmarkRenderer';
@@ -58,5 +59,7 @@ const ChordmarkContent = ({error, content, mode, finalOutputs}: {error: string |
   return <div className={lyricsClassName} dangerouslySetInnerHTML={{ __html: html }} />;
 };
 
-export default ChordmarkContent;
+// Memoized because React replaces dangerouslySetInnerHTML content on every re-render, which would
+// drop focus, hover and playback highlighting from the rendered lines.
+export default memo(ChordmarkContent);
 

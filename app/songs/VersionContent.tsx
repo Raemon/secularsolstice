@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import type { SongVersion, RenderedContent } from './types';
 import ChordmarkRenderer from '../chordmark-converter/ChordmarkRenderer';
 import LilypondViewer from './LilypondViewer';
@@ -8,6 +8,7 @@ import MarkdownRenderer from './MarkdownRenderer';
 import UgcRenderer from './UgcRenderer';
 import BlobAttachment from './BlobAttachment';
 import CsvRenderer from './CsvRenderer';
+import AudioLink from './AudioLink';
 import DeferredRender from '../components/DeferredRender';
 import { AUDIO_EXTENSIONS } from '../../lib/audioExtensions';
 import { detectFileType } from '../../lib/lyricsExtractor';
@@ -15,8 +16,57 @@ import { SUPPORTED_EXTENSIONS } from './types';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 
+const StandaloneAudioLink = ({audioLink}: {audioLink: ReactNode}) => {
+  if (!audioLink) return null;
+  return <div className="flex justify-end print:hidden">{audioLink}</div>;
+};
+
+// Renders a version's text content with the renderer for its file type. Chordmark shows the
+// audio link in its player toolbar; other types have no toolbar, so it sits above the content.
+const VersionTextContent = ({versionId, label, content, renderedContent, bpm, transpose, print, smallMarkdown, audioLink}: {
+  versionId: string;
+  label: string;
+  content: string;
+  renderedContent: RenderedContent | null;
+  bpm: number | null;
+  transpose: number | null;
+  print?: boolean;
+  smallMarkdown?: boolean;
+  audioLink: ReactNode;
+}) => {
+  const fileType = content ? detectFileType(label, content) : null;
+
+  if (fileType === 'chordmark') {
+    return <ChordmarkRenderer content={content} initialBpm={bpm || 90} initialTranspose={transpose ?? 0} print={print} renderedContent={renderedContent} playerTrailingControls={audioLink} />;
+  }
+
+  return (
+    <>
+      <StandaloneAudioLink audioLink={audioLink} />
+      {fileType === 'lilypond' && (
+        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} />
+      )}
+      {fileType === 'html' && (
+        <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
+      )}
+      {(fileType === 'text' || fileType === 'unknown') && (
+        <div className="text-content text-xs overflow-x-auto max-w-full">{content}</div>
+      )}
+      {fileType === 'markdown' && (
+        <MarkdownRenderer content={content} smallText={smallMarkdown} />
+      )}
+      {fileType === 'ultimateguitar' && (
+        <UgcRenderer content={content} initialTranspose={transpose ?? 0} />
+      )}
+      {fileType === 'csv' && (
+        <CsvRenderer content={content} />
+      )}
+    </>
+  );
+};
+
 // Component to lazy-load version content
-const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasBlob, blobUrl}: {
+const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasBlob, blobUrl, audioLink}: {
   versionId: string;
   label: string;
   bpm: number | null;
@@ -24,6 +74,7 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
   print?: boolean;
   hasBlob: boolean;
   blobUrl: string | null;
+  audioLink: ReactNode;
 }) => {
   const [content, setContent] = useState<string | null>(null);
   const [renderedContent, setRenderedContent] = useState<RenderedContent | null>(null);
@@ -54,41 +105,12 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
   }, [versionId]);
 
   if (loading) return <div className="text-gray-500 text-xs">Loading content...</div>;
-  if (error) return <div className="text-red-400 text-xs">Error: {error}</div>;
-  if (!content && !hasBlob) return <div className="text-gray-500 text-xs">No content available.</div>;
-
-  const fileType = detectFileType(label, content || '');
-  const isChordmarkFile = fileType === 'chordmark';
-  const isLilypondFile = fileType === 'lilypond';
-  const isMarkdownFile = fileType === 'markdown';
-  const isUltimateGuitarFile = fileType === 'ultimateguitar';
-  const isHtmlFile = fileType === 'html';
-  const isCsvFile = fileType === 'csv';
-  const isTxtFile = fileType === 'text' || fileType === 'unknown';
+  if (error) return <><StandaloneAudioLink audioLink={audioLink} /><div className="text-red-400 text-xs">Error: {error}</div></>;
+  if (!content && !hasBlob) return <><StandaloneAudioLink audioLink={audioLink} /><div className="text-gray-500 text-xs">No content available.</div></>;
 
   return (
     <>
-      {content && isLilypondFile && (
-        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} />
-      )}
-      {content && isChordmarkFile && (
-        <ChordmarkRenderer content={content} initialBpm={bpm || 90} initialTranspose={transpose ?? 0} print={print} renderedContent={renderedContent} />
-      )}
-      {content && isHtmlFile && (
-        <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
-      )}
-      {content && isTxtFile && (
-        <div className="text-content text-xs overflow-x-auto max-w-full">{content}</div>
-      )}
-      {content && isMarkdownFile && (
-        <MarkdownRenderer content={content} />
-      )}
-      {content && isUltimateGuitarFile && (
-        <UgcRenderer content={content} initialTranspose={transpose ?? 0} />
-      )}
-      {content && isCsvFile && (
-        <CsvRenderer content={content} />
-      )}
+      <VersionTextContent versionId={versionId} label={label} content={content || ''} renderedContent={renderedContent} bpm={bpm} transpose={transpose} print={print} audioLink={audioLink} />
       {hasBlob && blobUrl && (
         <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} version={{
           ...createFallbackSongVersion({ id: versionId, songId: '', label, createdAt: '' }),
@@ -109,20 +131,14 @@ const VersionContent = ({version, print}: {
   const hasContent = Boolean(version.content);
   // If content is null but we have a real version ID, we need to lazy load
   const needsLazyLoad = version.content === null && version.id && version.id !== 'new';
-  const fileType = detectFileType(version.label, version.content || '');
-  const isChordmarkFile = fileType === 'chordmark';
-  const isLilypondFile = fileType === 'lilypond';
-  const isMarkdownFile = fileType === 'markdown';
-  const isUltimateGuitarFile = fileType === 'ultimateguitar';
-  const isHtmlFile = fileType === 'html';
-  const isCsvFile = fileType === 'csv';
-  const isTxtFile = fileType === 'text' || fileType === 'unknown';
   const audioUrl = version.audioUrl || '';
   const normalizedAudioUrl = audioUrl.toLowerCase();
   const isAudioFile = normalizedAudioUrl ? AUDIO_EXTENSIONS.some(ext => normalizedAudioUrl.endsWith(ext)) : false;
   const movieUrl = version.slidesMovieUrl || '';
   const normalizedMovieUrl = movieUrl.toLowerCase();
   const isVideoFile = normalizedMovieUrl ? SUPPORTED_EXTENSIONS.video.some(ext => normalizedMovieUrl.endsWith(`.${ext}`)) : false;
+  // Audio that can't be played inline is linked from an icon instead
+  const audioLink = hasAudio && !isAudioFile && !print ? <AudioLink url={audioUrl} /> : null;
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
     return <p className="text-gray-500 text-xs">No stored content for this version.</p>;
@@ -132,16 +148,10 @@ const VersionContent = ({version, print}: {
 
   return (
     <div className="space-y-2 lg:max-w-4xl">
-      {hasAudio && (
-        isAudioFile ? (
-          <audio controls src={version.audioUrl || undefined} className="w-full">
-            Your browser does not support the audio element.
-          </audio>
-        ) : (
-          <a href={version.audioUrl || undefined} target="_blank" rel="noreferrer" className="text-blue-400 underline text-xs">
-            Open audio file
-          </a>
-        )
+      {hasAudio && isAudioFile && (
+        <audio controls src={version.audioUrl || undefined} className="w-full">
+          Your browser does not support the audio element.
+        </audio>
       )}
       {needsLazyLoad ? (
         <DeferredRender fallback={loadingFallback}>
@@ -153,32 +163,13 @@ const VersionContent = ({version, print}: {
             print={print}
             hasBlob={hasBlob}
             blobUrl={version.blobUrl}
+            audioLink={audioLink}
           />
         </DeferredRender>
       ) : (
         <>
           <DeferredRender fallback={loadingFallback}>
-            {hasContent && isLilypondFile && (
-              <LilypondViewer lilypondContent={version.content || ''} versionId={version.id} renderedContent={version.renderedContent} />
-            )}
-            {hasContent && isChordmarkFile && (
-              <ChordmarkRenderer content={version.content || ''} initialBpm={version.bpm || 90} initialTranspose={version.transpose ?? 0} print={print} renderedContent={version.renderedContent} />
-            )}
-            {hasContent && isHtmlFile && (
-              <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(version.content || '') }} />
-            )}
-            {hasContent && isTxtFile && (
-              <div className="text-content text-xs overflow-x-auto max-w-full">{version.content}</div>
-            )}
-            {hasContent && isMarkdownFile && (
-              <MarkdownRenderer content={version.content || ''} smallText/>
-            )}
-            {hasContent && isUltimateGuitarFile && (
-              <UgcRenderer content={version.content || ''} initialTranspose={version.transpose ?? 0} />
-            )}
-            {hasContent && isCsvFile && (
-              <CsvRenderer content={version.content || ''} />
-            )}
+            <VersionTextContent versionId={version.id} label={version.label} content={version.content || ''} renderedContent={version.renderedContent} bpm={version.bpm} transpose={version.transpose} print={print} smallMarkdown audioLink={audioLink} />
           </DeferredRender>
           {hasBlob && (
             <DeferredRender fallback={loadingFallback}>

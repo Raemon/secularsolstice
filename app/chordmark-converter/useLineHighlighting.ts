@@ -9,13 +9,15 @@ export const useLineHighlighting = (
   lineIndex: number | null
 ) => {
   useEffect(() => {
-    if (!contentRef.current || lineIndex === null) return;
+    if (!contentRef.current) return;
     
     const container = contentRef.current;
     
     // Remove all existing active markers
     const allLines = container.querySelectorAll('[data-line-index]');
     allLines.forEach(line => line.removeAttribute('data-line-active'));
+    
+    if (lineIndex === null) return;
     
     // Add active marker to current line
     const activeLine = container.querySelector(`[data-line-index="${lineIndex}"]`);
