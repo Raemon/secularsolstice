@@ -3,12 +3,12 @@
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
 import SlideViewer, { isTypingTarget } from '../../../../src/components/slides/SlideViewer';
-import { generateSlidesFromHtml, lyricsToHtml } from '../../../../src/components/slides/slideGenerators';
+import { generateSlidesFromHtml, versionContentToSlideHtml } from '../../../../src/components/slides/slideGenerators';
 import { extractFrames } from '../../../../src/components/slides/slideUtils';
 import type { Slide } from '../../../../src/components/slides/types';
-import { detectFileType, extractLyrics } from '../../../../lib/lyricsExtractor';
 import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
-import SlideChordmarkEditor from '../../../songs/SlideChordmarkEditor';
+import SlideVersionEditor from '../../../songs/SlideVersionEditor';
+import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
 import { useUser } from '../../../contexts/UserContext';
 import type { Program, VersionOption, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
@@ -189,8 +189,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           let contentToProcess = '';
           
           if (fullVersion.content) {
-            const lyrics = extractLyrics(fullVersion.content, version.label);
-            contentToProcess = lyricsToHtml(lyrics);
+            contentToProcess = versionContentToSlideHtml(fullVersion.content, version.label);
           } else if (fullVersion.renderedContent) {
             contentToProcess = fullVersion.renderedContent.htmlLyricsOnly || fullVersion.renderedContent.htmlFull || fullVersion.renderedContent.legacy || '';
           }
@@ -478,10 +477,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     if (!currentSongData || currentSongData.versionId.startsWith('program-')) return 'Section title slides can\'t be edited';
     if (!currentVersion) return 'Song is still loading';
     if (programMap[currentSongData.programId]?.locked) return 'This program is locked, so its songs can\'t be edited here';
-    if (!currentVersion.content || detectFileType(currentVersion.label, currentVersion.content) !== 'chordmark') {
-      return `${currentVersion.label} isn't a chordmark file, so it can't be edited here`;
-    }
-    return undefined;
+    return getSlideEditDisabledReason(currentVersion);
   })();
 
   const startEditing = () => {
@@ -515,7 +511,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     <>
       <video ref={videoRef} style={{display: 'none'}} crossOrigin="anonymous" />
       {editingSong && (
-        <SlideChordmarkEditor
+        <SlideVersionEditor
           version={editingSong.version}
           onCancel={() => setEditingSong(null)}
           onSaved={async (newVersionId) => {

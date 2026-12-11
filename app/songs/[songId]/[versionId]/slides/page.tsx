@@ -3,12 +3,12 @@
 import { useEffect, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import SlideViewer from '../../../../../src/components/slides/SlideViewer';
-import { generateSlidesFromHtml, lyricsToHtml } from '../../../../../src/components/slides/slideGenerators';
+import { generateSlidesFromHtml, versionContentToSlideHtml } from '../../../../../src/components/slides/slideGenerators';
 import type { Slide } from '../../../../../src/components/slides/types';
 import EditSlideButton from '../../../../../src/components/slides/EditSlideButton';
-import { detectFileType, extractLyrics } from '../../../../../lib/lyricsExtractor';
 import type { SongVersion } from '../../../types';
-import SlideChordmarkEditor from '../../../SlideChordmarkEditor';
+import SlideVersionEditor from '../../../SlideVersionEditor';
+import { getSlideEditDisabledReason } from '../../../slideEditing';
 
 type SongSlideData = {
   versionId: string;
@@ -50,8 +50,7 @@ const SongSlidesPage = () => {
           let contentToProcess = '';
           
           if (version.content) {
-            const lyrics = extractLyrics(version.content, version.label);
-            contentToProcess = lyricsToHtml(lyrics);
+            contentToProcess = versionContentToSlideHtml(version.content, version.label);
           } else if (version.renderedContent) {
             contentToProcess = version.renderedContent.htmlLyricsOnly || version.renderedContent.htmlFull || version.renderedContent.legacy || '';
           }
@@ -125,19 +124,18 @@ const SongSlidesPage = () => {
   }
 
   const programTitleSlideIndices = new Set<number>([0]);
-  const isChordmark = !!version?.content && detectFileType(version.label, version.content) === 'chordmark';
 
   const editControl = version ? (
     <EditSlideButton
       onClick={() => setIsEditing(true)}
-      disabledReason={isChordmark ? undefined : `${version.label} isn't a chordmark file, so it can't be edited here`}
+      disabledReason={getSlideEditDisabledReason(version)}
     />
   ) : undefined;
 
   return (
     <>
       {isEditing && version && (
-        <SlideChordmarkEditor
+        <SlideVersionEditor
           version={version}
           onCancel={() => setIsEditing(false)}
           onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
