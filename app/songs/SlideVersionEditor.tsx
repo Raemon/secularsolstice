@@ -3,23 +3,28 @@
 import { useEffect, useState } from 'react';
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { useUser } from '../contexts/UserContext';
+import PlainTextSlideEditor from './PlainTextSlideEditor';
+import { getSlideEditorKind } from './slideEditing';
 import { postNewVersion, validateNewVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 import type { SongVersion } from './types';
 
-type SlideChordmarkEditorProps = {
+type SlideVersionEditorProps = {
   version: SongVersion;
   onCancel: () => void;
   onSaved: (newVersionId: string) => void;
+  notice?: string;
 };
 
-const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEditorProps) => {
+const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersionEditorProps) => {
   const { userName, canEdit } = useUser();
   const [form, setForm] = useState(() => versionToForm(version, version.content || ''));
+  const [editorKind] = useState(() => getSlideEditorKind(version));
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const isDirty = form.content !== (version.content || '') || form.transpose !== (version.transpose || 0);
+  const isBlank = !form.content.trim();
 
   useEffect(() => {
     if (!isDirty) return;
@@ -27,6 +32,11 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
     window.addEventListener('beforeunload', warnBeforeLeaving);
     return () => window.removeEventListener('beforeunload', warnBeforeLeaving);
   }, [isDirty]);
+
+  const handleContentChange = (content: string) => {
+    setForm(prev => ({ ...prev, content }));
+    setError(null);
+  };
 
   const handleCancel = () => {
     if (isDirty && !window.confirm('Discard unsaved changes?')) return;
@@ -65,26 +75,31 @@ const SlideChordmarkEditor = ({ version, onCancel, onSaved }: SlideChordmarkEdit
         <button
           type="button"
           onClick={handleSave}
-          disabled={isSaving || !isDirty || !canEdit}
+          disabled={isSaving || !isDirty || isBlank || !canEdit}
           className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
         >
           {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
         </button>
       </div>
       <div className="p-4">
-        <ChordmarkEditor
-          value={form.content}
-          onChange={(content) => { setForm(prev => ({ ...prev, content })); setError(null); }}
-          bpm={form.bpm || 90}
-          autosaveKey={`slides-${version.id}`}
-          versionCreatedAt={version.createdAt}
-          initialTranspose={form.transpose}
-          onTransposeChange={(transpose) => setForm(prev => ({ ...prev, transpose }))}
-          initialPreviewMode="slides"
-        />
+        {notice && <div className="mb-3 text-xs text-yellow-300/80">{notice}</div>}
+        {editorKind === 'chordmark' ? (
+          <ChordmarkEditor
+            value={form.content}
+            onChange={handleContentChange}
+            bpm={form.bpm || 90}
+            autosaveKey={`slides-${version.id}`}
+            versionCreatedAt={version.createdAt}
+            initialTranspose={form.transpose}
+            onTransposeChange={(transpose) => setForm(prev => ({ ...prev, transpose }))}
+            initialPreviewMode="slides"
+          />
+        ) : (
+          <PlainTextSlideEditor value={form.content} onChange={handleContentChange} label={version.label} />
+        )}
       </div>
     </div>
   );
 };
 
-export default SlideChordmarkEditor;
+export default SlideVersionEditor;
