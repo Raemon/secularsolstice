@@ -38,7 +38,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const [backgroundMovieUrl, setBackgroundMovieUrl] = useState<string | null>(null);
   const [backgroundMovieAudio, setBackgroundMovieAudio] = useState(false);
-  const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string } | null>(null);
+  const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string; showsTitleOnly: boolean } | null>(null);
   const [reloadCount, setReloadCount] = useState(0);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
@@ -482,7 +482,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
 
   const startEditing = () => {
     if (!currentSongData || !currentVersion || editDisabledReason) return;
-    setEditingSong({ version: currentVersion, programId: currentSongData.programId });
+    setEditingSong({ version: currentVersion, programId: currentSongData.programId, showsTitleOnly: !currentSongData.tags.includes('song') });
   };
 
   const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string, targetProgramId: string) => {
@@ -513,6 +513,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
       {editingSong && (
         <SlideVersionEditor
           version={editingSong.version}
+          notice={editingSong.showsTitleOnly ? 'This slideshow only shows the title slide for items not tagged "song", so this text won\'t appear in it.' : undefined}
           onCancel={() => setEditingSong(null)}
           onSaved={async (newVersionId) => {
             await pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId);

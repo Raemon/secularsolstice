@@ -877,9 +877,9 @@ export const detectFileType = (filename: string, content: string): 'lilypond' | 
  * Extract lyrics from any supported format
  * Automatically detects the format and uses the appropriate extraction method
  */
-export const extractLyrics = (content: string, filename: string = ''): string => {
-  const fileType = detectFileType(filename, content);
-  
+export type FileType = ReturnType<typeof detectFileType>;
+
+export const extractLyricsForFileType = (content: string, fileType: FileType): string => {
   switch (fileType) {
     case 'lilypond':
       return extractLyricsFromLilypond(content);
@@ -894,6 +894,9 @@ export const extractLyrics = (content: string, filename: string = ''): string =>
       return extractLyricsFromUltimateGuitar(content);
   }
 };
+
+export const extractLyrics = (content: string, filename: string = ''): string =>
+  extractLyricsForFileType(content, detectFileType(filename, content));
 
 /**
  * Extract lyrics from a SongVersion object

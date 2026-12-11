@@ -23,7 +23,12 @@ const PlainTextSlideEditor = ({ value, onChange, label }: PlainTextSlideEditorPr
 
   const slides = useMemo(() => {
     if (!previewValue.trim()) return [];
-    return generateSlidesFromHtml(versionContentToSlideHtml(previewValue, label), { linesPerSlide: LINES_PER_SLIDE });
+    try {
+      return generateSlidesFromHtml(versionContentToSlideHtml(previewValue, label), { linesPerSlide: LINES_PER_SLIDE });
+    } catch (err) {
+      console.error('Failed to preview slides:', err);
+      return [];
+    }
   }, [previewValue, label]);
 
   return (

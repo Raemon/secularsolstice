@@ -1,5 +1,5 @@
 import { marked } from 'marked';
-import { detectFileType, extractLyrics } from '../../../lib/lyricsExtractor';
+import { detectFileType, extractLyrics, extractLyricsForFileType } from '../../../lib/lyricsExtractor';
 import { parseHTMLContent, groupIntoSlides } from './slideUtils';
 import type { Slide } from './types';
 
@@ -85,12 +85,14 @@ export const markdownToSlideHtml = (markdown: string): string => {
   let paragraph: string[] = [];
   const flushParagraph = () => {
     if (paragraph.length === 0) return;
-    html.push(...markdownParagraphToTextLines(paragraph).map(line => lyricLineToHtml(line.trim())));
+    const textLines = markdownParagraphToTextLines(paragraph).map(line => line.trim()).filter(Boolean);
+    html.push(...textLines.map(lyricLineToHtml));
     paragraph = [];
   };
 
-  for (const line of markdown.split('\n')) {
+  for (const line of markdown.split(/\r?\n/)) {
     const headingMatch = line.match(MARKDOWN_HEADING);
+    const lineText = stripMarkdownBlockMarkers(line);
     if (MARKDOWN_THEMATIC_BREAK.test(line)) {
       flushParagraph();
       html.push('<hr />');
@@ -98,12 +100,12 @@ export const markdownToSlideHtml = (markdown: string): string => {
       flushParagraph();
       const level = headingMatch[1].length;
       html.push(`<h${level}>${escapeHtml(markdownInlineToText(headingMatch[2]))}</h${level}>`);
-    } else if (!line.trim()) {
+    } else if (!lineText.trim()) {
       flushParagraph();
       html.push(lyricLineToHtml(''));
     } else {
       if (MARKDOWN_LIST_ITEM.test(line.replace(MARKDOWN_BLOCKQUOTE_MARKERS, ''))) flushParagraph();
-      paragraph.push(stripMarkdownBlockMarkers(line));
+      paragraph.push(lineText);
     }
   }
   flushParagraph();
@@ -115,8 +117,9 @@ export const markdownToSlideHtml = (markdown: string): string => {
  * Converts a version's stored text into the HTML the slide parser expects, based on its file type
  */
 export const versionContentToSlideHtml = (content: string, label: string): string => {
-  const lyrics = extractLyrics(content, label);
-  return detectFileType(label, content) === 'markdown' ? markdownToSlideHtml(lyrics) : lyricsToHtml(lyrics);
+  const fileType = detectFileType(label, content);
+  const lyrics = extractLyricsForFileType(content, fileType);
+  return fileType === 'markdown' ? markdownToSlideHtml(lyrics) : lyricsToHtml(lyrics);
 };
 
 /**
