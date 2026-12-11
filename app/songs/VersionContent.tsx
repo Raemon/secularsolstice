@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect } from 'react';
 import type { SongVersion, RenderedContent } from './types';
 import ChordmarkRenderer from '../chordmark-converter/ChordmarkRenderer';
 import LilypondViewer from './LilypondViewer';
@@ -16,14 +16,15 @@ import { SUPPORTED_EXTENSIONS } from './types';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 
-const StandaloneAudioLink = ({audioLink}: {audioLink: ReactNode}) => {
-  if (!audioLink) return null;
-  return <div className="flex justify-end print:hidden">{audioLink}</div>;
+// Audio that can't be played inline is linked instead. Chordmark puts the link in its player bar;
+// everything without a player bar gets this labelled link above the content.
+const StandaloneAudioLink = ({url}: {url: string | null}) => {
+  if (!url) return null;
+  return <div className="print:hidden"><AudioLink url={url} showLabel /></div>;
 };
 
-// Renders a version's text content with the renderer for its file type. Chordmark shows the
-// audio link in its player toolbar; other types have no toolbar, so it sits above the content.
-const VersionTextContent = ({versionId, label, content, renderedContent, bpm, transpose, print, smallMarkdown, audioLink}: {
+// Renders a version's text content with the renderer for its file type
+const VersionTextContent = ({versionId, label, content, renderedContent, bpm, transpose, print, smallMarkdown, audioLinkUrl}: {
   versionId: string;
   label: string;
   content: string;
@@ -32,17 +33,28 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
   transpose: number | null;
   print?: boolean;
   smallMarkdown?: boolean;
-  audioLink: ReactNode;
+  audioLinkUrl: string | null;
 }) => {
   const fileType = content ? detectFileType(label, content) : null;
+  const standaloneAudioLink = <StandaloneAudioLink url={audioLinkUrl} />;
 
   if (fileType === 'chordmark') {
-    return <ChordmarkRenderer content={content} initialBpm={bpm || 90} initialTranspose={transpose ?? 0} print={print} renderedContent={renderedContent} playerTrailingControls={audioLink} />;
+    return (
+      <ChordmarkRenderer
+        content={content}
+        initialBpm={bpm || 90}
+        initialTranspose={transpose ?? 0}
+        print={print}
+        renderedContent={renderedContent}
+        playerTrailingControls={audioLinkUrl && <AudioLink url={audioLinkUrl} />}
+        withoutPlayer={standaloneAudioLink}
+      />
+    );
   }
 
   return (
     <>
-      <StandaloneAudioLink audioLink={audioLink} />
+      {standaloneAudioLink}
       {fileType === 'lilypond' && (
         <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} />
       )}
@@ -66,7 +78,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
 };
 
 // Component to lazy-load version content
-const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasBlob, blobUrl, audioLink}: {
+const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasBlob, blobUrl, audioLinkUrl}: {
   versionId: string;
   label: string;
   bpm: number | null;
@@ -74,7 +86,7 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
   print?: boolean;
   hasBlob: boolean;
   blobUrl: string | null;
-  audioLink: ReactNode;
+  audioLinkUrl: string | null;
 }) => {
   const [content, setContent] = useState<string | null>(null);
   const [renderedContent, setRenderedContent] = useState<RenderedContent | null>(null);
@@ -105,12 +117,12 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
   }, [versionId]);
 
   if (loading) return <div className="text-gray-500 text-xs">Loading content...</div>;
-  if (error) return <><StandaloneAudioLink audioLink={audioLink} /><div className="text-red-400 text-xs">Error: {error}</div></>;
-  if (!content && !hasBlob) return <><StandaloneAudioLink audioLink={audioLink} /><div className="text-gray-500 text-xs">No content available.</div></>;
+  if (error) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-red-400 text-xs">Error: {error}</div></>;
+  if (!content && !hasBlob) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-gray-500 text-xs">No content available.</div></>;
 
   return (
     <>
-      <VersionTextContent versionId={versionId} label={label} content={content || ''} renderedContent={renderedContent} bpm={bpm} transpose={transpose} print={print} audioLink={audioLink} />
+      <VersionTextContent versionId={versionId} label={label} content={content || ''} renderedContent={renderedContent} bpm={bpm} transpose={transpose} print={print} audioLinkUrl={audioLinkUrl} />
       {hasBlob && blobUrl && (
         <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} version={{
           ...createFallbackSongVersion({ id: versionId, songId: '', label, createdAt: '' }),
@@ -137,8 +149,7 @@ const VersionContent = ({version, print}: {
   const movieUrl = version.slidesMovieUrl || '';
   const normalizedMovieUrl = movieUrl.toLowerCase();
   const isVideoFile = normalizedMovieUrl ? SUPPORTED_EXTENSIONS.video.some(ext => normalizedMovieUrl.endsWith(`.${ext}`)) : false;
-  // Audio that can't be played inline is linked from an icon instead
-  const audioLink = hasAudio && !isAudioFile && !print ? <AudioLink url={audioUrl} /> : null;
+  const audioLinkUrl = hasAudio && !isAudioFile ? audioUrl : null;
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
     return <p className="text-gray-500 text-xs">No stored content for this version.</p>;
@@ -163,13 +174,13 @@ const VersionContent = ({version, print}: {
             print={print}
             hasBlob={hasBlob}
             blobUrl={version.blobUrl}
-            audioLink={audioLink}
+            audioLinkUrl={audioLinkUrl}
           />
         </DeferredRender>
       ) : (
         <>
           <DeferredRender fallback={loadingFallback}>
-            <VersionTextContent versionId={version.id} label={version.label} content={version.content || ''} renderedContent={version.renderedContent} bpm={version.bpm} transpose={version.transpose} print={print} smallMarkdown audioLink={audioLink} />
+            <VersionTextContent versionId={version.id} label={version.label} content={version.content || ''} renderedContent={version.renderedContent} bpm={version.bpm} transpose={version.transpose} print={print} smallMarkdown audioLinkUrl={audioLinkUrl} />
           </DeferredRender>
           {hasBlob && (
             <DeferredRender fallback={loadingFallback}>

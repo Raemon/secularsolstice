@@ -80,6 +80,7 @@ export const CHORDMARK_STYLES = `
     color: #60a5fa;
     opacity: 0;
     visibility: hidden;
+    user-select: none;
     transition: opacity 150ms ease, color 150ms ease;
   }
   .cmLineGutter .cmPlayFromLine::before {
@@ -111,15 +112,24 @@ export const CHORDMARK_STYLES = `
     }
   }
   @media (hover: none) {
-    /* Taller tap target: reaches over the lyric row below, whose own button is hidden */
+    .cmLineGutter {
+      --cm-gutter-width: 28px;
+    }
+    /* Always shown, so kept quiet. Taller tap target: reaches over the lyric row below, whose own button is hidden */
     .cmLineGutter[data-revealed="true"] .cmPlayFromLine {
-      opacity: 0.7;
+      color: #6b7280;
+      opacity: 1;
       height: 32px;
       align-items: flex-start;
       padding-top: 4px;
     }
     .cmLineGutter[data-revealed="true"] .cmPlayFromLine[data-repeats-line-above] {
       visibility: hidden;
+    }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .cmLineGutter {
+      transition: none;
     }
   }
 `;

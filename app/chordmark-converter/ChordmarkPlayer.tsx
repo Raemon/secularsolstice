@@ -16,7 +16,10 @@ interface ChordmarkPlayerProps {
   onAutoPlayComplete?: () => void;
   onPlay?: () => void;
   transposeSteps?: number;
+  /** Shown at the end of the player bar. */
   trailingControls?: ReactNode;
+  /** Shown instead of the player bar when the song has no chords to play. */
+  withoutChords?: ReactNode;
 }
 
 const MIN_BPM = 1;
@@ -38,8 +41,16 @@ const LoadingSpinner = () => (
   <span className="h-3 w-3 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
 );
 
-const inlineFieldClasses = 'rounded-sm border-0 bg-transparent py-0.5 text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10';
+const inlineFieldClasses = 'rounded-sm border-0 bg-white/5 py-0.5 text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40';
 
+const ToolbarField = ({label, children}: {label: string; children: ReactNode}) => (
+  <label className="flex items-center gap-1.5 text-gray-500">
+    {label}
+    {children}
+  </label>
+);
+
+// Edits a draft and applies it on blur or Enter, so half-typed values never reach playback
 const BpmInput = ({bpm, onBpmChange}: {bpm: number; onBpmChange: (bpm: number) => void}) => {
   const [draft, setDraft] = useState(String(bpm));
 
@@ -47,23 +58,25 @@ const BpmInput = ({bpm, onBpmChange}: {bpm: number; onBpmChange: (bpm: number) =
     setDraft(String(bpm));
   }, [bpm]);
 
-  const handleChange = (value: string) => {
-    setDraft(value);
-    const parsed = parseInt(value, 10);
-    if (parsed >= MIN_BPM && parsed <= MAX_BPM) onBpmChange(parsed);
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    const nextBpm = Number.isNaN(parsed) ? bpm : Math.min(MAX_BPM, Math.max(MIN_BPM, parsed));
+    setDraft(String(nextBpm));
+    if (nextBpm !== bpm) onBpmChange(nextBpm);
   };
 
   return (
     <input
-      type="number"
+      type="text"
       inputMode="numeric"
       value={draft}
-      onChange={(e) => handleChange(e.target.value)}
-      onBlur={() => setDraft(String(bpm))}
-      min={MIN_BPM}
-      max={MAX_BPM}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, String(MAX_BPM).length))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
       style={{ width: `calc(${Math.max(draft.length, 2)}ch + 0.5rem)` }}
-      className={`${inlineFieldClasses} px-1 tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none`}
+      className={`${inlineFieldClasses} px-1 tabular-nums`}
     />
   );
 };
@@ -80,6 +93,7 @@ const ChordmarkPlayer = ({
   onPlay,
   transposeSteps = 0,
   trailingControls,
+  withoutChords = null,
 }: ChordmarkPlayerProps) => {
   const chordEvents = useMemo(() => extractChordEvents(parsedSong, transposeSteps), [parsedSong, transposeSteps]);
   const hasChords = chordEvents.length > 0;
@@ -149,12 +163,10 @@ const ChordmarkPlayer = ({
     handlePlay();
   };
 
-  if (!hasChords) {
-    return trailingControls ? <div className="flex justify-end mb-2 print:hidden">{trailingControls}</div> : null;
-  }
+  if (!hasChords) return withoutChords;
   
   return (
-    <div className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-gray-500 rounded-sm px-2 py-1.5 mb-4">
+    <div className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-gray-500 rounded-sm p-1.5 mb-4">
       <button
         onClick={togglePlayback}
         disabled={isLoading}
@@ -163,19 +175,10 @@ const ChordmarkPlayer = ({
       >
         {isLoading ? <LoadingSpinner /> : isPlaying ? <StopIcon /> : <PlayIcon />}
       </button>
-      {onBpmChange ? (
-        <label className="flex items-center gap-1 text-gray-500">
-          BPM
-          <BpmInput bpm={bpm} onBpmChange={onBpmChange} />
-        </label>
-      ) : (
-        <span className="flex items-center gap-1 text-gray-500">
-          BPM
-          <span className="px-1 py-0.5 text-gray-100 tabular-nums">{bpm}</span>
-        </span>
-      )}
-      <label className="flex items-center gap-1 text-gray-500">
-        Tick
+      <ToolbarField label="BPM">
+        {onBpmChange ? <BpmInput bpm={bpm} onBpmChange={onBpmChange} /> : <span className="py-0.5 text-gray-100 tabular-nums">{bpm}</span>}
+      </ToolbarField>
+      <ToolbarField label="Tick">
         <select
           value={metronomeMode}
           onChange={(e) => setMetronomeMode(e.target.value as MetronomeMode)}
@@ -189,7 +192,7 @@ const ChordmarkPlayer = ({
           <option value="quarter">Quarter</option>
           <option value="triplet">Triplet</option>
         </select>
-      </label>
+      </ToolbarField>
       {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
       {loadError && <span className="text-red-600">{loadError}</span>}
       {trailingControls && <div className="ml-auto flex items-center gap-2">{trailingControls}</div>}
