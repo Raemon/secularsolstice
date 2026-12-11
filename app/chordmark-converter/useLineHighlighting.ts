@@ -18,9 +18,9 @@ export const useLineHighlighting = (
     allLines.forEach(line => line.removeAttribute('data-line-active'));
     
     if (lineIndex === null) return;
-    
-    // Add active marker to current line
-    const activeLine = container.querySelector(`[data-line-index="${lineIndex}"]`);
+
+    // Add active marker to current line, or to the rendered line that a hidden section repeat replays
+    const activeLine = container.querySelector(`[data-line-index="${lineIndex}"], [data-repeated-line-indices~="${lineIndex}"]`);
     if (activeLine) {
       activeLine.setAttribute('data-line-active', 'true');
     }

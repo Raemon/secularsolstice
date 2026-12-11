@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import Tooltip from '../components/Tooltip';
 import { ALL_SUPPORTED_EXTENSIONS } from './types';
 
@@ -10,35 +11,53 @@ const isDownloadableFileUrl = (url: string) => {
   return DOWNLOADABLE_EXTENSIONS.has(extension);
 };
 
-const LinkIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-    <path d="M8.5 11.5a3.5 3.5 0 0 0 4.95 0l3-3a3.5 3.5 0 0 0-4.95-4.95l-1 1" />
-    <path d="M11.5 8.5a3.5 3.5 0 0 0-4.95 0l-3 3a3.5 3.5 0 0 0 4.95 4.95l1-1" />
+// Audio URLs are typed in by hand and sometimes lack a scheme, which a browser would resolve as a relative path
+const withScheme = (url: string) => (/^([a-z][a-z0-9+.-]*:|\/)/i.test(url) ? url : `https://${url}`);
+
+const Icon = ({children}: {children: ReactNode}) => (
+  <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" className="shrink-0" aria-hidden="true">
+    {children}
   </svg>
 );
 
-const DownloadIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" className="h-4 w-4" aria-hidden="true">
-    <path d="M10 3v9.5" />
-    <path d="M6 9l4 4 4-4" />
-    <path d="M3.5 14v1.5a1.5 1.5 0 0 0 1.5 1.5h10a1.5 1.5 0 0 0 1.5-1.5V14" />
-  </svg>
+const linkIcon = (
+  <Icon>
+    <path d="M10 14a4.5 4.5 0 0 0 6.36 0l3.2-3.2a4.5 4.5 0 0 0-6.36-6.36L12 5.64" />
+    <path d="M14 10a4.5 4.5 0 0 0-6.36 0l-3.2 3.2a4.5 4.5 0 0 0 6.36 6.36L12 18.36" />
+  </Icon>
 );
 
-// Icon link to a version's audio when it can't be played inline: a download icon for files, a link icon for pages.
-const AudioLink = ({url}: {url: string}) => {
+const downloadIcon = (
+  <Icon>
+    <path d="M12 4v11M7 10l5 5 5-5M5 20h14" />
+  </Icon>
+);
+
+// Link to a version's audio when it can't be played inline: a download icon for files, a link icon for pages.
+// Icon-only for a toolbar; with showLabel it stands on its own as a text link.
+const AudioLink = ({url, showLabel = false}: {url: string; showLabel?: boolean}) => {
   const isDownload = isDownloadableFileUrl(url);
   const label = isDownload ? 'Download audio file' : 'Open audio link';
+  const icon = isDownload ? downloadIcon : linkIcon;
+  const linkProps = { href: withScheme(url), target: '_blank', rel: 'noreferrer' };
+
+  if (showLabel) {
+    return (
+      <a {...linkProps} className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 print:hidden">
+        {icon}
+        {label}
+      </a>
+    );
+  }
+
   return (
-    <Tooltip content={label} placement="bottom-end" noMargin={false}>
+    <Tooltip content={<span className="whitespace-nowrap text-xs">{label}</span>} placement="bottom-end" noMargin={false} inlineBlock>
       <a
-        href={url}
-        target="_blank"
-        rel="noreferrer"
+        {...linkProps}
         aria-label={label}
-        className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-gray-100 print:hidden"
+        className="flex h-7 w-7 items-center justify-center rounded-full text-gray-400 hover:bg-white/10 hover:text-gray-100"
       >
-        {isDownload ? <DownloadIcon /> : <LinkIcon />}
+        {icon}
       </a>
     </Tooltip>
   );
