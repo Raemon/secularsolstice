@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/app/contexts/UserContext';
 import type { Program } from '../../types';
-import Tooltip from '@/app/components/Tooltip';
+import useSignInPrompt from '@/app/components/useSignInPrompt';
 import CreateModal, { modalTitleInputClass } from '@/app/components/CreateModal';
 
 const postProgram = async (title: string, createdBy: string): Promise<Program> => {
@@ -43,7 +43,8 @@ export const handleCreateProgram = async (createdBy: string, onProgramCreated?: 
 const defaultButtonClass = 'text-sm text-nowrap border border-gray-500 rounded-sm px-2 py-1 text-gray-200';
 
 const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'}: {onProgramCreated?: (program: Program) => void, className?: string, buttonText?: string}) => {
-  const { userName, canEdit, loading } = useUser();
+  const { userName, loading } = useUser();
+  const { requireSignIn, signInModal } = useSignInPrompt();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -76,20 +77,14 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
     }
   };
 
-  const button = (
-    <button
-      className={`${className ?? defaultButtonClass} ${!canEdit ? 'opacity-50' : ''}`}
-      onClick={() => { if (canEdit) setIsOpen(true); }}
-    >{buttonText}</button>
-  );
-
   return (
     <>
-      {canEdit || loading ? button : (
-        <Tooltip content="You must be logged in to create a program">
-          {button}
-        </Tooltip>
-      )}
+      <button
+        className={`${className ?? defaultButtonClass} disabled:opacity-50`}
+        disabled={loading}
+        onClick={() => requireSignIn(() => setIsOpen(true))}
+      >{buttonText}</button>
+      {signInModal}
       {isOpen && (
         <CreateModal
           heading="New Program"
