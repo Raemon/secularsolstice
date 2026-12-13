@@ -63,7 +63,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
   }, [isCreatingSong, hasTypedContent]);
 
   if (!canEdit) {
-    const disabledButton = <button className="text-xs px-3 py-2 md:px-2 md:py-1 border border-gray-500 rounded-sm text-white whitespace-nowrap opacity-50" disabled={true}>{buttonText}</button>;
+    const disabledButton = <button className="text-[13px] leading-tight px-3 py-2 md:px-2.5 md:py-1 border border-gray-500 rounded-md text-white whitespace-nowrap opacity-50" disabled={true}>{buttonText}</button>;
     if (loading) return disabledButton;
     return <Tooltip content="Sign in to create a song">{disabledButton}</Tooltip>;
   }
@@ -72,7 +72,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
     <>
       <button
         onClick={() => (isCreatingSong ? closeModal() : openModal())}
-        className="text-xs px-3 py-2 md:px-2 md:py-1 border border-gray-500 rounded-sm text-white whitespace-nowrap"
+        className="text-[13px] leading-tight px-3 py-2 md:px-2.5 md:py-1 border border-gray-500 rounded-md text-white whitespace-nowrap"
       >
         {buttonText}
       </button>

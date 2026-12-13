@@ -15,16 +15,16 @@ const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
   const openModal = (mode: 'login' | 'register') => { setModalMode(mode); setShowModal(true); };
   return (
     <div className="flex items-center gap-2">
-      {userName && <div className={`flex items-center gap-2 px-2 outline outline-1 ${outlineColor} rounded-md p-1`}>
-        <span className={`text-xs ${textColor}`}>{userName}</span>
+      {userName && <div className={`flex items-center gap-2 px-2.5 py-1.5 md:py-1 outline outline-1 ${outlineColor} rounded-md`}>
+        <span className={`text-[13px] leading-tight ${textColor}`}>{userName}</span>
       </div>}
       {loading ? null : isGuest ? (
         <>
-          <button onClick={() => openModal('login')} className="text-xs text-primary hover:bg-primary/25 whitespace-nowrap border border-primary rounded-md px-2 py-1">Sign In</button>
-          <button onClick={() => openModal('register')} className="text-xs text-white hover:bg-white/25 whitespace-nowrap border border-white rounded-md px-2 py-1">Create Account</button>
+          <button onClick={() => openModal('login')} className="text-[13px] leading-tight text-primary hover:bg-primary/25 whitespace-nowrap border border-primary rounded-md px-2.5 py-1.5 md:py-1">Sign In</button>
+          <button onClick={() => openModal('register')} className="text-[13px] leading-tight text-white hover:bg-white/25 whitespace-nowrap border border-white rounded-md px-2.5 py-1.5 md:py-1">Create Account</button>
         </>
       ) : (
-        <Tooltip content="Logout" placement="bottom"><button onClick={logout} className="text-xs text-gray-200 hover:text-gray-300">⏻</button></Tooltip>
+        <Tooltip content="Logout" placement="bottom"><button onClick={logout} aria-label="Logout" className="text-sm text-gray-300 hover:text-white p-1.5 -m-1">⏻</button></Tooltip>
       )}
       <SignInModal
         visible={showModal}

@@ -43,13 +43,13 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
     <Link 
       href={`/songs/${songId}/${version.id}`}
       data-version-id={version.id}
-      className={`flex items-center gap-2 sm:gap-3 px-2 py-1.5 md:py-[2px] ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
+      className={`flex items-center gap-2 sm:gap-3 px-2 py-[5px] md:py-[3px] leading-5 ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
     >
-      <span className={`flex-1 font-mono min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`} style={{fontSize: '12px'}}>
+      <span className={`flex-1 font-mono text-[13px] min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
       </span>
       <MyTooltip content={<div>{formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
-        <span className="text-gray-600 text-xs">{formatRelativeTimestamp(version.createdAt)}</span>
+        <span className="text-gray-500 text-xs tabular-nums whitespace-nowrap">{formatRelativeTimestamp(version.createdAt)}</span>
       </MyTooltip>
     </Link>
   );
@@ -87,7 +87,7 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
           <span className={isSongSelected ? 'text-primary' : 'hover:text-gray-300'}>
             <HighlightMatch text={song.title} searchTerm={searchTerm} />
           </span>
-          {showTags && <span className="text-[10px] text-gray-400 font-mono">
+          {showTags && <span className="text-[11px] leading-4 mt-0.5 text-gray-400 font-mono">
             {tagsMinusSong.map((tag, i) => (
               <span key={tag}>{i > 0 && ', '}<HighlightMatch text={tag} searchTerm={searchTerm} /></span>
             ))}

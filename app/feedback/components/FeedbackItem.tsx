@@ -45,7 +45,15 @@ type FeedbackItemProps = {
   onToggleComments?: () => void;
 };
 
-export const gridCols = '190px 210px 120px 1fr'
+export const gridCols = '230px 244px 152px 1fr'
+
+export const FeedbackColumnHeaders = () => (
+  <div className="hidden md:grid gap-4 text-xs px-2 py-1.5 border-b border-gray-700 text-gray-400 font-medium" style={{ gridTemplateColumns: gridCols }}>
+    <div className="pl-6">Song/Speech</div>
+    <div>Quality</div>
+    <div>Singability</div>
+  </div>
+);
 
 const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, onCommentPosted, userVotes, content, showComments, onToggleComments }: FeedbackItemProps) => {
   const isSpeech = version?.tags?.includes('speech');
@@ -58,27 +66,25 @@ const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, on
   const inlineOnCommentPosted = onCommentPosted as unknown as ((comment: { id: string; version_id: string; content: string; user_id: string | null; created_at: string }) => void) | undefined;
 
   return (
-    <div className="border-b border-gray-500">
+    <div className="border-b border-gray-700">
       <div
-          className="relative group/feedback-element cursor-pointer px-2 flex flex-col gap-2 md:grid md:items-center md:gap-4 text-sm"
-          style={{ gridTemplateColumns: `var(--md-grid, ${gridCols})` }}
+          className="relative group/feedback-element cursor-pointer flex flex-col gap-2 py-3 md:px-2 md:py-1.5 md:grid md:items-center md:gap-4"
+          style={{ gridTemplateColumns: gridCols }}
         >
-          <div className={`flex items-center py-1 ${isSelected ? 'text-primary' : ''} font-georgia text-base`} onClick={() => {setSelected(!selected); onClick();}}>
-            <ChevronArrow isExpanded={selected} className={`${isSelected ? 'text-base' : 'text-xs opacity-35'} mr-4`} />
+          <div className={`flex items-center ${isSelected ? 'text-primary' : 'hover:text-gray-300'} font-georgia text-lg font-medium`} onClick={() => {setSelected(!selected); onClick();}}>
+            <ChevronArrow isExpanded={selected} className={`w-6 shrink-0 text-[11px] ${isSelected ? '' : 'opacity-40'}`} />
             <span className={`${isSpeech && 'italic'}`}>{version?.songTitle}</span>
-            <label className="ml-auto flex items-center gap-1 text-xs text-gray-500 cursor-pointer" onClick={(e) => e.stopPropagation()}>
-            </label>
           </div>
           <div className="flex items-center gap-2">
             <VoteWidget versionId={version?.id} songId={version?.songId} category="quality" hideVotes preloadedUserVote={qualityVote}/>
           </div>
-          <div className="flex items-center gap-2">
+          <div className={`items-center gap-2 ${isSpeech ? 'hidden md:flex' : 'flex'}`}>
             {!isSpeech && <VoteWidget versionId={version?.id} songId={version?.songId} category="singability" hideVotes preloadedUserVote={singabilityVote}/>}
           </div>
           {showComments ? <InlineCommentBox versionId={version?.id} existingComment={inlineExistingComment} onCommentPosted={inlineOnCommentPosted} /> : <div className="w-full" />}
         </div>
       {selected && (
-          <div className="flex-1 max-w-xl mt-4 mb-8">
+          <div className="flex-1 max-w-xl mt-2 mb-8 md:mt-4">
             <FeedbackDetail
               version={version}
               content={content}
