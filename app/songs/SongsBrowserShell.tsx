@@ -14,7 +14,7 @@ const SongsBrowserShell = ({ children }: { children: React.ReactNode }) => {
       {!hasDetail && (
         <h2 className="text-4xl sm:text-5xl font-georgia mx-auto text-center my-6 sm:my-12">Songs &amp; Speeches</h2>
       )}
-      <div className="flex gap-4 justify-center px-3 md:px-0">
+      <div className={`flex gap-4 justify-center ${hasDetail ? 'px-3' : ''} md:px-0`}>
         <SongsListPanel hasDetail={hasDetail} />
         {children}
       </div>
