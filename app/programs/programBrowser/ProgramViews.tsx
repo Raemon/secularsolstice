@@ -32,9 +32,9 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
   const { isAdmin, canEdit: isLoggedIn, loading } = useUser();
   const showEditControls = canEdit && !!onEditClick && (!isLocked || isAdmin);
   const showLoginHint = !loading && !isLoggedIn;
-  const linkClass = (view: ProgramViewsProps['currentView']) => `text-sm text-nowrap hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
+  const linkClass = (view: ProgramViewsProps['currentView']) => `text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
   return (
-    <div className="flex items-center gap-5">
+    <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-0">
       <a href={`/programs/${programId}/script`} className={linkClass('script')}>
         Script
       </a>
@@ -73,14 +73,14 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         </div>
       ) : (
         <Tooltip content="Edit" placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
-          <button onClick={onEditClick} className="text-sm opacity-50 hover:opacity-100" aria-label="Edit">
+          <button onClick={onEditClick} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Edit">
             <PencilIcon />
           </button>
         </Tooltip>
       ))}
       {showLoginHint && (
         <Tooltip content="log in to edit" placement="bottom-end" wrapperClassName="ml-auto">
-          <button disabled className="text-sm opacity-30">
+          <button disabled className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-30" aria-label="Log in to edit">
             <PencilIcon />
           </button>
         </Tooltip>

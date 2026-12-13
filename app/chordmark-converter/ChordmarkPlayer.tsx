@@ -171,7 +171,7 @@ const ChordmarkPlayer = ({
         onClick={togglePlayback}
         disabled={isLoading}
         aria-label={isPlaying ? 'Stop' : 'Play'}
-        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-500 disabled:bg-gray-600"
+        className="flex h-9 w-9 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-500 disabled:bg-gray-600"
       >
         {isLoading ? <LoadingSpinner /> : isPlaying ? <StopIcon /> : <PlayIcon />}
       </button>

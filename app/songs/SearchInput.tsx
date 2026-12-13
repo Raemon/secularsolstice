@@ -11,7 +11,7 @@ const SearchInput = forwardRef<HTMLInputElement, {
       placeholder="Search songs or versions..."
       value={searchTerm}
       onChange={(e) => onSearchChange(e.target.value)}
-      className="px-2 py-1 w-full max-w-md bg-transparent border-0 border-b border-gray-500 outline-none text-sm max-w-[200px] mr-auto"
+      className="px-2 py-2 md:py-1 flex-1 basis-full sm:basis-auto min-w-0 bg-transparent border-0 border-b border-gray-500 outline-none text-sm sm:max-w-[200px] mr-auto"
     />
   );
 });

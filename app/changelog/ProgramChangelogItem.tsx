@@ -93,26 +93,26 @@ const ProgramChangelogItem = ({version, compact = false, showType = false}: {ver
     changes.push({ field: 'updated', from: '', to: '' });
   }
   return (
-    <div key={version.id} className={`flex items-center gap-2 ${compact ? 'py-0.5 text-xs' : 'py-1 text-sm gap-4'} font-mono min-w-0`}>
-      <span className="w-6 shrink-0"></span>
-      <span className="w-16 shrink-0"></span>
+    <div key={version.id} className={`flex items-center gap-2 ${compact ? 'py-0.5 text-xs' : 'py-1.5 sm:py-1 text-sm sm:gap-4'} font-mono min-w-0`}>
+      <span className="w-7 shrink-0"></span>
+      <span className="w-10 sm:w-16 shrink-0"></span>
       <Tooltip content={new Date(version.createdAt).toLocaleString()}>
         <span className={`text-gray-600 w-8 text-right shrink-0 text-[11px] ${compact ? 'hidden sm:inline' : ''}`}>
           {formatRelativeTimestamp(version.createdAt)}
         </span>
       </Tooltip>
       {version.createdBy 
-        ? <Link href={`/users/${version.createdBy}`} className={`text-gray-500 hover:text-gray-300 text-nowrap w-[120px] flex-shrink-0 truncate ${compact ? 'hidden sm:inline-block' : ''}`}>
+        ? <Link href={`/users/${version.createdBy}`} className={`text-gray-500 hover:text-gray-300 text-nowrap w-[120px] flex-shrink-0 truncate hidden sm:inline-block`}>
           {version.createdBy}
         </Link> 
-        : <span className={`text-gray-500 w-[120px] flex-shrink-0 ${compact ? 'hidden sm:inline' : ''}`}>
+        : <span className="text-gray-500 w-[120px] flex-shrink-0 hidden sm:inline">
           anonymous
         </span>}
-      {showType && <span className="text-purple-500 w-12 shrink-0 text-[11px]">program</span>}
+      {showType && <span className="text-purple-500 w-12 shrink-0 text-[11px] hidden sm:inline">program</span>}
       <Link href={`/programs/${version.programId}`} className="text-gray-200 hover:underline truncate min-w-0">
         {version.programTitle || 'Untitled'}
       </Link>
-      <div className="flex gap-2 flex-wrap">
+      <div className="flex gap-2 flex-wrap min-w-0">
         {changes.slice(0, compact ? 2 : 4).map((change, i) => <SettingChangeBadge key={i} change={change} />)}
         {changes.length > (compact ? 2 : 4) && <span className="text-gray-500 text-[11px]">+{changes.length - (compact ? 2 : 4)} more</span>}
       </div>

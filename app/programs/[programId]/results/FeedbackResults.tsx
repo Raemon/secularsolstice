@@ -211,7 +211,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
         key={versionId}
         className="border-b border-gray-500 px-2 py-2"
       >
-        <div className="grid items-center gap-4 text-sm" style={{ gridTemplateColumns: gridColumns }}>
+        <div className={`grid items-center gap-2 sm:gap-4 text-sm ${gridColumnsClass}`}>
           <div className="text-gray-400">
             {position}
           </div>
@@ -258,15 +258,17 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
     );
   };
 
-  const gridColumns = showComments ? '25px 300px 1fr 50px 2fr' : '25px 300px 1fr 50px';
+  const gridColumnsClass = showComments
+    ? 'grid-cols-[25px_minmax(120px,300px)_minmax(80px,1fr)_56px_minmax(200px,2fr)]'
+    : 'grid-cols-[20px_minmax(0,1fr)_minmax(0,1fr)_56px] md:grid-cols-[25px_300px_1fr_56px]';
 
 
   return (
     <div className="min-h-screen p-4">
-      <div className="max-w-5xl mx-auto">
+      <div className="max-w-5xl mx-auto min-w-0">
         <ProgramTitle title={program.title} suffix="Results" />
 
-        <div className="flex gap-4 text-sm justify-center mb-12 text-gray-500">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm justify-center mb-8 sm:mb-12 text-gray-500">
           <FilterCheckbox checked={showSongs} onChange={() => setShowSongs(!showSongs)} label="Songs" />
           <FilterCheckbox checked={showSpeeches} onChange={() => setShowSpeeches(!showSpeeches)} label="Speeches" />
           <FilterCheckbox checked={showPerformerFeedback} onChange={() => setShowPerformerFeedback(!showPerformerFeedback)} label="Performer Feedback" tooltip="Show feedback from people who performed at this program" />
@@ -275,8 +277,9 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
         </div>
 
         {allElementIds.length > 0 && (
-          <div className="mb-8">
-            <div className="grid items-center gap-4 text-sm px-2 py-1 border-b border-gray-700 text-gray-400 font-medium" style={{ gridTemplateColumns: gridColumns }}>
+          <div className="mb-8 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
+            <div className={showComments ? 'min-w-[640px] md:min-w-0' : ''}>
+            <div className={`grid items-center gap-2 sm:gap-4 text-sm px-2 py-1 border-b border-gray-700 text-gray-400 font-medium ${gridColumnsClass}`}>
               <SortButton sortOption="position" currentSort={sortBy} onSort={setSortBy} label="#" />
               <SortButton sortOption="title" currentSort={sortBy} onSort={setSortBy} label="Song/Speech" />
               <div className="flex items-center gap-1">
@@ -288,6 +291,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
               {showComments && <SortButton sortOption="comments" currentSort={sortBy} onSort={setSortBy} label="Comments" />}
             </div>
             {sortedElementIds.map((versionId, index) => renderSongRow(versionId, index, sortBy !== 'position'))}
+            </div>
           </div>
         )}
         <div className="flex justify-center">

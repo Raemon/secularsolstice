@@ -10,7 +10,7 @@ const ConditionalHeader = () => {
   return (
     <>
       <Header />
-      <div className="h-[45px]" />
+      <div className="hidden lg:block h-[45px]" />
     </>
   );
 };

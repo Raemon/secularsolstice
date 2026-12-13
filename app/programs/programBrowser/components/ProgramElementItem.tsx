@@ -35,11 +35,11 @@ const ProgramElementItem = ({id, version, allVersions, onRemove, onChangeVersion
 
   return (
     <div className={`text-sm ${isEditing ? 'pl-[8px]' : ''} flex items-center gap-4 hover:bg-black cursor-pointer group  ${selectedVersionId === id && 'text-primary'}`}>
-      <span className={`font-georgia text-base flex-1 min-w-0 py-1 truncate hover:text-blue-400 ${isSpeech ? 'italic' : ''} w-[100px] truncate overflow-hidden text-ellipsis sm:w-auto`} onClick={() => onClick?.(id)}>
+      <span className={`font-georgia text-base flex-1 min-w-0 py-2.5 lg:py-1 truncate hover:text-blue-400 ${isSpeech ? 'italic' : ''} w-[100px] truncate overflow-hidden text-ellipsis sm:w-auto`} onClick={() => onClick?.(id)}>
         {version?.songTitle}
       </span>
       <div className={`text-gray-400 flex items-center gap-2 shrink-0 text-xs ${!isLatestVersion && 'opacity-50'}`}>
-        <span className={`${selectedVersionId === id ? 'text-primary' : 'text-gray-400'} truncate w-[50px] sm:w-[200px] py-1 `} onClick={() => onClick?.(id)}>
+        <span className={`${selectedVersionId === id ? 'text-primary' : 'text-gray-400'} truncate w-[50px] sm:w-[200px] py-2.5 lg:py-1 `} onClick={() => onClick?.(id)}>
           {version?.label ?? id}
         </span>
         <span className="text-gray-400 w-[40px] text-right">{formatRelativeTimestamp(version?.createdAt ?? '')}</span>

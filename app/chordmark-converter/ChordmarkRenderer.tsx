@@ -220,7 +220,7 @@ const ChordmarkTabs = ({mode, onModeChange}: {mode: ChordmarkViewMode, onModeCha
         <button
           key={tab.id}
           onClick={() => onModeChange(tab.id)}
-          className={`px-2 py-0.5 text-xs ${mode === tab.id ? 'font-medium' : 'text-gray-500'}`}
+          className={`px-2 py-1.5 sm:py-0.5 text-xs ${mode === tab.id ? 'font-medium' : 'text-gray-500'}`}
         >
           {tab.label}
         </button>
@@ -355,7 +355,7 @@ const ChordmarkRenderer = ({
       {error && mode !== 'raw' && (
         <div className="mb-2 p-1 bg-red-100 text-red-800 text-xs">{error}</div>
       )}
-      <div className="flex items-center justify-between mb-2">
+      <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
         <ChordmarkTabs mode={mode} onModeChange={setMode} />
         <TransposeControls value={transposeSteps} onChange={setTransposeSteps} />
       </div>
@@ -363,7 +363,7 @@ const ChordmarkRenderer = ({
         ref={contentRef}
         onClick={handleContentClick}
         data-revealed={isLineGutterRevealed}
-        className={`print:text-black text-gray-200 py-2 ${hasPlayFromLineButtons ? 'cmLineGutter' : ''}`}
+        className={`print:text-black text-gray-200 py-2 max-lg:overflow-x-auto print:overflow-visible ${hasPlayFromLineButtons ? 'cmLineGutter' : ''}`}
         style={{ maxWidth: isSideBySide ? 'none' : '800px' }}
       >
         <ChordmarkContent error={error} content={content} mode={mode} finalOutputs={finalOutputs} />
