@@ -68,7 +68,9 @@ const MyTooltip = ({
             ? 'ml-2'
             : ''
 
-  const visibilityClasses = interactive ? 'group-hover:visible group-focus-visible:visible' : 'group-hover:visible'
+  const visibilityClasses = interactive
+    ? 'group-hover:block group-focus-visible:block'
+    : '[@media(hover:hover)]:group-hover:block'
 
   return (
     <span
@@ -78,7 +80,7 @@ const MyTooltip = ({
       {children}
       <div
         className={`
-          absolute z-[10000000000] invisible ${visibilityClasses}
+          absolute z-[10000000000] hidden ${visibilityClasses}
           ${positionClasses}
           ${alignClasses}
           ${gapClasses}
@@ -87,7 +89,7 @@ const MyTooltip = ({
           ${interactive ? '' : 'pointer-events-none'}
         `}
         style={{
-          maxWidth: maxWidth,
+          maxWidth: `min(${maxWidth}px, calc(100vw - 16px))`,
           width: 'max-content'
         }}
       >

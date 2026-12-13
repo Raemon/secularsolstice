@@ -69,7 +69,7 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   };
 
   return (
-    <div className="flex-1 h-[100vh] sticky top-0 overflow-y-auto">
+    <div className="flex-1 min-w-0 xl:h-[100vh] xl:sticky xl:top-0 xl:overflow-y-auto">
       <VersionDetailPanel
         songTitle={songTitle}
         version={version}

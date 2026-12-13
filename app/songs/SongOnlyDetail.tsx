@@ -28,8 +28,8 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
     // via the background fetch, so keep showing "Loading…" until it lands.
     const stillLoading = loading || loadingMore;
     return (
-      <div className="flex-1 h-[calc(100vh-250px)] overflow-y-auto sticky top-0">
-        <div className="pl-4 w-full lg:p-20 relative max-w-4xl mx-auto">
+      <div className="flex-1 min-w-0 xl:h-[calc(100vh-250px)] xl:overflow-y-auto xl:sticky xl:top-0">
+        <div className="md:pl-4 w-full lg:p-20 relative max-w-4xl mx-auto">
           <p className="text-gray-400">{stillLoading ? 'Loading…' : 'Song not found.'}</p>
         </div>
       </div>
@@ -37,8 +37,8 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
   }
 
   return (
-    <div className="flex-1 h-[calc(100vh-250px)] overflow-y-auto sticky top-0">
-      <div className="pl-4 w-full lg:p-20 relative max-w-4xl mx-auto">
+    <div className="flex-1 min-w-0 xl:h-[calc(100vh-250px)] xl:overflow-y-auto xl:sticky xl:top-0">
+      <div className="md:pl-4 w-full lg:p-20 relative max-w-4xl mx-auto">
         <SongInfoHeader
           songId={song.id}
           title={song.title}
@@ -52,7 +52,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
             <button
               onClick={creation.isCreating ? creation.cancel : () => creation.start(emptyVersionForm)}
               disabled={creation.isSubmitting || !canEdit}
-              className="text-gray-400 text-xs hover:text-gray-200 disabled:opacity-50"
+              className="text-gray-400 text-xs py-2 md:py-0 hover:text-gray-200 disabled:opacity-50"
             >
               {creation.isCreating ? 'Cancel' : '+ Version'}
             </button>

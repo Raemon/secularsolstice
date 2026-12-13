@@ -268,7 +268,7 @@ const ProgramScript = async ({ programId }: ProgramScriptProps) => {
   const contentEntries = buildProgramEntries(selectedProgram, versions, programMap, true);
 
   return (
-    <div className="min-h-screen bg-[#11101b] text-gray-100 flex mx-auto justify-center print:block print:bg-white print:text-black">
+    <div className="min-h-screen bg-[#11101b] text-gray-100 flex flex-col lg:flex-row mx-auto lg:justify-center print:block print:bg-white print:text-black">
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
       <ScrollHandler />
       <ProgramScriptContent 
