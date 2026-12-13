@@ -84,11 +84,11 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
             <div>
-              <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-5 sm:px-10 lg:px-0">Songs/Speeches</Link>
+              <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-3">Songs/Speeches</Link>
               <RecentSongs initialSongs={initialSongs} />
             </div>
             <div>
-              <Link href="/programs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-5 sm:px-10 lg:px-0">Programs</Link>
+              <Link href="/programs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-3">Programs</Link>
               <RecentPrograms initialPrograms={initialPrograms} />
             </div>
             {/* Globe data source toggle (for testing) */}
