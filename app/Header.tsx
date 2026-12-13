@@ -150,7 +150,7 @@ const Header = () => {
   return (
     <header ref={headerRef} className="relative lg:absolute top-0 left-0 right-0 z-[100] print:hidden">
       <div className="flex lg:hidden items-center justify-between h-14 pl-4 pr-1">
-        {isHomePage ? <span /> : <Link href="/" className="font-georgia text-2xl text-nowrap">Secular Solstice</Link>}
+        <Link href="/" className="font-georgia text-2xl text-nowrap">Secular Solstice</Link>
         <Tooltip content={mobileOpen ? 'Close menu' : 'Menu'} placement="bottom-end">
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
