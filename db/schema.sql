@@ -140,9 +140,12 @@ create table if not exists users (
   ever_set_username boolean not null default false,
   password_hash text,
   is_ai boolean not null default false,
+  google_sub text,
+  email text,
   constraint users_pkey PRIMARY KEY (id)
 );
 
+CREATE UNIQUE INDEX if not exists users_google_sub_key on users USING btree (google_sub) WHERE (google_sub IS NOT NULL);
 CREATE UNIQUE INDEX if not exists users_username_key on users USING btree (username) WHERE (username IS NOT NULL);
 
 create table if not exists votes (
