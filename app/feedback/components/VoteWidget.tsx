@@ -194,15 +194,15 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
   const options = voteOptions[category];
   
   return (
-    <div className="flex items-center gap-2 text-[11px]">
-      <div className="flex items-center gap-1 py-1 p-1">
+    <div className="flex flex-wrap items-center gap-2 text-[11px]">
+      <div className="flex flex-wrap items-center gap-1 py-1 p-1">
         {options.map((option) => {
           const button = <button
               key={option.label}
               onClick={() => handleVote(option)}
               aria-label={option.label}
               aria-pressed={currentUserVote?.weight === option.weight}
-              className={`px-[6px] py-[3px] rounded-md disabled:opacity-50 
+              className={`px-2.5 py-2 text-xs md:text-[11px] md:px-[6px] md:py-[3px] rounded-md disabled:opacity-50 
                 ${currentUserVote?.weight === option.weight && 'bg-gray-500'} 
                 ${category === 'quality' && 'border border-gray-500'}`}
             >

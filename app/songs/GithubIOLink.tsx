@@ -13,7 +13,7 @@ const GithubIOLink = ({songTitle, tags = [], version, previousVersions = []}: {s
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-blue-400 text-xs hover:text-blue-600 underline"
+      className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
     >
       SecularSolstice.github.io
     </a>

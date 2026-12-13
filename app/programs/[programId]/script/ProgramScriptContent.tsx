@@ -37,6 +37,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
   const [showSongs, setShowSongs] = useState(true);
   const [showSpeeches, setShowSpeeches] = useState(true);
   const [showActivities, setShowActivities] = useState(true);
+  const [isMobileTocOpen, setIsMobileTocOpen] = useState(false);
   const tocRef = useStickyTocScroll();
 
   const getVersionCategory = (version: ScriptSongVersion): 'song' | 'speech' | 'activity' => {
@@ -165,34 +166,42 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
       <div className="hidden print:block print-title-page font-georgia">
         <h1 className="text-5xl font-semibold text-center">{programTitle}</h1>
       </div>
-      <div ref={tocRef} className="max-w-lg p-8 script-toc print-toc-container">
+      <div ref={tocRef} className="w-full lg:w-auto lg:max-w-lg px-4 pt-4 pb-0 sm:px-8 lg:p-8 script-toc print-toc-container">
         <div className="print:hidden">
           <ProgramViews programId={programId} currentView="script" />
         </div>
-        <div className="flex gap-2 mb-4 text-sm print:hidden mt-4 print:hidden">
-          <button onClick={() => setShowSongs(!showSongs)} className={`px-2 py-0.5 border border-gray-500 rounded-sm ${showSongs ? 'opacity-100' : 'opacity-50'}`}>
+        <div className="flex flex-wrap gap-2 mb-4 text-sm print:hidden mt-4">
+          <button onClick={() => setShowSongs(!showSongs)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showSongs ? 'opacity-100' : 'opacity-50'}`}>
             Songs
           </button>
-          <button onClick={() => setShowSpeeches(!showSpeeches)} className={`px-2 py-0.5 border border-gray-500 rounded-sm ${showSpeeches ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowSpeeches(!showSpeeches)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showSpeeches ? 'opacity-100' : 'opacity-50'}`}>
             Speeches
           </button>
-          <button onClick={() => setShowActivities(!showActivities)} className={`px-2 py-0.5 border border-gray-500 rounded-sm ${showActivities ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowActivities(!showActivities)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showActivities ? 'opacity-100' : 'opacity-50'}`}>
             Activities
           </button>
         </div>
-        <div className="font-georgia">
+        <button
+          onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
+          aria-expanded={isMobileTocOpen}
+          className="lg:hidden print:hidden w-full flex items-center justify-between py-3 border-y border-gray-700 text-gray-300"
+        >
+          <span className="font-georgia text-lg">Contents</span>
+          <span aria-hidden="true">{isMobileTocOpen ? '▲' : '▼'}</span>
+        </button>
+        <div className={`font-georgia ${isMobileTocOpen ? '' : 'hidden'} lg:block print:block`}>
           {filteredTocEntries.length > 0 && (
             <TableOfContents entries={filteredTocEntries} programId={programId} />
           )}
         </div>
       </div>
-      <div className="max-w-2xl p-8 font-georgia print-content-container flex flex-col gap-8">
+      <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8">
         {filteredContentEntries.map((entry) => {
           if (entry.type === 'program') {
             return (
               <h1
                 key={`program-${entry.program.id}`}
-                className="text-5xl my-8 print-top-level-program-title text-center"
+                className="text-4xl sm:text-5xl my-4 sm:my-8 print-top-level-program-title text-center text-balance"
                 id={`program-${entry.program.id}`}
               >
                 <Link href={`/programs/${entry.program.id}`} className="hover:underline">
@@ -222,11 +231,11 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
             return (
               <div 
                 key={`song-${version.id}`} 
-                className="mb-8 print-song-container ml-4" 
+                className="mb-8 print-song-container sm:ml-4 min-w-0" 
                 id={`song-${version.id}`}
               >
                 <div className="print-song-content">
-                  <h3 className="text-3xl mb-4 group">
+                  <h3 className="text-2xl sm:text-3xl mb-4 group">
                     <Link href={`/programs/${programId}/${version.id}`} className="flex items-center gap-2">
                       {version.songTitle} <span className="opacity-0 group-hover:opacity-100 ml-2 text-gray-400 print:hidden">
                         <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">

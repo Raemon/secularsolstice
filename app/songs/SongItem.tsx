@@ -15,17 +15,17 @@ const formatDate = (dateStr: string) => {
 
 const TruncatedFilename = ({label, className, searchTerm}: {label: string; className?: string; searchTerm?: string}) => {
   const lastDot = label.lastIndexOf('.');
-  if (lastDot === -1) return <span className={`truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
+  if (lastDot === -1) return <span className={`block truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
   const name = label.slice(0, lastDot);
   const ext = label.slice(lastDot);
   const tailChars = 5;
-  if (name.length <= tailChars) return <span className={`truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
+  if (name.length <= tailChars) return <span className={`block truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
   const splitIndex = name.length - tailChars;
   // If search term spans the split boundary, show full label without truncation
   if (searchTerm && searchTerm.trim()) {
     const matchIndex = label.toLowerCase().indexOf(searchTerm.toLowerCase());
     if (matchIndex !== -1 && matchIndex < splitIndex && matchIndex + searchTerm.length > splitIndex) {
-      return <span className={`truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
+      return <span className={`block truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
     }
   }
   const nameHead = name.slice(0, splitIndex);
@@ -43,7 +43,7 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
     <Link 
       href={`/songs/${songId}/${version.id}`}
       data-version-id={version.id}
-      className={`flex items-center gap-3 px-2 py-[2px] ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
+      className={`flex items-center gap-2 sm:gap-3 px-2 py-1.5 md:py-[2px] ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
     >
       <span className={`flex-1 font-mono min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`} style={{fontSize: '12px'}}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
@@ -82,8 +82,8 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
 
   return (
     <div className="flex bg-black/30" data-song-id={song.id}>
-      <div className="group flex items-center w-1/2 justify-between pl-3 pr-2 py-1 text-lg font-medium border-b border-gray-800 font-georgia">
-        <Link href={`/songs/${song.id}`} className="flex flex-col">
+      <div className="group flex items-center w-1/2 min-w-0 justify-between pl-3 pr-2 py-1 text-lg font-medium border-b border-gray-800 font-georgia">
+        <Link href={`/songs/${song.id}`} className="flex flex-col min-w-0 break-words py-1">
           <span className={isSongSelected ? 'text-primary' : 'hover:text-gray-300'}>
             <HighlightMatch text={song.title} searchTerm={searchTerm} />
           </span>
@@ -94,7 +94,7 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
           </span>}
         </Link>
       </div>
-      <div className="border-b py-1 border-gray-800 w-1/2 flex flex-col justify-center pr-2">
+      <div className="border-b py-1 border-gray-800 w-1/2 min-w-0 flex flex-col justify-center pr-1 sm:pr-2">
         {mostRecentVersions.length === 0 ? (
           <p className="px-2 py-1 text-xs text-gray-500">No versions stored yet.</p>
         ) : (

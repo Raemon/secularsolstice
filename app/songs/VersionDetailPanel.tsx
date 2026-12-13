@@ -31,7 +31,7 @@ const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchi
       {isCreatingVersion && (
         <button
           onClick={onSubmitVersion}
-          className="text-blue-400 text-xs hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="text-blue-400 text-xs py-2 px-1 sm:p-0 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
           disabled={isSubmitting || isArchiving || !canEdit}
         >
           Save
@@ -40,7 +40,7 @@ const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchi
       {isCreatingVersion && version.id !== 'new' && isAdmin && (
         <button
           onClick={onArchiveVersion}
-          className="text-red-600 text-xs hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-red-800"
+          className="text-red-600 text-xs py-2 px-1 sm:p-0 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-red-800"
           disabled={isSubmitting || isArchiving || !canEdit}
         >
           Delete
@@ -48,7 +48,7 @@ const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchi
       )}
       <button
         onClick={isCreatingVersion ? onCancelCreateVersion : onCreateVersionClick}
-        className="text-gray-400 text-xs hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="text-gray-400 text-xs py-2 px-1 sm:p-0 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
         disabled={isSubmitting || isArchiving || !canEdit}
       >
         {isCreatingVersion ? 'Cancel' : 'Edit'}
@@ -107,7 +107,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   }
 
   return (
-    <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-4xl mx-auto overflow-x-hidden">
+    <div className="md:pl-4 w-full min-w-0 lg:p-20 relative xl:max-w-4xl mx-auto overflow-x-hidden">
         <SongInfoHeader
         songId={songId}
         title={songTitle}
@@ -115,7 +115,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
         onClose={onClose ?? (() => {})}
         disableClose={isCreatingVersion}
       />
-      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-4 sticky top-[-80px] my-4 border-b border-gray-500 pb-2">
+      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 sticky top-[-80px] my-4 border-b border-gray-500 pb-1 sm:pb-2">
         <div className="lg:mr-auto w-full lg:w-auto">
           <VersionHeader version={version} />
           {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
@@ -124,7 +124,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
           href={`/songs/${songId}/${version.id}/print`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-400 text-xs hover:text-blue-600 underline"
+          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
           Print View
         </a>
@@ -132,7 +132,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
           href={`/songs/${songId}/${version.id}/slides`}
           target="_blank"
           rel="noopener noreferrer"
-          className="text-blue-400 text-xs hover:text-blue-600 underline"
+          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
           Slides View
         </a>

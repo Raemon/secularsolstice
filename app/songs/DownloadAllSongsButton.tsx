@@ -51,7 +51,7 @@ const DownloadAllSongsButton = ({ className = '' }: DownloadAllSongsButtonProps)
         <button
           onClick={handleDownloadAllSongs}
           disabled={downloading}
-          className={`text-xs px-2 w-full py-1 outline-none whitespace-nowrap text-left   ${
+          className={`outline-none whitespace-nowrap text-left w-full ${className || 'text-xs px-2 py-1'} ${
             downloading ? 'opacity-50 cursor-not-allowed' : 'text-gray-200 hover:bg-gray-800'
           }`}
         >
