@@ -36,7 +36,7 @@ async function findLinkedAccount(profile: GoogleProfile) {
   return byEmail[0]?.id as string | undefined;
 }
 
-async function createGoogleAccount(profile: GoogleProfile, username: string) {
+async function createGoogleAccount(profile: { sub: string; email: string | null }, username: string) {
   const rows = await sql`
     INSERT INTO users (username, google_sub, email, ever_set_username)
     VALUES (${username}, ${profile.sub}, ${profile.email}, true)
@@ -51,9 +51,11 @@ async function resolveAccount(profile: GoogleProfile, currentUserId?: string) {
     await mergeGuestInto(currentUserId, linkedId);
     return linkedId;
   }
+  const emailTaken = await sql`SELECT 1 FROM users WHERE lower(email) = lower(${profile.email})`;
+  const unlinkedProfile = { ...profile, email: emailTaken.length > 0 ? null : profile.email };
   const username = await findUnusedUsername(profile.name);
-  const claimedId = currentUserId && await claimGuestWithGoogle(currentUserId, profile, username);
-  return claimedId || createGoogleAccount(profile, username);
+  const claimedId = currentUserId && await claimGuestWithGoogle(currentUserId, unlinkedProfile, username);
+  return claimedId || createGoogleAccount(unlinkedProfile, username);
 }
 
 export async function POST(request: NextRequest) {

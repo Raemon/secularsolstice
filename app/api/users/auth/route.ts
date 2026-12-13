@@ -11,15 +11,23 @@ function validateInput(body: AuthBody) {
   if (body.password.length < 8) {
     return { error: 'Password must be at least 8 characters', status: 400 };
   }
+  if (body.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(body.email)) {
+    return { error: 'That email address doesn\'t look right', status: 400 };
+  }
   return null;
 }
 
-function stripPasswordHash(user: DbUser) {
-  const { password_hash: _, ...safeUser } = user;
+function stripPrivateFields(user: DbUser) {
+  const { password_hash: _, email: __, ...safeUser } = user;
   return safeUser;
 }
 
-async function handleLogin(existingUser: DbUser[], password: string, currentUserId?: string) {
+async function saveEmailIfMissing(user: DbUser, email?: string) {
+  if (!email || user.email) return;
+  await sql`UPDATE users SET email = ${email} WHERE id = ${user.id} AND email IS NULL`;
+}
+
+async function handleLogin(existingUser: DbUser[], password: string, email?: string, currentUserId?: string) {
   if (existingUser.length === 0) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
@@ -28,13 +36,14 @@ async function handleLogin(existingUser: DbUser[], password: string, currentUser
   }
   const passwordMatches = await verifyPassword(password, existingUser[0].password_hash);
   if (passwordMatches) {
+    await saveEmailIfMissing(existingUser[0], email);
     await mergeGuestInto(currentUserId, existingUser[0].id);
-    return NextResponse.json(stripPasswordHash(existingUser[0]));
+    return NextResponse.json(stripPrivateFields(existingUser[0]));
   }
   return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 }
 
-async function handleRegister(existingUser: DbUser[], username: string, password: string, currentUserId?: string) {
+async function handleRegister(existingUser: DbUser[], username: string, password: string, email?: string, currentUserId?: string) {
   if (existingUser.length > 0) {
     return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
   }
@@ -42,7 +51,7 @@ async function handleRegister(existingUser: DbUser[], username: string, password
   if (currentUserId) {
     const result = await sql`
       UPDATE users 
-      SET username = ${username}, password_hash = ${passwordHash}, ever_set_username = true 
+      SET username = ${username}, password_hash = ${passwordHash}, email = ${email ?? null}, ever_set_username = true 
       WHERE id = ${currentUserId} 
       RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
     `;
@@ -51,8 +60,8 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     }
   }
   const result = await sql`
-    INSERT INTO users (username, password_hash, ever_set_username) 
-    VALUES (${username}, ${passwordHash}, true) 
+    INSERT INTO users (username, password_hash, email, ever_set_username) 
+    VALUES (${username}, ${passwordHash}, ${email ?? null}, true) 
     RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
   `;
   return NextResponse.json(result[0]);
@@ -62,24 +71,28 @@ export async function POST(request: NextRequest) {
   try {
     const body: AuthBody = await request.json();
     const { username, password, currentUserId, mode } = body;
+    const email = body.email?.trim() || undefined;
 
     const validationError = validateInput(body);
     if (validationError) {
       return NextResponse.json({ error: validationError.error }, { status: validationError.status });
     }
 
-    const existingUser = await sql`SELECT id, username, password_hash, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
+    const existingUser = await sql`SELECT id, username, password_hash, email, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
 
     if (mode === 'login') {
-      return handleLogin(existingUser, password, currentUserId);
+      return handleLogin(existingUser, password, email, currentUserId);
     }
     if (mode === 'register') {
-      return handleRegister(existingUser, username, password, currentUserId);
+      return handleRegister(existingUser, username, password, email, currentUserId);
     }
   } catch (error: any) {
     console.error('Error in auth:', error);
     if (error?.code === '23505' && error?.constraint === 'users_username_key') {
       return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
+    }
+    if (error?.code === '23505' && error?.constraint === 'users_email_key') {
+      return NextResponse.json({ error: 'That email is already used by another account' }, { status: 409 });
     }
     return NextResponse.json({ error: 'Authentication failed' }, { status: 500 });
   }
