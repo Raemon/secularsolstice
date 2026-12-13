@@ -99,11 +99,11 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   return (
     <div
       ref={listContainerRef}
-      className={`px-2 sm:px-4 shrink-0 max-w-[650px] min-w-0 ${hasDetail
+      className={`sm:px-4 shrink-0 max-w-[650px] min-w-0 ${hasDetail
         ? `hidden xl:block w-[650px] ${listDimmed ? 'opacity-50 pointer-events-none' : 'opacity-50 hover:opacity-100'}`
         : 'flex-1 w-full'}`}
     >
-      <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] py-3 md:py-4 z-10">
+      <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <div className="flex gap-0">
           <button
