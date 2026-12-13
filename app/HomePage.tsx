@@ -4,6 +4,9 @@ import { marked } from 'marked';
 import RecentSongs from './RecentSongs';
 import RecentPrograms from './RecentPrograms';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
+import CreateSongButton from './components/CreateSongButton';
+import NewProgramButton from './programs/programBrowser/components/NewProgramButton';
 import { GlobeBanner, type GlobeDataSource } from './solstice-banner';
 import useIsMobile from './hooks/useIsMobile';
 import type { Song } from './songs/types';
@@ -16,9 +19,12 @@ type HomePageProps = {
   aboutContent?: string;
 };
 
+const newButtonClass = 'text-sm leading-tight px-3 py-2 md:py-1.5 border border-gray-600 rounded-md text-gray-300 hover:text-white hover:border-gray-400 whitespace-nowrap';
+
 const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutContent = '' }: HomePageProps) => {
   const isMobile = useIsMobile();
   const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>('programs');
+  const router = useRouter();
 
   return (
     <>
@@ -84,11 +90,22 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
             <div>
-              <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-5 sm:px-10 lg:px-0">Songs/Speeches</Link>
+              <div className="flex items-center justify-between gap-3 mb-2 pb-2 px-3">
+                <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl">Songs/Speeches</Link>
+                <CreateSongButton
+                  buttonText="+ New"
+                  buttonClassName={newButtonClass}
+                  defaultTags={['song']}
+                  onSongCreated={(data) => { if (data?.song?.id) router.push(`/songs/${data.song.id}`); }}
+                />
+              </div>
               <RecentSongs initialSongs={initialSongs} />
             </div>
             <div>
-              <Link href="/programs" className="font-georgia text-white hover:text-white/80 text-3xl mb-2 pb-2 block px-5 sm:px-10 lg:px-0">Programs</Link>
+              <div className="flex items-center justify-between gap-3 mb-2 pb-2 px-3">
+                <Link href="/programs" className="font-georgia text-white hover:text-white/80 text-3xl">Programs</Link>
+                <NewProgramButton buttonText="+ New" className={newButtonClass} />
+              </div>
               <RecentPrograms initialPrograms={initialPrograms} />
             </div>
             {/* Globe data source toggle (for testing) */}
