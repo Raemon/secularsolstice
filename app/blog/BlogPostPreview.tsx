@@ -25,7 +25,7 @@ const BlogPostPreview = ({ post }: { post: BlogPost }) => {
   return (
     <div className="group">
       <div className="flex items-baseline gap-2 mb-1">
-        <a href={post.link} target="_blank" rel="noopener noreferrer" className=" font-medium text-4xl font-georgia">
+        <a href={post.link} target="_blank" rel="noopener noreferrer" className="font-medium text-3xl sm:text-4xl font-georgia break-words min-w-0">
           <span className="text-white hover:opacity-80">{post.title}</span>
         </a>
       </div>
@@ -49,7 +49,7 @@ const BlogPostPreview = ({ post }: { post: BlogPost }) => {
       )}
       {!post.htmlHighlight && post.description && <p className="text-gray-400 text-sm line-clamp-2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.description) }}></p>}
     
-      <div className="opacity-0 group-hover:opacity-70 mt-2 text-gray-200/80 cursor-pointer text-sm" onClick={() => setExpanded(!expanded)}>
+      <div className="opacity-70 lg:opacity-0 lg:group-hover:opacity-70 mt-2 py-2 lg:py-0 text-gray-200/80 cursor-pointer text-sm" onClick={() => setExpanded(!expanded)}>
         {expanded ? 'Collapse' : 'Expand'}
       </div>
     </div>

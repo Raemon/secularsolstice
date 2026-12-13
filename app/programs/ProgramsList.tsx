@@ -52,7 +52,7 @@ const ProgramsList = ({ initialPrograms }: ProgramsListProps = {}) => {
   }
 
   return (
-    <div className="pt-8 px-4">
+    <div className="pt-2 sm:pt-8 sm:px-4">
       <div className="mx-auto max-w-xl">
         <div className="flex gap-2 items-center sticky top-0 bg-[#11101b] py-4 z-10 overflow-hidden">
           <input
@@ -65,14 +65,14 @@ const ProgramsList = ({ initialPrograms }: ProgramsListProps = {}) => {
           <div className="flex gap-0">
             <button
               onClick={() => setSortOption('alphabetical')}
-              className={`text-xs px-2 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+              className={`text-xs px-2 py-2 sm:py-0 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
             >A-Z</button>
             <button
               onClick={() => setSortOption('recently-updated')}
-              className={`text-xs px-2 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+              className={`text-xs px-2 py-2 sm:py-0 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
             >Recent</button>
           </div>
-          <NewProgramButton className="text-xs text-gray-400 hover:underline whitespace-nowrap" />
+          <NewProgramButton className="text-xs text-gray-400 hover:underline whitespace-nowrap py-2 sm:py-0" />
           <ImportProgramButton />
         </div>
         {filteredPrograms.map((program) => (

@@ -81,6 +81,35 @@ body {
   background: var(--background);
   font-family: Arial, Helvetica, sans-serif;
   overflow-x: hidden;
+  overflow-wrap: break-word;
+}
+
+.markdown-content a,
+.markdown-content code {
+  overflow-wrap: anywhere;
+}
+
+.markdown-content img,
+.markdown-content video,
+.markdown-content iframe,
+.markdown-content figure {
+  max-width: 100%;
+  height: auto;
+}
+
+.markdown-content pre,
+.markdown-content table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+
+/* iOS Safari zooms the page when focusing inputs smaller than 16px */
+@media (max-width: 1023px) and (pointer: coarse) {
+  input:not([type="checkbox"]):not([type="radio"]),
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
 }
 
 @keyframes shimmer {

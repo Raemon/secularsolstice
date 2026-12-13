@@ -78,14 +78,14 @@ const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
         onBlur={handleSave}
         onKeyDown={handleKeyDown}
         disabled={isUpdating}
-        className="font-georgia text-2xl bg-transparent border-b border-gray-400 outline-none disabled:opacity-50"
+        className="font-georgia text-2xl max-w-full bg-transparent border-b border-gray-400 outline-none disabled:opacity-50"
         style={{ width: `${Math.max(editedTitle.length, 10)}ch` }}
       />
     );
   }
 
   return (
-    <span className="flex items-center gap-2">
+    <span className="flex items-center gap-2 min-w-0">
       <Link href={`/songs/${songId}`}>{displayTitle}</Link>
       {songId && !loading && (
         <Tooltip content={canEdit ? 'Edit title' : 'Log in to edit'}>

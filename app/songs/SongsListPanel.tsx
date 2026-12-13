@@ -99,20 +99,20 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   return (
     <div
       ref={listContainerRef}
-      className={`px-4 shrink-0 max-w-[650px] ${hasDetail
+      className={`px-2 sm:px-4 shrink-0 max-w-[650px] min-w-0 ${hasDetail
         ? `hidden xl:block w-[650px] ${listDimmed ? 'opacity-50 pointer-events-none' : 'opacity-50 hover:opacity-100'}`
         : 'flex-1 w-full'}`}
     >
-      <div className="flex gap-2 items-center sticky top-0 bg-[#11101b] py-4 z-10">
+      <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] py-3 md:py-4 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <div className="flex gap-0">
           <button
             onClick={() => setSortOption('alphabetical')}
-            className={`text-xs px-2 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-xs px-2 py-2 md:py-0 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >A-Z</button>
           <button
             onClick={() => setSortOption('recently-updated')}
-            className={`text-xs px-2 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-xs px-2 py-2 md:py-0 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >Recent</button>
         </div>
         <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} />

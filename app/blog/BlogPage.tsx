@@ -77,33 +77,33 @@ const BlogPage = ({ initialPosts }: BlogPageProps = {}) => {
 
   return (
     <div className="max-w-2xl mx-auto px-4">
-      <div className="font-georgia text-5xl mt-10 mb-6 text-center">Blog</div>
-      <div className="flex gap-2 items-center sticky top-0 bg-[#11101b] py-4 mb-6 z-10">
+      <div className="font-georgia text-4xl sm:text-5xl mt-6 sm:mt-10 mb-4 sm:mb-6 text-center">Blog</div>
+      <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] py-3 sm:py-4 mb-6 z-10">
         <input
           ref={searchInputRef}
           type="text"
           placeholder="Search posts..."
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="px-2 py-1 w-full max-w-md bg-transparent border-0 border-b border-gray-500 outline-none text-sm max-w-[200px] mr-auto"
+          className="px-2 py-2 sm:py-1 flex-1 basis-full sm:basis-auto min-w-0 bg-transparent border-0 border-b border-gray-500 outline-none text-sm sm:max-w-[200px] mr-auto"
         />
         <div className="flex gap-0">
           <button
             onClick={() => setSortOption('recent')}
-            className={`text-xs px-2 whitespace-nowrap outline-none border-none ${sortOption === 'recent' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-xs px-2 py-2 sm:py-0 whitespace-nowrap outline-none border-none ${sortOption === 'recent' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >Recent</button>
           <button
             onClick={() => setSortOption('top-karma')}
-            className={`text-xs px-2 whitespace-nowrap border-l border-gray-500 ${sortOption === 'top-karma' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-xs px-2 py-2 sm:py-0 whitespace-nowrap border-l border-gray-500 ${sortOption === 'top-karma' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >Top Karma</button>
         </div>
         <Tooltip content="Show LessWrong posts" placement="bottom">
-          <button onClick={() => setShowLW(!showLW)} className={`text-xs px-2 py-0.5 border border-white rounded-sm text-white whitespace-nowrap hover:bg-link/80 ${showLW ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowLW(!showLW)} className={`text-xs px-3 py-1.5 sm:px-2 sm:py-0.5 border border-white rounded-sm text-white whitespace-nowrap hover:bg-link/80 ${showLW ? 'opacity-100' : 'opacity-50'}`}>
           LW {showLW ? '✓' : '○'}
         </button>
         </Tooltip>
         <Tooltip content="Show SecularSolstice.wordpress.com posts" placement="bottom">
-        <button onClick={() => setShowSS(!showSS)} className={`text-xs px-2 py-0.5 border border-gray-200 rounded-sm text-gray-200 whitespace-nowrap ${showSS ? 'opacity-100' : 'opacity-50'}`}>
+        <button onClick={() => setShowSS(!showSS)} className={`text-xs px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-200 rounded-sm text-gray-200 whitespace-nowrap ${showSS ? 'opacity-100' : 'opacity-50'}`}>
             SS {showSS ? '✓' : '○'}
           </button>
         </Tooltip>
