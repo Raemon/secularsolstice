@@ -120,7 +120,7 @@ const InlineCommentBox = ({ versionId, existingComment, onCommentPosted }: Inlin
   const displayText = newComment || (existingComment ? existingComment.content : '');
 
   return (
-    <form onSubmit={submitComment} className="w-full h-full" onClick={(e) => { e.stopPropagation(); setIsExpanded(true); }}>
+    <form onSubmit={submitComment} className="relative w-full h-full" onClick={(e) => { e.stopPropagation(); setIsExpanded(true); }}>
       <textarea
         ref={textareaRef}
         value={isExpanded ? newComment : displayText}
@@ -129,12 +129,12 @@ const InlineCommentBox = ({ versionId, existingComment, onCommentPosted }: Inlin
         onBlur={() => { setIsExpanded(false); }}
         onKeyDown={handleKeyDown}
         placeholder="comment..."
-        className="w-full bg-transparent px-2 py-1 text-xs border-top border-gray-600 outline-none resize-none transition-all rounded-sm placeholder:text-gray-600"
+        className={`block w-full bg-transparent px-0 md:px-2 py-1 text-[14px] md:text-[13px] leading-snug outline-none resize-none transition-all rounded-sm placeholder:text-gray-500 ${isExpanded ? 'pr-20' : ''}`}
         rows={1}
         disabled={isSubmitting}
       />
       {isExpanded && (
-        <button type="button" onMouseDown={(e) => { e.preventDefault(); submitComment(e); }} disabled={isSubmitting} className="absolute bottom-0 right-0 text-xs px-2 py-1 text-white disabled:opacity-50">
+        <button type="button" onMouseDown={(e) => { e.preventDefault(); submitComment(e); }} disabled={isSubmitting} className="absolute top-1/2 -translate-y-1/2 right-0 text-[13px] px-3 py-1.5 text-primary disabled:opacity-50">
           {isSubmitting ? '...' : (!!existingComment ? 'Save Edit' : 'Save')}
         </button>
       )}
