@@ -21,9 +21,10 @@ type LocationGroup = {
 
 type GlobeBannerProps = {
   dataSource?: GlobeDataSource;
+  layout?: 'sidebar' | 'hero';
 };
 
-function GlobeBannerInner({ dataSource = 'lesswrong-events' }: GlobeBannerProps) {
+function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) {
   const router = useRouter();
   const [shouldRender, setShouldRender] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -84,11 +85,12 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events' }: GlobeBannerProps)
     fetchData();
   }, [dataSource]);
 
+  const isHero = layout === 'hero';
   const defaultPointOfView = useMemo(() => ({
-    lat: 20,
-    lng: -70,
-    altitude: 2.2
-  }), []);
+    lat: isHero ? 30 : 20,
+    lng: isHero ? -85 : -70,
+    altitude: isHero ? 4 : 2.2,
+  }), [isHero]);
 
   // Group programs by location (for programs mode)
   const locationGroups = useMemo((): LocationGroup[] => {
@@ -179,23 +181,27 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events' }: GlobeBannerProps)
     }
   }, [isPinned]);
 
-  if (isHidden || !shouldRender) {
+  if (isHidden || (layout === 'sidebar' && !shouldRender)) {
     return null;
   }
 
+  const wrapperClassName = isHero
+    ? 'relative w-full h-[70svh] pointer-events-none overflow-hidden'
+    : 'fixed top-0 right-0 w-[50vw] h-full hidden min-[1100px]:block pointer-events-none z-[1] overflow-hidden';
+
   return (
-    <div className="fixed top-0 right-0 w-[50vw] h-full hidden min-[1100px]:block pointer-events-none z-[1] overflow-hidden">
+    <div className={wrapperClassName}>
       {/* Overlay that fades in on scroll */}
       <div className="absolute top-0 right-0 w-screen h-full bg-black opacity-0 z-10 pointer-events-none" />
       
       {/* Gradient overlay */}
-      <div 
+      {!isHero && <div 
         className="absolute top-0 right-0 h-full z-[1] pointer-events-none transition-opacity duration-300"
         style={{
           width: '50vw',
           background: 'linear-gradient(to left, transparent 80%, black 100%)',
         }}
-      />
+      />}
       
       {/* Content blocking rect - allows clicks through to content on left */}
       <div 
@@ -205,7 +211,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events' }: GlobeBannerProps)
     
       
       {/* Globe container */}
-      <div className="absolute top-0 right-0 w-full h-[calc(100vh+120px)] transition-opacity duration-300 z-0 pointer-events-auto">
+      <div className={`absolute right-0 w-full h-[calc(100vh+120px)] transition-opacity duration-300 z-0 pointer-events-auto ${isHero ? '-top-[15svh]' : 'top-0'}`}>
         <SolsticeGlobe3D 
           pointsData={pointsData}
           defaultPointOfView={defaultPointOfView}
@@ -252,10 +258,10 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events' }: GlobeBannerProps)
   );
 }
 
-export const GlobeBanner = ({ dataSource = 'lesswrong-events' }: GlobeBannerProps) => {
+export const GlobeBanner = ({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) => {
   return (
     <Suspense fallback={null}>
-      <GlobeBannerInner dataSource={dataSource} />
+      <GlobeBannerInner dataSource={dataSource} layout={layout} />
     </Suspense>
   );
 };

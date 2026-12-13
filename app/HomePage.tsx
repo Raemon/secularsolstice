@@ -5,7 +5,6 @@ import RecentSongs from './RecentSongs';
 import RecentPrograms from './RecentPrograms';
 import Link from 'next/link';
 import { GlobeBanner, type GlobeDataSource } from './solstice-banner';
-import MobileEarthHero from './solstice-banner/MobileEarthHero';
 import useIsMobile from './hooks/useIsMobile';
 import type { Song } from './songs/types';
 import type { Program } from './programs/types';
@@ -24,7 +23,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
   return (
     <>
     <div className="md:bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
-    {isMobile && <MobileEarthHero />}
+    {isMobile && <GlobeBanner dataSource={globeDataSource} layout="hero" />}
     <div className="max-lg:flex max-lg:flex-col">
       <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
         <div className="max-w-xl pt-4 lg:pt-12 mx-auto ">
