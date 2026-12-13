@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/authUtils';
 import { AuthBody, DbUser } from '@/app/user/types';
+import { mergeGuestInto } from '@/lib/accountMerge';
 
 function validateInput(body: AuthBody) {
   if (!body.username || !body.password) {
@@ -18,7 +19,7 @@ function stripPasswordHash(user: DbUser) {
   return safeUser;
 }
 
-async function handleLogin(existingUser: DbUser[], password: string) {
+async function handleLogin(existingUser: DbUser[], password: string, currentUserId?: string) {
   if (existingUser.length === 0) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
@@ -27,6 +28,7 @@ async function handleLogin(existingUser: DbUser[], password: string) {
   }
   const passwordMatches = await verifyPassword(password, existingUser[0].password_hash);
   if (passwordMatches) {
+    await mergeGuestInto(currentUserId, existingUser[0].id);
     return NextResponse.json(stripPasswordHash(existingUser[0]));
   }
   return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
@@ -69,7 +71,7 @@ export async function POST(request: NextRequest) {
     const existingUser = await sql`SELECT id, username, password_hash, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
 
     if (mode === 'login') {
-      return handleLogin(existingUser, password);
+      return handleLogin(existingUser, password, currentUserId);
     }
     if (mode === 'register') {
       return handleRegister(existingUser, username, password, currentUserId);

@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
-import { User } from '@/app/user/types';
+import { claimGuestWithGoogle, mergeGuestInto } from '@/lib/accountMerge';
 
 type GoogleProfile = { sub: string; email: string; name: string };
 
@@ -25,14 +25,35 @@ async function findUnusedUsername(base: string) {
   return `${cleaned} ${crypto.randomUUID().slice(0, 8)}`;
 }
 
-async function claimGuestAccount(guestId: string, profile: GoogleProfile, username: string) {
-  const rows = await sql`
-    UPDATE users
-    SET google_sub = ${profile.sub}, email = ${profile.email}, username = ${username}, ever_set_username = true
-    WHERE id = ${guestId} AND password_hash IS NULL AND google_sub IS NULL AND ever_set_username = false
-    RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password
+async function findLinkedAccount(profile: GoogleProfile) {
+  const bySub = await sql`SELECT id FROM users WHERE google_sub = ${profile.sub}`;
+  if (bySub.length > 0) return bySub[0].id as string;
+  const byEmail = await sql`
+    UPDATE users SET google_sub = ${profile.sub}
+    WHERE id = (SELECT id FROM users WHERE lower(email) = lower(${profile.email}) AND google_sub IS NULL ORDER BY created_at LIMIT 1)
+    RETURNING id
   `;
-  return rows[0] as User | undefined;
+  return byEmail[0]?.id as string | undefined;
+}
+
+async function createGoogleAccount(profile: GoogleProfile, username: string) {
+  const rows = await sql`
+    INSERT INTO users (username, google_sub, email, ever_set_username)
+    VALUES (${username}, ${profile.sub}, ${profile.email}, true)
+    RETURNING id
+  `;
+  return rows[0].id as string;
+}
+
+async function resolveAccount(profile: GoogleProfile, currentUserId?: string) {
+  const linkedId = await findLinkedAccount(profile);
+  if (linkedId) {
+    await mergeGuestInto(currentUserId, linkedId);
+    return linkedId;
+  }
+  const username = await findUnusedUsername(profile.name);
+  const claimedId = currentUserId && await claimGuestWithGoogle(currentUserId, profile, username);
+  return claimedId || createGoogleAccount(profile, username);
 }
 
 export async function POST(request: NextRequest) {
@@ -43,21 +64,12 @@ export async function POST(request: NextRequest) {
     const profile = await verifyGoogleIdToken(credential);
     if (!profile) return NextResponse.json({ error: 'Google sign-in could not be verified' }, { status: 401 });
 
-    const existing = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password FROM users WHERE google_sub = ${profile.sub}`;
-    if (existing.length > 0) return NextResponse.json(existing[0]);
-
-    const username = await findUnusedUsername(profile.name);
-    if (currentUserId) {
-      const claimed = await claimGuestAccount(currentUserId, profile, username);
-      if (claimed) return NextResponse.json(claimed);
-    }
-
-    const created = await sql`
-      INSERT INTO users (username, google_sub, email, ever_set_username)
-      VALUES (${username}, ${profile.sub}, ${profile.email}, true)
-      RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password
+    const userId = await resolveAccount(profile, currentUserId);
+    const rows = await sql`
+      SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password
+      FROM users WHERE id = ${userId}
     `;
-    return NextResponse.json(created[0]);
+    return NextResponse.json(rows[0]);
   } catch (error) {
     console.error('Error in Google auth:', error);
     return NextResponse.json({ error: 'Google sign-in failed' }, { status: 500 });
