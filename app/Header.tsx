@@ -84,8 +84,8 @@ const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) =
 );
 
 const MobileMenuSection = ({title, children}: {title?: string; children: React.ReactNode}) => (
-  <div className="py-2 border-t border-gray-800 first:border-t-0">
-    {title && <div className="px-4 pt-1 pb-1 text-xs uppercase tracking-wider text-gray-500">{title}</div>}
+  <div className="py-2 border-t border-[#2e3760] first:border-t-0">
+    {title && <div className="px-4 pt-1 pb-1 text-xs uppercase tracking-wider text-gray-400">{title}</div>}
     {children}
   </div>
 );
@@ -93,8 +93,12 @@ const MobileMenuSection = ({title, children}: {title?: string; children: React.R
 const mobileLinkClass = (active: boolean) =>
   `block px-4 py-3 text-base ${active ? 'text-white bg-white/5' : 'text-gray-300 active:bg-white/10'}`;
 
-const MobileMenu = ({pathname, isAdmin, onNavigate}: {pathname: string; isAdmin: boolean; onNavigate: () => void}) => (
-  <div id="mobile-nav-menu" className="lg:hidden absolute left-0 right-0 top-full bg-[#11101b] border-y border-gray-700 shadow-2xl max-h-[calc(100dvh-3.5rem)] overflow-y-auto">
+const MobileMenu = ({open, pathname, isAdmin, onNavigate}: {open: boolean; pathname: string; isAdmin: boolean; onNavigate: () => void}) => (
+  <div
+    id="mobile-nav-menu"
+    aria-hidden={!open}
+    className={`lg:hidden absolute left-0 right-0 top-full bg-[#1c2340] border-y border-[#2e3760] shadow-2xl max-h-[calc(100dvh-3.5rem)] overflow-y-auto origin-top transition-[opacity,transform,visibility] duration-200 ease-out ${open ? 'opacity-100 translate-y-0 visible' : 'opacity-0 -translate-y-2 invisible pointer-events-none'}`}
+  >
     <MobileMenuSection>
       {MAIN_LINKS.map(link => (
         <Link key={link.href} href={link.href} onClick={onNavigate} className={`${mobileLinkClass(link.isActive(pathname))} font-georgia text-xl`}>{link.label}</Link>
@@ -163,7 +167,7 @@ const Header = () => {
           </button>
         </Tooltip>
       </div>
-      {mobileOpen && <MobileMenu pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />}
+      <MobileMenu open={mobileOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />
 
       <div className="hidden lg:flex items-center justify-between px-4 pt-3 pb-2">
         {!isHomePage && <h1 className="font-georgia text-2xl text-nowrap"><Link href="/">Secular Solstice</Link></h1>}
