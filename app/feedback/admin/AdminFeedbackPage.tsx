@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
 
@@ -42,10 +41,8 @@ type Program = {
   title: string;
 };
 
-const AdminFeedbackPage = () => {
+const AdminFeedbackPage = ({ programId }: { programId: string }) => {
   const { userId, isAdmin, loading: userLoading } = useUser();
-  const searchParams = useSearchParams();
-  const programId = searchParams.get('programId');
 
   const [program, setProgram] = useState<Program | null>(null);
   const [versions, setVersions] = useState<Version[]>([]);
@@ -121,10 +118,6 @@ const AdminFeedbackPage = () => {
     return <div className="p-8 text-gray-400">You must be an admin to view this page.</div>;
   }
 
-  if (!programId) {
-    return <div className="p-8 text-gray-400">No programId provided.</div>;
-  }
-
   if (isLoading) {
     return <div className="p-8 text-gray-400">Loading feedback...</div>;
   }
@@ -177,7 +170,7 @@ const AdminFeedbackPage = () => {
   return (
     <div className="p-4">
       <div className="flex items-center gap-4 mb-6">
-        <Link href={`/feedback/${programId}`} className="text-gray-400 hover:text-white">← Back to Feedback</Link>
+        <Link href={`/programs/${programId}/feedback`} className="text-gray-400 hover:text-white">← Back to Feedback</Link>
         <h1 className="text-xl font-bold">{program?.title} - Admin Feedback View</h1>
       </div>
       <div className="flex items-center gap-4 text-sm mb-4">

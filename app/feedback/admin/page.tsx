@@ -1,12 +1,9 @@
-import { Suspense } from 'react';
-import AdminFeedbackPage from './AdminFeedbackPage';
+import { permanentRedirect, redirect } from 'next/navigation';
 
-export default function Page() {
-  return (
-    <Suspense fallback={<div className="p-8 text-gray-400">Loading...</div>}>
-      <AdminFeedbackPage />
-    </Suspense>
-  );
-}
+const LegacyAdminFeedbackPage = async ({searchParams}:{searchParams:Promise<{programId?:string}>}) => {
+  const { programId } = await searchParams;
+  if (!programId) redirect('/feedback');
+  permanentRedirect(`/programs/${encodeURIComponent(programId)}/feedback/admin`);
+};
 
-
+export default LegacyAdminFeedbackPage;
