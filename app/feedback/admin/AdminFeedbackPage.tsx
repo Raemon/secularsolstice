@@ -1,7 +1,6 @@
 'use client';
 
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { useSearchParams } from 'next/navigation';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
 
@@ -42,10 +41,8 @@ type Program = {
   title: string;
 };
 
-const AdminFeedbackPage = () => {
+const AdminFeedbackPage = ({ programId }: { programId: string }) => {
   const { userId, isAdmin, loading: userLoading } = useUser();
-  const searchParams = useSearchParams();
-  const programId = searchParams.get('programId');
 
   const [program, setProgram] = useState<Program | null>(null);
   const [versions, setVersions] = useState<Version[]>([]);
@@ -119,10 +116,6 @@ const AdminFeedbackPage = () => {
 
   if (!isAdmin) {
     return <div className="p-8 text-gray-400">You must be an admin to view this page.</div>;
-  }
-
-  if (!programId) {
-    return <div className="p-8 text-gray-400">No programId provided.</div>;
   }
 
   if (isLoading) {
