@@ -3,7 +3,7 @@
 import { useUser } from '../contexts/UserContext';
 import useCreateSong, { buildReadmeContent } from '../hooks/useCreateSong';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
-import Tooltip from './Tooltip';
+import useSignInPrompt from './useSignInPrompt';
 import CreateModal, { modalFieldClass, modalTitleInputClass } from './CreateModal';
 
 export type CreateSongButtonProps = {
@@ -16,7 +16,8 @@ export type CreateSongButtonProps = {
 };
 
 const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+ Song', versionLabel, buttonClassName }: CreateSongButtonProps) => {
-  const { canEdit, userName, loading } = useUser();
+  const { userName, loading } = useUser();
+  const { requireSignIn, signInModal } = useSignInPrompt();
   const {
     isCreatingSong,
     setIsCreatingSong,
@@ -52,17 +53,16 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
   const itemName = defaultTags?.includes('speech') ? 'Speech' : 'Song';
   const triggerClass = buttonClassName ?? 'text-[13px] leading-tight px-3 py-2 md:px-2.5 md:py-1 border border-gray-500 rounded-md text-white whitespace-nowrap';
 
-  if (!canEdit) {
-    const disabledButton = <button className={`${triggerClass} opacity-50`} disabled={true}>{buttonText}</button>;
-    if (loading) return disabledButton;
-    return <Tooltip content="Sign in to create a song">{disabledButton}</Tooltip>;
-  }
-
   return (
     <>
-      <button onClick={() => (isCreatingSong ? closeModal() : openModal())} className={triggerClass}>
+      <button
+        onClick={() => (isCreatingSong ? closeModal() : requireSignIn(openModal))}
+        disabled={loading}
+        className={`${triggerClass} disabled:opacity-50`}
+      >
         {buttonText}
       </button>
+      {signInModal}
       {isCreatingSong && (
         <CreateModal
           heading={`New ${itemName}`}
