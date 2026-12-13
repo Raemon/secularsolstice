@@ -54,7 +54,7 @@ const ProgramsList = ({ initialPrograms }: ProgramsListProps = {}) => {
   return (
     <div className="pt-2 sm:pt-8 sm:px-4">
       <div className="mx-auto max-w-xl">
-        <div className="flex gap-2 items-center sticky top-0 bg-[#11101b] py-4 z-10 overflow-hidden">
+        <div className="flex gap-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-4 z-10 overflow-hidden">
           <input
             type="text"
             placeholder="Search programs..."
