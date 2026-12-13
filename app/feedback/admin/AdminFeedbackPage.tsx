@@ -177,7 +177,7 @@ const AdminFeedbackPage = () => {
   return (
     <div className="p-4">
       <div className="flex items-center gap-4 mb-6">
-        <Link href={`/feedback/${programId}`} className="text-gray-400 hover:text-white">← Back to Feedback</Link>
+        <Link href={`/programs/${programId}/feedback`} className="text-gray-400 hover:text-white">← Back to Feedback</Link>
         <h1 className="text-xl font-bold">{program?.title} - Admin Feedback View</h1>
       </div>
       <div className="flex items-center gap-4 text-sm mb-4">

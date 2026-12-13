@@ -1,9 +1,8 @@
-import { use } from 'react';
-import { ProgramFeedback } from "../ProgramFeedback";
+import { permanentRedirect } from 'next/navigation';
 
-const ProgramFeedbackPage = ({params}:{params:Promise<{programId:string}>}) => {
-  const { programId } = use(params);
-  return <ProgramFeedback initialProgramId={programId} />;
+const LegacyProgramFeedbackPage = async ({params}:{params:Promise<{programId:string}>}) => {
+  const { programId } = await params;
+  permanentRedirect(`/programs/${programId}/feedback`);
 };
 
-export default ProgramFeedbackPage;
+export default LegacyProgramFeedbackPage;

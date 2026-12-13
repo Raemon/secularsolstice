@@ -295,7 +295,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
           </div>
         )}
         <div className="flex justify-center">
-          <Link href={`/feedback/${programId}`} className="text-primary hover:underline block text-center my-24 outline outline-1 outline-gray-500 rounded-md px-4 py-2">Back to Feedback</Link>
+          <Link href={`/programs/${programId}/feedback`} className="text-primary hover:underline block text-center my-24 outline outline-1 outline-gray-500 rounded-md px-4 py-2">Back to Feedback</Link>
 
         </div>
       </div>
