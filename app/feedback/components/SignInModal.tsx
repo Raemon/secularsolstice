@@ -2,6 +2,7 @@
 
 import { useState, useEffect, type KeyboardEvent } from 'react';
 import { User } from '@/app/user/types';
+import GoogleSignInButton from './GoogleSignInButton';
 
 type SignInModalProps = {
   visible: boolean;
@@ -22,6 +23,32 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
 
   if (!visible) return null;
 
+  const completeSignIn = (user: User) => {
+    onSuccess(user);
+    setUsername('');
+    setPassword('');
+    onClose();
+  };
+
+  const handleGoogleCredential = async (credential: string) => {
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const response = await fetch('/api/users/auth/google', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ credential, currentUserId }),
+      });
+      const data = await response.json();
+      if (response.ok) completeSignIn(data);
+      else setError(data.error || 'Google sign-in failed');
+    } catch (err) {
+      setError('Google sign-in failed');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
   const handleSubmit = async (submitMode: 'login' | 'register') => {
     if (!username.trim() || !password.trim()) {
       setError('Please enter both username and password');
@@ -40,11 +67,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
         body: JSON.stringify({ username: username.trim(), password, currentUserId, mode: submitMode }),
       });
       if (response.ok) {
-        const user = await response.json();
-        onSuccess(user);
-        setUsername('');
-        setPassword('');
-        onClose();
+        completeSignIn(await response.json());
       } else {
         const data = await response.json();
         setError(data.error || 'Sign in failed');
@@ -69,6 +92,12 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
           <button type="button" onClick={() => setMode('register')} className={`text-lg font-semibold ${mode === 'register' ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`}>Create Account</button>
         </div>
         <div className="flex flex-col gap-3">
+          <GoogleSignInButton mode={mode} onCredential={handleGoogleCredential} onError={setError} />
+          {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
+            <div className="flex items-center gap-2 text-xs text-gray-500">
+              <div className="flex-1 border-t border-gray-700" />or<div className="flex-1 border-t border-gray-700" />
+            </div>
+          )}
           <input
             type="text"
             value={username}

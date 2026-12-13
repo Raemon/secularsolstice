@@ -23,7 +23,7 @@ async function handleLogin(existingUser: DbUser[], password: string) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
   if (!existingUser[0].password_hash) {
-    return NextResponse.json({ error: 'This account has no password set. Contact admin.' }, { status: 401 });
+    return NextResponse.json({ error: 'This account has no password set. Try signing in with Google, or contact admin.' }, { status: 401 });
   }
   const passwordMatches = await verifyPassword(password, existingUser[0].password_hash);
   if (passwordMatches) {
