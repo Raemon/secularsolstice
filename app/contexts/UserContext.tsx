@@ -66,10 +66,10 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     fetchExistingUser();
   }, []);
 
-  // Auto-create guest user on /feedback page if no user exists
+  // Auto-create guest user on feedback pages if no user exists
   useEffect(() => {
     if (!initialized || user || loading) return;
-    const isFeedbackPage = pathname?.startsWith('/feedback');
+    const isFeedbackPage = pathname?.startsWith('/feedback') || /^\/programs\/[^/]+\/feedback/.test(pathname ?? '');
     if (!isFeedbackPage) return;
 
     const createGuestUser = async () => {

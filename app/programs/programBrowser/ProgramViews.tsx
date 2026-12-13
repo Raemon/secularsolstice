@@ -53,7 +53,7 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       <a href={`/programs/${programId}/program`} className={linkClass('program')}>
         Print Program
       </a>
-      <a href={`/feedback/${programId}`} className={linkClass('feedback')}>
+      <a href={`/programs/${programId}/feedback`} className={linkClass('feedback')}>
         Feedback
       </a>
       {showEditControls && (onImportClick || onAssistantClick) && (

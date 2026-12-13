@@ -48,7 +48,7 @@ export const FeedbackProgramList = () => {
     <div className="p-8">
       <div className="mx-auto max-w-4xl">
         {programs.map((program) => (
-          <ProgramItem key={program.id} program={program} linkPrefix="/feedback" />
+          <ProgramItem key={program.id} program={program} href={`/programs/${program.id}/feedback`} />
         ))}
       </div>
     </div>
