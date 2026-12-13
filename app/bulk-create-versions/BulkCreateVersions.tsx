@@ -8,6 +8,7 @@ import ResultsList from './components/ResultsList';
 import PreviewPanel from './components/PreviewPanel';
 import VersionDiffPage from '../changelog/[oldVersionId]/[newVersionId]/VersionDiffPage';
 import { useSongs, useSections, useStatus, useProcessSections, usePreviewItems, SelectionState } from './hooks';
+import RequiresLogin from '../components/RequiresLogin';
 import { useUser } from '../contexts/UserContext';
 import type { PreviewItem } from './types';
 
@@ -23,7 +24,7 @@ type DiffModalState = {
 const LOCALSTORAGE_KEY = 'bulk-create-versions-content';
 
 const BulkCreateVersions = () => {
-  const { canEdit, userName } = useUser();
+  const { userName } = useUser();
   const [versionSuffix, setVersionSuffix] = useState('');
   const [htmlContent, setHtmlContent] = useState('');
   const [initialContent, setInitialContent] = useState<string | undefined>(undefined);
@@ -106,15 +107,17 @@ const BulkCreateVersions = () => {
         <VersionSuffixInput value={versionSuffix} onChange={setVersionSuffix} />
         <ContentEditor onContentChange={setHtmlContent} showStatus={showStatus} initialContent={initialContent} />
         <StatusMessage message={statusMessage} type={statusType} />
-        {canEdit && (
-          <button
-            onClick={processSections}
-            disabled={isProcessing}
-            className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
-          >
-            {isProcessing ? 'Processing...' : 'Process Sections'}
-          </button>
-        )}
+        <RequiresLogin>
+          {(gate) => (
+            <button
+              onClick={gate(processSections)}
+              disabled={isProcessing}
+              className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
+            >
+              {isProcessing ? 'Processing...' : 'Process Sections'}
+            </button>
+          )}
+        </RequiresLogin>
         <ResultsList results={results} />
       </div>
       <div className="w-1/2">

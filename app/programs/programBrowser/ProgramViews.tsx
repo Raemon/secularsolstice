@@ -1,5 +1,6 @@
 import { useUser } from "@/app/contexts/UserContext";
 import Tooltip from "@/app/components/Tooltip";
+import RequiresLogin from "@/app/components/RequiresLogin";
 
 type ProgramViewsProps = {
   programId: string | null;
@@ -32,6 +33,13 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
   const { isAdmin, canEdit: isLoggedIn, loading } = useUser();
   const showEditControls = canEdit && !!onEditClick && (!isLocked || isAdmin);
   const showLoginHint = !loading && !isLoggedIn;
+  const editProgram = () => {
+    if (onEditClick) {
+      if (showEditControls && !isEditing) onEditClick();
+    } else if (programId) {
+      window.location.href = `/programs/${programId}/edit`;
+    }
+  };
   const linkClass = (view: ProgramViewsProps['currentView']) => `text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
   return (
     <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-0">
@@ -39,9 +47,13 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         Script
       </a>
       {currentView === 'overview' ? (
-        <button onClick={showEditControls && !isEditing ? onEditClick : undefined} className={linkClass('overview')}>
-          Editor
-        </button>
+        <RequiresLogin>
+          {(gate, needsLogin) => (
+            <button onClick={needsLogin ? gate(editProgram) : editProgram} className={linkClass('overview')}>
+              Editor
+            </button>
+          )}
+        </RequiresLogin>
       ) : (
         <a href={`/programs/${programId}/edit`} className={linkClass('overview')}>
           Editor
@@ -56,13 +68,20 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       <a href={`/programs/${programId}/feedback`} className={linkClass('feedback')}>
         Feedback
       </a>
-      {showEditControls && (onImportClick || onAssistantClick) && (
+      {(showEditControls || showLoginHint) && (onImportClick || onAssistantClick) && (
         <div className="ml-auto flex items-center gap-3">
-          {onImportClick && <button onClick={onImportClick} className="text-sm opacity-65 hover:opacity-100 text-nowrap">Import program</button>}
+          {onImportClick && (
+            <RequiresLogin placement="bottom-end">
+              {(gate) => <button onClick={gate(() => onImportClick())} className="text-sm opacity-65 hover:opacity-100 text-nowrap">Import program</button>}
+            </RequiresLogin>
+          )}
           {onAssistantClick && (
-            <Tooltip content="Ask Claude to edit this program" placement="bottom-end">
-              <button onClick={onAssistantClick} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>
-            </Tooltip>
+            <RequiresLogin placement="bottom-end">
+              {(gate, needsLogin) => {
+                const button = <button onClick={gate(() => onAssistantClick())} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>;
+                return needsLogin ? button : <Tooltip content="Ask Claude to edit this program" placement="bottom-end">{button}</Tooltip>;
+              }}
+            </RequiresLogin>
           )}
         </div>
       )}
@@ -79,11 +98,13 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         </Tooltip>
       ))}
       {showLoginHint && (
-        <Tooltip content="log in to edit" placement="bottom-end" wrapperClassName="ml-auto">
-          <button disabled className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-30" aria-label="Log in to edit">
-            <PencilIcon />
-          </button>
-        </Tooltip>
+        <RequiresLogin placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
+          {(gate) => (
+            <button onClick={gate(editProgram)} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Log in to edit">
+              <PencilIcon />
+            </button>
+          )}
+        </RequiresLogin>
       )}
       {isLocked && (
         <span className="text-sm opacity-50">

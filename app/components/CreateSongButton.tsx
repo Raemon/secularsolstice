@@ -3,7 +3,7 @@
 import { useUser } from '../contexts/UserContext';
 import useCreateSong, { buildReadmeContent } from '../hooks/useCreateSong';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
-import useSignInPrompt from './useSignInPrompt';
+import RequiresLogin from './RequiresLogin';
 import CreateModal, { modalFieldClass, modalTitleInputClass } from './CreateModal';
 
 export type CreateSongButtonProps = {
@@ -17,7 +17,6 @@ export type CreateSongButtonProps = {
 
 const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+ Song', versionLabel, buttonClassName }: CreateSongButtonProps) => {
   const { userName, loading } = useUser();
-  const { requireSignIn, signInModal } = useSignInPrompt();
   const {
     isCreatingSong,
     setIsCreatingSong,
@@ -55,14 +54,17 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
 
   return (
     <>
-      <button
-        onClick={() => (isCreatingSong ? closeModal() : requireSignIn(openModal))}
-        disabled={loading}
-        className={`${triggerClass} disabled:opacity-50`}
-      >
-        {buttonText}
-      </button>
-      {signInModal}
+      <RequiresLogin>
+        {(gate) => (
+          <button
+            onClick={isCreatingSong ? closeModal : gate(openModal)}
+            disabled={loading}
+            className={`${triggerClass} disabled:opacity-50`}
+          >
+            {buttonText}
+          </button>
+        )}
+      </RequiresLogin>
       {isCreatingSong && (
         <CreateModal
           heading={`New ${itemName}`}

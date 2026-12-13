@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useUser } from '../contexts/UserContext';
+import RequiresLogin from '../components/RequiresLogin';
 
 interface CommentBoxProps {
   currentVersionId: string;
@@ -57,7 +58,13 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
 
   if (!userName) {
     return (
-      <p className="text-gray-400 text-sm mb-4 italic">Sign in (top right) to post comments</p>
+      <RequiresLogin tooltip="Log in to comment">
+        {(gate) => (
+          <button onClick={gate(() => {})} className="text-gray-400 hover:text-gray-200 text-sm mb-4 italic">
+            Log in to post comments
+          </button>
+        )}
+      </RequiresLogin>
     );
   }
 

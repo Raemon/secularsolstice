@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
+import RequiresLogin from '../components/RequiresLogin';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
 const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: string[]}) => {
-  const { canEdit } = useUser();
+  const { canEdit, loading } = useUser();
   const [tags, setTags] = useState<string[]>(initialTags);
   const [newTag, setNewTag] = useState('');
   const [isUpdatingTags, setIsUpdatingTags] = useState(false);
@@ -144,6 +145,15 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
           )}
         </div>
       </div>)}
+      {!canEdit && !loading && (
+        <RequiresLogin>
+          {(gate) => (
+            <button onClick={gate(() => inputRef.current?.focus())} className="text-xs px-2 py-1 text-gray-500 hover:text-gray-300">
+              Add tag
+            </button>
+          )}
+        </RequiresLogin>
+      )}
     </div>
   );
 };

@@ -12,7 +12,7 @@ import Comments from './Comments';
 import type { SongVersion } from './types';
 import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
-import Tooltip from '../components/Tooltip';
+import RequiresLogin from '../components/RequiresLogin';
 
 const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchiving, canEdit, onSubmitVersion, onArchiveVersion, onCreateVersionClick, onCancelCreateVersion}: {
   isCreatingVersion: boolean;
@@ -25,7 +25,7 @@ const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchi
   onCreateVersionClick: () => void;
   onCancelCreateVersion: () => void;
 }) => {
-  const { isAdmin } = useUser();
+  const { isAdmin, loading } = useUser();
   return (
     <div className="flex items-center gap-2">
       {isCreatingVersion && (
@@ -46,13 +46,17 @@ const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchi
           Delete
         </button>
       )}
-      <button
-        onClick={isCreatingVersion ? onCancelCreateVersion : onCreateVersionClick}
-        className="text-gray-400 text-xs py-2 px-1 sm:p-0 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
-        disabled={isSubmitting || isArchiving || !canEdit}
-      >
-        {isCreatingVersion ? 'Cancel' : 'Edit'}
-      </button>
+      <RequiresLogin placement="left-start">
+        {(gate) => (
+          <button
+            onClick={isCreatingVersion ? onCancelCreateVersion : gate(onCreateVersionClick)}
+            className="text-gray-400 text-xs py-2 px-1 sm:p-0 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+            disabled={isSubmitting || isArchiving || loading}
+          >
+            {isCreatingVersion ? 'Cancel' : 'Edit'}
+          </button>
+        )}
+      </RequiresLogin>
     </div>
   );
 };
@@ -83,7 +87,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   onArchiveVersion?: () => void;
   onTitleChange?: (newTitle: string) => void;
 }) => {
-  const { canEdit, loading } = useUser();
+  const { canEdit } = useUser();
   const actionButtons = (
     <VersionActionButtons
       isCreatingVersion={isCreatingVersion}
@@ -137,11 +141,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
           Slides View
         </a>
         <GithubIOLink songTitle={songTitle} tags={initialTags} version={version} previousVersions={previousVersions} />
-        {canEdit || loading ? actionButtons : (
-          <Tooltip content="Log in to edit" placement="left-start">
-            {actionButtons}
-          </Tooltip>
-        )}
+        {actionButtons}
       </div>
       
       {isCreatingVersion && newVersionForm ? (

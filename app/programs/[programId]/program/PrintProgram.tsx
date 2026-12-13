@@ -3,6 +3,7 @@
 import { useEffect, useState, useMemo } from 'react';
 import type { Program, VersionOption } from '../../types';
 import PrintProgramRenderer from './PrintProgramRenderer';
+import RequiresLogin from '@/app/components/RequiresLogin';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
 
 type PrintProgramProps = {
@@ -129,9 +130,13 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
         ) : (
           <>
             <div className="print:hidden fixed top-4 right-4 z-50 flex gap-2">
-              <button onClick={() => setIsEditMode(true)} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
-                Edit
-              </button>
+              <RequiresLogin placement="bottom-end">
+                {(gate) => (
+                  <button onClick={gate(() => setIsEditMode(true))} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
+                    Edit
+                  </button>
+                )}
+              </RequiresLogin>
               <button onClick={() => window.print()} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
                 Print Program
               </button>

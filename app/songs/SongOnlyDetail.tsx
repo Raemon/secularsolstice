@@ -7,7 +7,7 @@ import VersionContent from './VersionContent';
 import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
 import { useUser } from '../contexts/UserContext';
-import Tooltip from '../components/Tooltip';
+import RequiresLogin from '../components/RequiresLogin';
 import { emptyVersionForm } from './versionForm';
 import { useCreateVersion } from './useCreateVersion';
 
@@ -16,7 +16,7 @@ import { useCreateVersion } from './useCreateVersion';
 const SongOnlyDetail = ({ songId }: { songId: string }) => {
   const router = useRouter();
   const { songs, loading, loadingMore, refetch } = useSongs();
-  const { canEdit, loading: userLoading } = useUser();
+  const { loading: userLoading } = useUser();
   const song = songs.find(s => s.id === songId) || null;
   const creation = useCreateVersion(songId);
 
@@ -48,19 +48,17 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
           disableClose={creation.isCreating}
         />
         <div className="flex justify-end my-4 border-b border-gray-500 pb-2">
-          {canEdit || userLoading ? (
-            <button
-              onClick={creation.isCreating ? creation.cancel : () => creation.start(emptyVersionForm)}
-              disabled={creation.isSubmitting || !canEdit}
-              className="text-gray-400 text-xs py-2 md:py-0 hover:text-gray-200 disabled:opacity-50"
-            >
-              {creation.isCreating ? 'Cancel' : '+ Version'}
-            </button>
-          ) : (
-            <Tooltip content="Log in to add a version" placement="left-start">
-              <button disabled className="text-gray-400 text-xs opacity-50 cursor-not-allowed">+ Version</button>
-            </Tooltip>
-          )}
+          <RequiresLogin tooltip="Log in to add a version" placement="left-start">
+            {(gate) => (
+              <button
+                onClick={creation.isCreating ? creation.cancel : gate(() => creation.start(emptyVersionForm))}
+                disabled={creation.isSubmitting || userLoading}
+                className="text-gray-400 text-xs py-2 md:py-0 hover:text-gray-200 disabled:opacity-50"
+              >
+                {creation.isCreating ? 'Cancel' : '+ Version'}
+              </button>
+            )}
+          </RequiresLogin>
         </div>
         {creation.isCreating && (
           <div className="mb-8">

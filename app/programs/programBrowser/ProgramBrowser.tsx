@@ -573,7 +573,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               />
             </div>
             <div className="mt-4 ml-1 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude ? () => setIsImportOpen(true) : undefined} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude || !canEdit ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude || !canEdit ? () => setIsImportOpen(true) : undefined} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}

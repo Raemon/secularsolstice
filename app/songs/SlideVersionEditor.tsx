@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { useUser } from '../contexts/UserContext';
+import RequiresLogin from '../components/RequiresLogin';
 import PlainTextSlideEditor from './PlainTextSlideEditor';
 import { getSlideEditorKind } from './slideEditing';
 import { postNewVersion, validateNewVersion } from './useCreateVersion';
@@ -17,7 +18,7 @@ type SlideVersionEditorProps = {
 };
 
 const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersionEditorProps) => {
-  const { userName, canEdit } = useUser();
+  const { userName } = useUser();
   const [form, setForm] = useState(() => versionToForm(version, version.content || ''));
   const [editorKind] = useState(() => getSlideEditorKind(version));
   const [isSaving, setIsSaving] = useState(false);
@@ -72,14 +73,18 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
         >
           Cancel
         </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={isSaving || !isDirty || isBlank || !canEdit}
-          className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
-        >
-          {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
-        </button>
+        <RequiresLogin>
+          {(gate) => (
+            <button
+              type="button"
+              onClick={gate(handleSave)}
+              disabled={isSaving || !isDirty || isBlank}
+              className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
+            >
+              {isSaving ? 'Saving...' : 'Save'}
+            </button>
+          )}
+        </RequiresLogin>
       </div>
       <div className="p-4">
         {notice && <div className="mb-3 text-xs text-yellow-300/80">{notice}</div>}
