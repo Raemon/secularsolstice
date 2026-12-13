@@ -108,11 +108,11 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
         <div className="flex gap-0">
           <button
             onClick={() => setSortOption('alphabetical')}
-            className={`text-xs px-2 py-2 md:py-0 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-[13px] px-2 py-2 md:py-1 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >A-Z</button>
           <button
             onClick={() => setSortOption('recently-updated')}
-            className={`text-xs px-2 py-2 md:py-0 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
+            className={`text-[13px] px-2 py-2 md:py-1 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
           >Recent</button>
         </div>
         <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} />
@@ -127,7 +127,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
           searchTerm={searchTerm}
         />
       ))}
-      {loadingMore && <span className="text-xs text-gray-500 block py-2">loading...</span>}
+      {loadingMore && <span className="text-xs text-gray-500 block px-3 py-2">loading...</span>}
     </div>
   );
 };
