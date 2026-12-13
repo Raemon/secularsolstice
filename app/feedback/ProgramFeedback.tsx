@@ -2,8 +2,7 @@
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Program } from '../programs/types';
-import FeedbackItem, { gridCols } from './components/FeedbackItem';
-import FeedbackDetail from './components/FeedbackDetail';
+import FeedbackItem, { FeedbackColumnHeaders } from './components/FeedbackItem';
 import UsernameInput from './components/UsernameInput';
 import ProgramTitle from './components/ProgramTitle';
 import PerformerCheckbox from './components/PerformerCheckbox';
@@ -251,25 +250,25 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   }
 
   return (
-    <div className="p-4">
+    <div className="px-2 py-4 md:px-4">
       <div className="flex gap-4">
         <div className="flex flex-col gap-1 w-full lg:max-w-4xl mx-auto">
           <ProgramTitle title={selectedProgram?.title || ''} suffix="Feedback" />
-          <p className="text-center text-white mt-9 mb-2">
+          <p className="text-center text-white mt-4 sm:mt-9 mb-2 px-2 text-balance">
             All responses are <span className="text-primary">public and updated immediately,</span> (including comments).
           </p>
-          <p className="text-center text-gray-300 text-[13px]">
+          <p className="text-center text-gray-300 text-[14px] leading-relaxed px-2 text-balance">
             Enter your name if you want admins to know who you are. You can edit your feedback later.
           </p>
-          <div className="flex justify-center items-center mt-4">
-            <label htmlFor="username-input" className="text-sm text-gray-300 mr-2">
+          <div className="flex flex-wrap justify-center items-center gap-2 mt-4">
+            <label htmlFor="username-input" className="text-[14px] text-gray-300 whitespace-nowrap">
               Your name:
             </label>
             <UsernameInput />
           </div>
-          <div className="flex justify-center items-center flex-col gap-2 mb-4">
+          <div className="flex justify-center items-center flex-col gap-2 mt-2 mb-4">
             <PerformerCheckbox programId={selectedProgramId} /> 
-            {user?.performed_program_ids.includes(selectedProgramId) && <div className="text-gray-500 text-[13px]">(Please enter your name, or at least something only a performer would know)</div>}
+            {user?.performed_program_ids.includes(selectedProgramId) && <div className="text-gray-400 text-[13px] text-center">(Please enter your name, or at least something only a performer would know)</div>}
           </div>
           {/* <div className="mb-4">
             <select 
@@ -285,11 +284,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
           <div>
             {selectedProgram?.elementIds && selectedProgram.elementIds.length > 0 && (
               <>
-                <div className="hidden md:grid grid-cols-[20px_275px_310px_200px_1fr] items-center gap-4 text-sm px-2 py-1 border-b border-gray-700 text-gray-400 font-medium">
-                  <div>Song/Speech</div>
-                  <div className="pl-1">Quality</div>
-                  <div className="pl-2">Singability</div>
-                </div>
+                <FeedbackColumnHeaders />
                 {selectedProgram.elementIds.map((elementId, index) => {
                   const version = versionMap[elementId];
                   const existingComment = userComments[elementId]?.[0] || null;
@@ -315,12 +310,8 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
               if (!subProgram) return null;
               return (
                 <div key={subProgramId} className="mb-3">
-                  <div className="font-georgia text-2xl text-center my-12">{subProgram.title}</div>
-                  <div className="hidden md:grid gap-4 text-sm px-2 py-1 border-b border-gray-700 text-gray-400 font-medium" style={{ gridTemplateColumns: gridCols }}>
-                    <div>Song/Speech</div>
-                    <div className="pl-1">Quality</div>
-                    <div className="pl-2">Singability</div>
-                  </div>
+                  <div className="font-georgia text-2xl md:text-3xl text-center mt-10 mb-4 md:my-12">{subProgram.title}</div>
+                  <FeedbackColumnHeaders />
                   <div className="flex flex-col">
                     {subProgram.elementIds.map((elementId, index) => {
                       const version = versionMap[elementId];
@@ -346,17 +337,17 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
               );
             })}
           </div>
-          <p className="text-center text-gray-200 mt-12">
+          <p className="text-center text-gray-200 mt-12 px-2 text-balance">
             Responses are public and updated immediately. (Including comments).
           </p>
-          <p className="text-center text-gray-300 text-sm">
+          <p className="text-center text-gray-300 text-[14px] leading-relaxed px-2 text-balance">
             You can enter your name if you want admins to know who you are.
           </p>
-          <div className="flex justify-center items-center my-4 text-sm text-gray-400 mb-12">
-            Current username: <UsernameInput />
+          <div className="flex flex-wrap justify-center items-center gap-2 mt-4 text-[14px] text-gray-300">
+            <span className="whitespace-nowrap">Current username:</span> <UsernameInput />
           </div>
-          <div className="flex justify-center items-center my-4 text-gray-400 mb-12">
-            <Link href={`/programs/${selectedProgram?.id}/results`} className="text-primary hover:border-white block text-center mb-24 border border-gray-700 px-4 py-2 rounded-md">
+          <div className="flex justify-center items-center mt-8 mb-24">
+            <Link href={`/programs/${selectedProgram?.id}/results`} className="text-primary hover:border-white block text-center border border-gray-600 px-4 py-2 rounded-md">
               View Results
             </Link>
           </div>

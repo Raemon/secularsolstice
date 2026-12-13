@@ -6,6 +6,15 @@ import { generateChordmarkRenderedContent } from '../../chordmark-converter/clie
 import { CHORDMARK_STYLES } from '../../chordmark-converter/ChordmarkRenderer';
 import { detectFileType } from '../../../lib/lyricsExtractor';
 
+const FEEDBACK_LYRICS_STYLES = `
+  .feedback-lyrics .styled-chordmark { font-size: 13px; }
+  .feedback-lyrics .styled-chordmark .cmSong p,
+  .feedback-lyrics .styled-chordmark .cmSong .cmLine,
+  .feedback-lyrics .styled-chordmark .cmSong .cmLyricLine,
+  .feedback-lyrics .styled-chordmark .cmSong .cmSectionLabel,
+  .feedback-lyrics .styled-chordmark .cmSong .cmEmptyLine { line-height: 19px; }
+`;
+
 type VersionOption = {
   id: string;
   songId: string;
@@ -66,18 +75,18 @@ const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailPr
   const lyricsHtml = chordmarkRender?.htmlLyricsOnly;
 
   return (
-    <div className="flex flex-col pl-8">
+    <div className="flex flex-col md:pl-8">
       {loading && <p className="text-gray-400">Loading...</p>}
       {error && <p className="text-red-600">Error: {error}</p>}
       {!loading && !error && (
         <>
           {isChordmarkFile && lyricsHtml ? (
-            <div className="text-sm">
-              <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
-              <div className="styled-chordmark text-xs lyrics-wrap" dangerouslySetInnerHTML={{ __html: lyricsHtml }} />
+            <div className="feedback-lyrics">
+              <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES + FEEDBACK_LYRICS_STYLES }} />
+              <div className="styled-chordmark lyrics-wrap" dangerouslySetInnerHTML={{ __html: lyricsHtml }} />
             </div>
           ) : (
-            <div className="whitespace-pre-wrap font-mono text-sm">
+            <div className="whitespace-pre-wrap font-mono text-[13px] leading-[19px]">
               {content || 'No content available'}
             </div>
           )}
