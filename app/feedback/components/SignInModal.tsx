@@ -15,6 +15,7 @@ type SignInModalProps = {
 const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode = 'login' }: SignInModalProps) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
+  const [email, setEmail] = useState('');
   const [error, setError] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [mode, setMode] = useState<'login' | 'register'>(initialMode);
@@ -27,6 +28,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
     onSuccess(user);
     setUsername('');
     setPassword('');
+    setEmail('');
     onClose();
   };
 
@@ -64,7 +66,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
       const response = await fetch('/api/users/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password, currentUserId, mode: submitMode }),
+        body: JSON.stringify({ username: username.trim(), password, email: email.trim(), currentUserId, mode: submitMode }),
       });
       if (response.ok) {
         completeSignIn(await response.json());
@@ -113,6 +115,14 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
             onChange={(e) => setPassword(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Password"
+            className="text-sm px-3 py-2 bg-gray-800 text-white"
+          />
+          <input
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onKeyDown={handleKeyDown}
+            placeholder={mode === 'login' ? 'Email (optional, links Google sign-in)' : 'Email (optional, for Google sign-in)'}
             className="text-sm px-3 py-2 bg-gray-800 text-white"
           />
           {error && <div className="text-red-400 text-sm">{error}</div>}

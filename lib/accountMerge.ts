@@ -43,7 +43,7 @@ export const mergeGuestInto = async (guestId: string | null | undefined, targetI
 };
 
 /** Turns the browser's guest account into a Google account in place, keeping its history under the new name. */
-export const claimGuestWithGoogle = async (guestId: string, google: { sub: string; email: string }, username: string) => {
+export const claimGuestWithGoogle = async (guestId: string, google: { sub: string; email: string | null }, username: string) => {
   const guest = await getAccount(guestId);
   if (!guest?.is_guest) return undefined;
   const results = await sql.transaction([

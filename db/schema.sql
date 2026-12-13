@@ -145,6 +145,7 @@ create table if not exists users (
   constraint users_pkey PRIMARY KEY (id)
 );
 
+CREATE UNIQUE INDEX if not exists users_email_key on users USING btree (lower(email)) WHERE (email IS NOT NULL);
 CREATE UNIQUE INDEX if not exists users_google_sub_key on users USING btree (google_sub) WHERE (google_sub IS NOT NULL);
 CREATE UNIQUE INDEX if not exists users_username_key on users USING btree (username) WHERE (username IS NOT NULL);
 
