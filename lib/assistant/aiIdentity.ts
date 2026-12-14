@@ -13,9 +13,9 @@ const MAX_NAME = 40;
 export type AiIdentity = { aiName: string | null; ownerName: string | null; ip: string };
 export type AiSession = { id: string; clientName: string | null; ownerName: string | null };
 
-const KNOWN_CLIENTS: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-ai': 'Claude' };
+const KNOWN_CLIENTS = new Map([['claude-code', 'Claude Code'], ['claude-ai', 'Claude']]);
 
-const displayClientName = (clientName: string | null) => (clientName && KNOWN_CLIENTS[clientName.toLowerCase()]) ?? clientName;
+const displayClientName = (clientName: string | null) => (clientName && KNOWN_CLIENTS.get(clientName.toLowerCase())) || clientName;
 
 /** One line of plain text, without the brackets a label uses, so no one can pass "Bob (for Alice)" as a name. */
 export const cleanName = (value: unknown): string | null => {
