@@ -149,7 +149,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
   }, [lilypondContent, versionId, renderedContent, viewMode]);
 
   if (!lilypondContent || lilypondContent.trim() === '') {
-    return <div className="text-gray-500 text-xs">No LilyPond content available</div>;
+    return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
   }
 
   const viewModeOptions = [
@@ -200,7 +200,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
 
     // SVG mode
     if (isLoading) {
-      return <div className="text-gray-500 text-xs">Converting LilyPond to sheet music...</div>;
+      return <div className="text-gray-400 text-xs">Converting LilyPond to sheet music...</div>;
     }
 
     if (error) {
@@ -216,7 +216,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
     }
 
     if (svgs.length === 0) {
-      return <div className="text-gray-500 text-xs">No sheet music generated</div>;
+      return <div className="text-gray-400 text-xs">No sheet music generated</div>;
     }
 
     return (

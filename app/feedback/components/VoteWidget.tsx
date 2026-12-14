@@ -202,7 +202,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
               onClick={() => handleVote(option)}
               aria-label={option.label}
               aria-pressed={currentUserVote?.weight === option.weight}
-              className={`px-3 py-2 text-[14px] leading-none md:px-2 md:py-1.5 md:text-[13px] rounded-md border whitespace-nowrap disabled:opacity-50
+              className={`px-3 py-2 text-xs leading-none md:px-2 md:py-1.5 rounded-md border whitespace-nowrap disabled:opacity-50
                 ${currentUserVote?.weight === option.weight
                   ? 'bg-gray-500 border-gray-400 text-white'
                   : category === 'quality' ? 'border-gray-500 hover:bg-white/10' : 'border-gray-700 text-gray-300 hover:bg-white/10'}`}

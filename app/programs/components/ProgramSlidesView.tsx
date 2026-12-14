@@ -28,7 +28,7 @@ const ProgramSlidesView = ({slides}:{slides: SongSlideData[]}) => {
       {processedSlides.map((songData) => (
         <div key={songData.versionId} className="space-y-2">
           {songData.slides.length === 0 ? (
-            <div className="text-xs text-gray-500">No slides available</div>
+            <div className="text-xs text-gray-400">No slides available</div>
           ) : (
             <div className="space-y-2">
               {songData.slides.map((slide, slideIndex) => (

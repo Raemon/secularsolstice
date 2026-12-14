@@ -45,7 +45,7 @@ type FeedbackResultsProps = {
 
 const SortButton = ({sortOption, currentSort, onSort, label}:{sortOption: SortOption, currentSort: SortOption, onSort: (option: SortOption) => void, label: string}) => {
   return (
-    <div onClick={() => onSort(sortOption)} className={`cursor-pointer ${currentSort === sortOption ? 'text-white' : 'text-gray-500'}`}>{label}</div>
+    <div onClick={() => onSort(sortOption)} className={`cursor-pointer ${currentSort === sortOption ? 'text-white' : 'text-gray-400'}`}>{label}</div>
   );
 };
 
@@ -209,18 +209,18 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
     return (
       <div
         key={versionId}
-        className="border-b border-gray-500 px-2 py-2"
+        className="border-b border-white/10 px-2 py-2.5"
       >
         <div className={`grid items-center gap-2 sm:gap-4 text-sm ${gridColumnsClass}`}>
           <div className="text-gray-400">
             {position}
           </div>
-          <div className={`font-georgia text-base ${isSpeech ? 'italic' : ''}`}>
+          <div className={`font-georgia text-lg leading-[1.3] ${isSpeech ? 'italic' : ''}`}>
             {version.songTitle}
           </div>
           <div className="flex items-center gap-1 flex-wrap">
             {qualityVotes.length === 0 ? (
-              <span className="text-gray-400 text-[11px]">No votes</span>
+              <span className="text-gray-400 text-xs">No votes</span>
             ) : (
               qualityVotes.sort((a, b) => b.weight - a.weight).map((vote) => {
                 const size = Math.abs(vote.weight) === 3 ? 12 : 6;
@@ -237,8 +237,8 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
               })
             )}
           </div>
-          <div className="text-sm text-center">
-            {singabilityAvg > 0 ? `${Number(singabilityAvg.toFixed(1))}/3` : <span className="text-gray-400 text-[11px]">
+          <div className="text-sm">
+            {singabilityAvg > 0 ? `${Number(singabilityAvg.toFixed(1))}/3` : <span className="text-gray-400 text-xs">
                 {!isSpeech && 'No votes'}
               </span>}
           </div>
@@ -259,8 +259,8 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
   };
 
   const gridColumnsClass = showComments
-    ? 'grid-cols-[25px_minmax(120px,300px)_minmax(80px,1fr)_56px_minmax(200px,2fr)]'
-    : 'grid-cols-[20px_minmax(0,1fr)_minmax(0,1fr)_56px] md:grid-cols-[25px_300px_1fr_56px]';
+    ? 'grid-cols-[25px_minmax(120px,300px)_minmax(104px,1fr)_84px_minmax(200px,2fr)]'
+    : 'grid-cols-[20px_minmax(0,1fr)_minmax(0,1fr)_84px] md:grid-cols-[25px_300px_1fr_84px]';
 
 
   return (
@@ -268,7 +268,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
       <div className="max-w-5xl mx-auto min-w-0">
         <ProgramTitle title={program.title} suffix="Results" />
 
-        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm justify-center mb-8 sm:mb-12 text-gray-500">
+        <div className="flex flex-wrap gap-x-4 gap-y-2 text-sm justify-center mb-8 sm:mb-12 text-gray-400">
           <FilterCheckbox checked={showSongs} onChange={() => setShowSongs(!showSongs)} label="Songs" />
           <FilterCheckbox checked={showSpeeches} onChange={() => setShowSpeeches(!showSpeeches)} label="Speeches" />
           <FilterCheckbox checked={showPerformerFeedback} onChange={() => setShowPerformerFeedback(!showPerformerFeedback)} label="Performer Feedback" tooltip="Show feedback from people who performed at this program" />
@@ -278,8 +278,8 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
 
         {allElementIds.length > 0 && (
           <div className="mb-8 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0">
-            <div className={showComments ? 'min-w-[640px] md:min-w-0' : ''}>
-            <div className={`grid items-center gap-2 sm:gap-4 text-sm px-2 py-1 border-b border-gray-700 text-gray-400 font-medium ${gridColumnsClass}`}>
+            <div className={showComments ? 'min-w-[680px] md:min-w-0' : ''}>
+            <div className={`grid items-center gap-2 sm:gap-4 text-xs px-2 py-2 border-b border-white/20 text-gray-400 ${gridColumnsClass}`}>
               <SortButton sortOption="position" currentSort={sortBy} onSort={setSortBy} label="#" />
               <SortButton sortOption="title" currentSort={sortBy} onSort={setSortBy} label="Song/Speech" />
               <div className="flex items-center gap-1">
@@ -295,7 +295,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
           </div>
         )}
         <div className="flex justify-center">
-          <Link href={`/programs/${programId}/feedback`} className="text-primary hover:underline block text-center my-24 outline outline-1 outline-gray-500 rounded-md px-4 py-2">Back to Feedback</Link>
+          <Link href={`/programs/${programId}/feedback`} className="text-primary text-sm block text-center my-16 border border-white/25 hover:border-white/50 rounded-md px-4 py-2">Back to Feedback</Link>
 
         </div>
       </div>

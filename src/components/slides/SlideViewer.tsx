@@ -156,7 +156,7 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
           <div className="text-center">
             <div className="text-white text-2xl font-georgia mb-4">{title || 'Slideshow'}</div>
             <div className="text-gray-400 text-lg">Click anywhere to start</div>
-            <div className="text-gray-600 text-sm mt-2">This slideshow contains audio</div>
+            <div className="text-gray-400 text-sm mt-2">This slideshow contains audio</div>
           </div>
         </div>
       )}

@@ -28,7 +28,7 @@ export const ClaudeSpark = ({ className = 'h-4 w-4' }: { className?: string }) =
 
 const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/).map((part, i) => {
   if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
-  if (/^`[^`]+`$/.test(part)) return <code key={i} className="font-mono text-[12px] text-gray-300">{part.slice(1, -1)}</code>;
+  if (/^`[^`]+`$/.test(part)) return <code key={i} className="font-mono text-xs text-gray-300">{part.slice(1, -1)}</code>;
   const link = /^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)$/.exec(part);
   if (link) return <a key={i} href={link[2]} target={link[2].startsWith('/') ? undefined : '_blank'} rel="noopener noreferrer" className="text-link underline decoration-dotted">{link[1]}</a>;
   return part;
@@ -49,14 +49,14 @@ const Rich = ({ text }: { text: string }) => (
 
 type Entry = { kind: 'me' | 'claude' | 'note'; text: string; error?: string; link?: string; thinking?: string; live?: boolean; ms?: number };
 
-const ErrorTip = ({ error }: { error: string }) => <span title={error} className="cursor-help font-mono text-[11px] text-red-400 underline decoration-dotted">Error</span>;
+const ErrorTip = ({ error }: { error: string }) => <span title={error} className="cursor-help font-mono text-xs text-red-400 underline decoration-dotted">Error</span>;
 
 const Thinking = ({ text, open }: { text: string; open: boolean }) => {
-  const body = <div className="border-l-2 border-gray-700 pl-2.5 text-[12px] italic leading-[1.45] text-gray-400"><Rich text={text} /></div>;
-  if (open) return <div className="mb-2"><div className="mb-1 font-mono text-[11px] text-gray-500">Thinking…</div>{body}</div>;
+  const body = <div className="border-l-2 border-gray-700 pl-2.5 text-xs italic leading-[1.45] text-gray-400"><Rich text={text} /></div>;
+  if (open) return <div className="mb-2"><div className="mb-1 font-mono text-xs text-gray-400">Thinking…</div>{body}</div>;
   return (
     <details className="mb-2">
-      <summary className="cursor-pointer font-mono text-[11px] text-gray-500 hover:text-gray-300">Thought</summary>
+      <summary className="cursor-pointer font-mono text-xs text-gray-400 hover:text-white">Thought</summary>
       <div className="mt-1">{body}</div>
     </details>
   );
@@ -135,8 +135,8 @@ const turn = async (
   throw new Error('The answer stopped short.');
 };
 
-const SELECT = 'rounded border border-gray-700 bg-transparent px-1.5 py-1 font-mono text-[11px] text-gray-200';
-const SMALL_BUTTON = 'rounded border border-gray-700 px-2.5 py-1 font-mono text-[11px] font-semibold uppercase tracking-[.06em] text-gray-200 hover:bg-gray-800';
+const SELECT = 'rounded border border-gray-700 bg-transparent px-1.5 py-1 font-mono text-xs text-gray-200';
+const SMALL_BUTTON = 'rounded border border-gray-700 px-2.5 py-1 font-mono text-xs font-semibold uppercase tracking-[.06em] text-gray-200 hover:bg-gray-800';
 
 export type AssistantSeed = { message: string; at: number };
 
@@ -294,11 +294,11 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   const mcpCommand = userId ? `claude mcp add --transport http solstice ${mcpUrl} --header "Authorization: Bearer ${userId}"` : '';
 
   return (
-    <section className="flex h-full min-h-0 flex-col border-l border-gray-700 bg-[#0c0b14] text-[14px] leading-[1.5] text-gray-100" aria-label="Claude">
+    <section className="flex h-full min-h-0 flex-col border-l border-gray-700 bg-[#0c0b14] text-sm leading-[1.5] text-gray-100" aria-label="Claude">
       <header className="flex flex-wrap items-center gap-2 border-b border-gray-700 px-3.5 py-2.5">
         <ClaudeSpark className="h-3.5 w-3.5" />
-        <span className="font-mono text-[11px] font-semibold uppercase tracking-[.08em]">Claude</span>
-        <button type="button" onClick={startOver} disabled={busy || !entries.length} className="ml-auto font-mono text-[11px] text-gray-400 hover:text-white disabled:opacity-30">New chat</button>
+        <span className="font-mono text-xs font-semibold uppercase tracking-[.08em]">Claude</span>
+        <button type="button" onClick={startOver} disabled={busy || !entries.length} className="ml-auto font-mono text-xs text-gray-400 hover:text-white disabled:opacity-30">New chat</button>
         <button type="button" onClick={onClose} aria-label="Close Claude" className="rounded p-1 text-gray-400 hover:text-white">
           <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round"><path d="M6 6l12 12M18 6L6 18" /></svg>
         </button>
@@ -314,10 +314,10 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           </select>
         </div>
       </header>
-      <details className="border-b border-gray-700 text-[12px] text-gray-400">
-        <summary className="cursor-pointer px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[.06em]">Instructions to Claude</summary>
+      <details className="border-b border-gray-700 text-xs text-gray-400">
+        <summary className="cursor-pointer px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-[.06em]">Instructions to Claude</summary>
         <textarea
-          className="block h-56 w-full resize-y border-y border-gray-700 bg-[#14131f] px-3 py-2 font-mono text-[11px] leading-[1.45] text-gray-100 outline-none"
+          className="block h-56 w-full resize-y border-y border-gray-700 bg-[#14131f] px-3 py-2 font-mono text-xs leading-[1.45] text-gray-100 outline-none"
           value={instructions} aria-label="Instructions to Claude"
           onChange={e => { setInstructions(e.target.value); store(INSTRUCTIONS_KEY, e.target.value); }}
         />
@@ -326,26 +326,26 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           <button type="button" className={SMALL_BUTTON} onClick={() => { setInstructions(DEFAULT_INSTRUCTIONS); store(INSTRUCTIONS_KEY, null); }}>Reset</button>
         </div>
       </details>
-      <details className="border-b border-gray-700 text-[12px] text-gray-400">
-        <summary className="cursor-pointer px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[.06em]">Connect over MCP</summary>
+      <details className="border-b border-gray-700 text-xs text-gray-400">
+        <summary className="cursor-pointer px-3.5 py-2 font-mono text-xs font-semibold uppercase tracking-[.06em]">Connect over MCP</summary>
         <div className="space-y-2 px-3.5 pb-3">
           <p>The same tools, for Claude Code, Claude Desktop or any MCP client, acting as {user?.username ?? 'you'}. The token is your login: keep it private.</p>
-          <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}</span></div>
-          <div className="font-mono text-[11px] text-gray-300">Header: <span className="select-all break-all">Authorization: Bearer {userId}</span></div>
-          <div className="font-mono text-[11px] text-gray-300">Claude Code: <span className="select-all break-all">{mcpCommand}</span></div>
+          <div className="font-mono text-xs text-gray-300">URL: <span className="select-all break-all">{mcpUrl}</span></div>
+          <div className="font-mono text-xs text-gray-300">Header: <span className="select-all break-all">Authorization: Bearer {userId}</span></div>
+          <div className="font-mono text-xs text-gray-300">Claude Code: <span className="select-all break-all">{mcpCommand}</span></div>
           <p>Or connect any AI with no token: it gets its own account, and everything it changes is signed with its name and the name of the person it works for (or its IP address).</p>
-          <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}?ai=Claude&amp;owner={encodeURIComponent(user?.username ?? 'your name')}</span></div>
+          <div className="font-mono text-xs text-gray-300">URL: <span className="select-all break-all">{mcpUrl}?ai=Claude&amp;owner={encodeURIComponent(user?.username ?? 'your name')}</span></div>
         </div>
       </details>
       <div ref={log} className="flex flex-1 flex-col gap-3 overflow-y-auto px-3.5 pb-1.5 pt-3.5" aria-live="polite">
         {entries.length === 0 && (
-          <p className="text-gray-500">Ask Claude to build or change {context.programTitle ? <>“{context.programTitle}”</> : 'a program'}: add songs, reorder, find the right versions, or import a whole program from a document.</p>
+          <p className="text-gray-400">Ask Claude to build or change {context.programTitle ? <>“{context.programTitle}”</> : 'a program'}: add songs, reorder, find the right versions, or import a whole program from a document.</p>
         )}
         {entries.map((entry, i) => (
           entry.kind === 'me' ? (
             <div key={i} className="max-h-60 max-w-[85%] self-end overflow-y-auto whitespace-pre-wrap rounded-md bg-[#232136] px-[11px] py-[7px] [overflow-wrap:anywhere]">{entry.text}</div>
           ) : entry.kind === 'note' ? (
-            <div key={i} className="flex gap-[1ch] font-mono text-[11px] text-gray-500">
+            <div key={i} className="flex gap-[1ch] font-mono text-xs text-gray-400">
               <span className="min-w-0 truncate" title={entry.text}>{entry.link ? <Link href={entry.link} className="underline decoration-dotted hover:text-gray-300">{entry.text}</Link> : entry.text}</span>
               {entry.error && <ErrorTip error={entry.error} />}
               {entry.ms !== undefined && <span className="ml-auto shrink-0">{seconds(entry.ms)}</span>}
@@ -366,10 +366,10 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           ref={box} rows={1} value={draft} onChange={e => setDraft(e.target.value)}
           placeholder={userId ? 'Ask Claude to change this program' : 'Log in to use Claude'} aria-label="Message to Claude" disabled={!userId}
           onKeyDown={e => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) submit(e); }}
-          className="min-w-0 flex-1 resize-none bg-transparent leading-[1.4] text-gray-100 outline-none placeholder:text-gray-500"
+          className="min-w-0 flex-1 resize-none bg-transparent leading-[1.4] text-gray-100 outline-none placeholder:text-gray-400"
         />
         {busy ? (
-          <button type="button" onClick={() => stop.current?.abort()} className="shrink-0 font-mono text-[11px] text-gray-400 hover:text-white">Stop</button>
+          <button type="button" onClick={() => stop.current?.abort()} className="shrink-0 font-mono text-xs text-gray-400 hover:text-white">Stop</button>
         ) : (
           <button type="submit" aria-label="Send" disabled={!draft.trim()} className="shrink-0 text-gray-400 hover:text-white disabled:opacity-0">
             <svg aria-hidden viewBox="0 0 24 24" className="h-4 w-4" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14M13 6l6 6-6 6" /></svg>

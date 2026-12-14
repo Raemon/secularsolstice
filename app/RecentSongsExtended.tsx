@@ -31,11 +31,11 @@ const TruncatedFilename = ({label, className}: {label: string; className?: strin
 const VersionRow = ({version}: {version: SongVersion}) => {
   return (
     <Link href={`/songs/${version.songId}/${version.id}`} className="flex items-center gap-3 px-2 py-[2px] hover:bg-black/50">
-      <span className="flex-1 font-mono min-w-0 w-[100px] text-gray-300" style={{fontSize: '12px'}}>
+      <span className="flex-1 font-mono text-xs min-w-0 w-[100px] text-gray-300">
         <TruncatedFilename label={version.label} />
       </span>
       <MyTooltip content={<div>{formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
-        <span className="text-gray-400 text-xs">{formatRelativeTimestamp(version.createdAt)}</span>
+        <span className="text-gray-400 text-2xs">{formatRelativeTimestamp(version.createdAt)}</span>
       </MyTooltip>
     </Link>
   );
@@ -71,12 +71,12 @@ const RecentSongs = () => {
                 {song.title}
               </Link>
               {tagsMinusSong.length > 0 && (
-                <span className="block text-[10px] text-gray-400 font-mono">{tagsMinusSong.join(', ')}</span>
+                <span className="block text-xs text-gray-400 font-mono">{tagsMinusSong.join(', ')}</span>
               )}
             </div>
             <div className="border-b py-1 border-gray-500 w-1/2 flex flex-col justify-center">
               {mostRecentVersions.length === 0 ? (
-                <p className="px-2 py-1 text-xs text-gray-500">No versions stored yet.</p>
+                <p className="px-2 py-1 text-xs text-gray-400">No versions stored yet.</p>
               ) : (
                 mostRecentVersions.map((version) => (
                   <VersionRow key={version.id} version={version} />

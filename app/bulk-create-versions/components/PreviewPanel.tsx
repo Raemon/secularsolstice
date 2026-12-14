@@ -29,7 +29,7 @@ const PreviewSection = ({ sectionTitle, items, onVersionSelect, onCompare }: Pre
             onClick={() => onVersionSelect(newSongItem.itemKey, null)}
             className={`flex items-center gap-1 cursor-pointer ${isNewSongSelected ? 'text-primary' : 'hover:bg-white/20'}`}
           >
-            <span className={`font-mono ${isNewSongSelected ? 'font-medium' : ''}`} style={{fontSize: '12px'}}>
+            <span className={`font-mono text-xs ${isNewSongSelected ? 'font-medium' : ''}`}>
               <span className={isNewSongSelected ? 'text-primary' : 'text-gray-300'}>{isNewSongSelected ? '● ' : '○ '}Create new</span>
             </span>
           </div>
@@ -55,7 +55,7 @@ const PreviewPanel = ({ previewItems, onVersionSelect, onCompare, isLoading = fa
         Preview ({sectionCount} sections, {enabledCount}/{previewItems.length} items enabled)
       </div>
       {previewItems.length === 0 ? (
-        <div className="text-xs text-gray-500 px-2 py-2">No sections found. Paste text with headings to see preview.</div>
+        <div className="text-xs text-gray-400 px-2 py-2">No sections found. Paste text with headings to see preview.</div>
       ) : (
         <div className="max-h-[calc(100vh-235px)] overflow-y-auto">
           {Object.entries(groupedItems).map(([sectionTitle, items]) => (

@@ -1,5 +1,6 @@
 'use client';
 
+import { segmentButtonClass } from '../components/toolbarButtonClass';
 import { useState, useEffect } from 'react';
 import { serializeToChordmark, combineChordsAndLyrics } from './utils';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
@@ -51,20 +52,20 @@ const ChordmarkConverter = () => {
   }, [parsedSong.error, renderedOutputs.renderError]);
 
   return (
-    <div className="p-4">
+    <div className="px-4 pt-4 pb-16 sm:px-5 sm:pt-10">
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
-      <div className="flex justify-between items-center mb-4">
-        <h1 className="text-xl">Chordmark Converter</h1>
-        <div className="flex gap-2">
+      <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
+        <h1 className="text-3xl sm:text-4xl font-georgia">Chordmark Converter</h1>
+        <div className="flex gap-1">
           <button
             onClick={() => setViewMode('editor')}
-            className={`px-3 py-1 text-xs ${viewMode === 'editor' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+            className={segmentButtonClass(viewMode === 'editor')}
           >
             Editor View
           </button>
           <button
             onClick={() => setViewMode('detailed')}
-            className={`px-3 py-1 text-xs ${viewMode === 'detailed' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+            className={segmentButtonClass(viewMode === 'detailed')}
           >
             Detailed View
           </button>
@@ -105,15 +106,15 @@ const ChordmarkConverter = () => {
                 value={inputText}
                 onChange={(e) => setInputText(e.target.value)}
                 placeholder="Enter chordmark notation..."
-                className="flex-1 p-2 border text-xs font-mono dark:bg-black"
-                style={{ lineHeight: '16px' }}
+                className="flex-1 p-2 border border-white/15 rounded-md text-chart font-mono dark:bg-black"
+                style={{ lineHeight: 'var(--chart-line-height)' }}
                 rows={20}
               />
             </div>
 
             <div className="flex flex-col">
               <h2 className="text-sm font-semibold mb-2">HTML (Chords Only)</h2>
-              <div className="flex-1 p-2 border overflow-auto text-xs font-mono">
+              <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono">
                 {renderedOutputs.htmlChordsOnly ? (
                   <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly }} />
                 ) : (
@@ -124,7 +125,7 @@ const ChordmarkConverter = () => {
 
             <div className="flex flex-col">
               <h2 className="text-sm font-semibold mb-2">HTML (Lyrics Only)</h2>
-              <div className="flex-1 p-2 border overflow-auto text-xs font-mono styled-chordmark">
+              <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlLyricsOnly ? (
                   <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly }} />
                 ) : (
@@ -135,7 +136,7 @@ const ChordmarkConverter = () => {
 
             <div className="flex flex-col">
               <h2 className="text-sm font-semibold mb-2">HTML (Full Chart)</h2>
-              <div className="flex-1 p-2 border overflow-auto text-xs font-mono styled-chordmark">
+              <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlFull ? (
                   <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlFull }} />
                 ) : (

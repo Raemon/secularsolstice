@@ -33,7 +33,7 @@ const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 't
 
 const FilePreview = ({ blob }: { blob: BlobItem }) => {
   const fileType = getFileType(blob.pathname);
-  if (!fileType) return <div className="text-gray-500 text-sm py-2">Cannot preview this file type</div>;
+  if (!fileType) return <div className="text-gray-400 text-sm py-2">Cannot preview this file type</div>;
   switch (fileType) {
     case 'image':
       return <img src={blob.url} alt={blob.pathname} className="max-w-full max-h-96 object-contain my-2" />;
@@ -166,7 +166,7 @@ const BlobsPage = () => {
       <h1 className="text-2xl font-bold mb-2">Blob Storage</h1>
       <p className="text-gray-400 text-sm mb-4">{blobs.length} files • {formatBytes(totalSize)} total</p>
       {blobs.length === 0 ? (
-        <p className="text-gray-500">No blobs found.</p>
+        <p className="text-gray-400">No blobs found.</p>
       ) : (
         <table className="w-full text-sm">
           <thead>

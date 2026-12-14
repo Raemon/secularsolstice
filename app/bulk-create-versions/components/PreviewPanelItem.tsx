@@ -16,7 +16,7 @@ const PreviewPanelItem = ({item, onSelectVersion, onCompare}: Props) => {
   return (
     <div className={`flex ${item.dontImport ? 'opacity-50' : ''}`}>
       <div className="w-1/2 px-2 py-1 text-sm font-medium border-b border-gray-500 font-georgia">
-        <span className="text-[11px] text-gray-400 font-mono">
+        <span className="text-xs text-gray-400 font-mono">
           → {songTitle}{similarity !== null && ` (${similarity}%)`}
         </span>
       </div>
@@ -25,7 +25,7 @@ const PreviewPanelItem = ({item, onSelectVersion, onCompare}: Props) => {
           onClick={() => onSelectVersion(item.itemKey, null)}
           className={`flex items-center gap-3 px-2 py-[2px] cursor-pointer ${isNewVersionSelected ? 'text-primary' : 'hover:bg-white/20'}`}
         >
-          <span className={`font-mono ${isNewVersionSelected ? 'font-medium' : ''}`} style={{fontSize: '12px'}}>
+          <span className={`font-mono text-xs ${isNewVersionSelected ? 'font-medium' : ''}`}>
             <span className={isNewVersionSelected ? 'text-primary' : 'text-gray-300'}>{isNewVersionSelected ? '● ' : '○ '}new version</span>
           </span>
         </div>
@@ -37,7 +37,7 @@ const PreviewPanelItem = ({item, onSelectVersion, onCompare}: Props) => {
               onClick={() => onSelectVersion(item.itemKey, version.id)}
               className={`flex items-center gap-3 px-2 py-[2px] cursor-pointer ${isSelected ? 'text-primary' : 'hover:bg-white/20'}`}
             >
-              <span className={`flex-1 font-mono min-w-0 ${isSelected ? 'font-medium' : ''}`} style={{fontSize: '12px'}}>
+              <span className={`flex-1 font-mono text-xs min-w-0 ${isSelected ? 'font-medium' : ''}`}>
                 <span className={isSelected ? 'text-primary' : 'text-gray-300'}>{isSelected ? '● ' : '○ '}{version.label}</span>
               </span>
               <button

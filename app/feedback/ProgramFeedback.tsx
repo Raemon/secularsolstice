@@ -254,21 +254,21 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
       <div className="flex gap-4">
         <div className="flex flex-col gap-1 w-full lg:max-w-4xl mx-auto">
           <ProgramTitle title={selectedProgram?.title || ''} suffix="Feedback" />
-          <p className="text-center text-white mt-4 sm:mt-9 mb-2 px-2 text-balance">
+          <p className="text-center text-white mb-2 px-2 text-balance">
             All responses are <span className="text-primary">public and updated immediately,</span> (including comments).
           </p>
-          <p className="text-center text-gray-300 text-[14px] leading-relaxed px-2 text-balance">
+          <p className="text-center text-gray-300 text-sm leading-relaxed px-2 text-balance">
             Enter your name if you want admins to know who you are. You can edit your feedback later.
           </p>
           <div className="flex flex-wrap justify-center items-center gap-2 mt-4">
-            <label htmlFor="username-input" className="text-[14px] text-gray-300 whitespace-nowrap">
+            <label htmlFor="username-input" className="text-sm text-gray-300 whitespace-nowrap">
               Your name:
             </label>
             <UsernameInput />
           </div>
-          <div className="flex justify-center items-center flex-col gap-2 mt-2 mb-4">
+          <div className="flex justify-center items-center flex-col gap-2 mt-3 mb-8">
             <PerformerCheckbox programId={selectedProgramId} /> 
-            {user?.performed_program_ids.includes(selectedProgramId) && <div className="text-gray-400 text-[13px] text-center">(Please enter your name, or at least something only a performer would know)</div>}
+            {user?.performed_program_ids.includes(selectedProgramId) && <div className="text-gray-400 text-xs text-center">(Please enter your name, or at least something only a performer would know)</div>}
           </div>
           {/* <div className="mb-4">
             <select 
@@ -340,10 +340,10 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
           <p className="text-center text-gray-200 mt-12 px-2 text-balance">
             Responses are public and updated immediately. (Including comments).
           </p>
-          <p className="text-center text-gray-300 text-[14px] leading-relaxed px-2 text-balance">
+          <p className="text-center text-gray-300 text-sm leading-relaxed px-2 text-balance">
             You can enter your name if you want admins to know who you are.
           </p>
-          <div className="flex flex-wrap justify-center items-center gap-2 mt-4 text-[14px] text-gray-300">
+          <div className="flex flex-wrap justify-center items-center gap-2 mt-4 text-sm text-gray-300">
             <span className="whitespace-nowrap">Current username:</span> <UsernameInput />
           </div>
           <div className="flex justify-center items-center mt-8 mb-24">

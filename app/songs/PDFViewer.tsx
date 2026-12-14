@@ -33,7 +33,7 @@ const PDFViewer = ({fileUrl}:{fileUrl: string}) => {
   };
 
   if (!ReactPDF) {
-    return <p className="text-gray-500 text-xs">Loading PDF viewer...</p>;
+    return <p className="text-gray-400 text-xs">Loading PDF viewer...</p>;
   }
 
   const { Document, Page } = ReactPDF;

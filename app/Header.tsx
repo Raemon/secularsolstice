@@ -1,5 +1,7 @@
 'use client';
 
+import CaretDown from './components/CaretDown';
+import { menuItemClass, menuPanelClass } from './components/menuClasses';
 import Link from 'next/link';
 import { useUser } from './contexts/UserContext';
 import { usePathname } from 'next/navigation';
@@ -40,10 +42,10 @@ const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: 
   const close = () => setOpen(false);
   useCloseOnOutsideClick(open, ref, close);
   return (
-    <div className="relative -mt-[2px]" ref={ref}>
-      <button onClick={() => setOpen(!open)} aria-expanded={open} className={`hover:underline text-sm ${isActive ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{label} ▼</button>
+    <div className="relative flex" ref={ref}>
+      <button onClick={() => setOpen(!open)} aria-expanded={open} className={`flex items-center gap-1.5 text-sm ${isActive || open ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{label} <CaretDown className={open ? 'rotate-180' : ''} /></button>
       {open && (
-        <div className="absolute bg-black z-10 mt-1 border border-gray-500 shadow-lg min-w-[150px] top-full left-0">
+        <div className={`absolute mt-2 min-w-[180px] top-full left-0 ${menuPanelClass}`}>
           {children(close)}
         </div>
       )}
@@ -52,22 +54,22 @@ const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: 
 };
 
 const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) => (
-  <nav className="flex gap-6 items-center ml-auto pr-8">
+  <nav className="flex gap-7 items-center ml-auto pr-8">
     {MAIN_LINKS.map(link => (
       <Link key={link.href} href={link.href} className={`hover:underline text-sm ${link.isActive(pathname) ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{link.label}</Link>
     ))}
     <DesktopDropdown label="Power User" isActive={false}>
       {close => <>
         {POWER_USER_LINKS.map(link => (
-          <Link key={link.href} href={link.href} className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={close}>{link.label}</Link>
+          <Link key={link.href} href={link.href} className={`${menuItemClass} whitespace-nowrap`} onClick={close}>{link.label}</Link>
         ))}
-        <DownloadAllSongsButton />
+        <DownloadAllSongsButton className="px-3 py-1.5 text-sm" />
       </>}
     </DesktopDropdown>
     {isAdmin && (
       <DesktopDropdown label="Admin" isActive={pathname.includes('/admin')}>
         {close => ADMIN_LINKS.map(link => (
-          <Link key={link.href} href={link.href} className={`block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200 ${link.dividerBefore ? 'border-t border-gray-500' : ''}`} onClick={close}>{link.label}</Link>
+          <Link key={link.href} href={link.href} className={`${menuItemClass} whitespace-nowrap ${link.dividerBefore ? 'border-t border-white/15' : ''}`} onClick={close}>{link.label}</Link>
         ))}
       </DesktopDropdown>
     )}
@@ -158,7 +160,7 @@ const Header = () => {
       </div>
       <MobileMenu open={mobileOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />
 
-      <div className="hidden lg:flex items-center justify-between px-4 pt-3 pb-2">
+      <div className="hidden lg:flex items-center justify-between px-5 h-14">
         {!isHomePage && <h1 className="font-georgia text-2xl text-nowrap"><Link href="/">Secular Solstice</Link></h1>}
         <DesktopNav pathname={pathname} isAdmin={isAdmin} />
         <UsernameInput />

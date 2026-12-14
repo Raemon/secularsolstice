@@ -46,7 +46,7 @@ const LoadingSpinner = () => (
 const inlineFieldClasses = 'rounded-sm border-0 bg-white/5 py-0.5 text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40';
 
 const ToolbarField = ({label, children}: {label: string; children: ReactNode}) => (
-  <label className="flex items-center gap-1.5 text-gray-500">
+  <label className="flex items-center gap-1.5 text-gray-400">
     {label}
     {children}
   </label>

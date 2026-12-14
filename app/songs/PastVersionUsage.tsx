@@ -37,11 +37,11 @@ const PastVersionUsage = ({ versionId }: { versionId: string }) => {
   }
 
   return (
-    <div className="text-xs text-gray-400">
+    <div className="text-xs text-gray-400 mt-1">
       Used in:{' '}
       {programs.map((program, index) => (
         <span key={program.id}>
-          <a href={`/programs/${program.id}`} className="text-blue-400 hover:text-blue-600 underline">
+          <a href={`/programs/${program.id}`} className="text-link hover:underline">
             {program.title}
           </a>
           {index < programs.length - 1 && ', '}
