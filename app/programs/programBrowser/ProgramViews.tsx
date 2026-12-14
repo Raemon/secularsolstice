@@ -46,9 +46,15 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         Script
       </a>
       {currentView === 'overview' ? (
-        <button onClick={showEditControls && !isEditing ? startEditing : undefined} className={linkClass('overview')}>
-          Editor
-        </button>
+        needsSignIn && showEditControls ? (
+          <Tooltip content="Log in to edit" placement="bottom">
+            <button onClick={startEditing} className={linkClass('overview')}>Editor</button>
+          </Tooltip>
+        ) : (
+          <button onClick={showEditControls && !isEditing ? startEditing : undefined} className={linkClass('overview')}>
+            Editor
+          </button>
+        )
       ) : (
         <a href={`/programs/${programId}/edit`} className={linkClass('overview')}>
           Editor
