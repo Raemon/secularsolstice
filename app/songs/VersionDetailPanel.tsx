@@ -86,7 +86,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
         </div>
         <div className="flex items-center w-full sm:w-auto">
-          <VersionDate version={version} placement="bottom-end" className="order-last ml-auto sm:order-none sm:ml-0 sm:mr-2" />
+          <VersionDate version={version} placement="bottom-end" className="order-last ml-auto sm:order-none sm:ml-0 sm:mr-4" />
           <div className="flex gap-1 -ml-1.5 sm:ml-0 -mr-1.5">
             <Tooltip content="Print" placement="bottom" noMargin={false} wrapperClassName="flex">
               <a
