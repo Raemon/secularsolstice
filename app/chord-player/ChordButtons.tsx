@@ -23,8 +23,8 @@ const ChordButtons = ({ startCollapsed = false }: ChordButtonsProps) => {
 
   const getButtonClass = (isActive: boolean, position: 'left' | 'center' | 'right') => {
     const base = 'font-mono text-xs py-0.5 transition-colors disabled:opacity-50 disabled:cursor-not-allowed';
-    const state = isActive ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-500 hover:bg-black/80 border-gray-300 text-gray-300';
-    const variant = position === 'center' ? 'border px-2 w-8 text-gray-800 bg-gray-100 ' : position === 'left' ? 'border-l border-t border-b px-1 w-5' : 'border-r border-t border-b px-1 w-5';
+    const state = isActive ? 'bg-gray-700 text-white border-gray-600' : 'bg-gray-500 hover:bg-black/80 border-gray-300 text-white';
+    const variant = position === 'center' ? 'border px-2 w-10' : position === 'left' ? 'border-l border-t border-b px-1 w-5' : 'border-r border-t border-b px-1 w-5';
     return `${base} ${state} ${variant}`;
   };
 
@@ -36,7 +36,7 @@ const ChordButtons = ({ startCollapsed = false }: ChordButtonsProps) => {
       </button>
       {!isCollapsed && chordGroups.map(({ label, chords }) => (
         <div key={label} className="flex gap-1">
-          <span className="w-12 text-gray-500 text-right pr-1">{label}</span>
+          <span className="w-12 text-gray-400 text-right pr-1">{label}</span>
           {chords.map((chord) => (
             <div key={chord} className="flex">
               <button onClick={() => playSingleChord(chord, -1)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'left')} title="Low">-</button>

@@ -18,7 +18,7 @@ const PrivacyPage = () => (
   <main className="mx-auto max-w-2xl px-6 py-12 flex flex-col gap-8 text-gray-300 leading-relaxed">
     <header className="flex flex-col gap-2">
       <h1 className="text-3xl font-semibold text-white">Privacy Policy</h1>
-      <p className="text-sm text-gray-500">Last updated December 14, 2026</p>
+      <p className="text-sm text-gray-400">Last updated December 14, 2026</p>
     </header>
 
     <p>

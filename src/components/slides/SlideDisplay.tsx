@@ -9,7 +9,7 @@ import SlideItem from './SlideItem';
  */
 const SlideDisplay = ({slides}:{slides: Slide[]}) => {
   if (!slides || slides.length === 0) {
-    return <div className="text-xs text-gray-500">No slides generated</div>;
+    return <div className="text-xs text-gray-400">No slides generated</div>;
   }
 
   return (

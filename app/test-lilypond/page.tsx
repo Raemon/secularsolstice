@@ -312,7 +312,7 @@ const TestLilypondPage = () => {
             </div>
           )}
 
-          {loading && <div className="text-gray-500">Converting...</div>}
+          {loading && <div className="text-gray-400">Converting...</div>}
           
           {error && (
             <div className="bg-red-100 text-red-700 px-3 py-2 text-sm mb-4">
@@ -344,7 +344,7 @@ const TestLilypondPage = () => {
           )}
 
           {!loading && !error && !result && !lyContent && (
-            <div className="text-gray-500 text-sm">Click "Test" on a version to see the result here</div>
+            <div className="text-gray-400 text-sm">Click "Test" on a version to see the result here</div>
           )}
         </div>
       </div>

@@ -1,9 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import { ProgramChangelogVersion } from '@/app/hooks/useProgramChangelogProgressiveLoad';
-import Tooltip from '../components/Tooltip';
+import ChangelogRow from './ChangelogRow';
 
 type SettingChange = { field: string; from: string; to: string };
 
@@ -54,36 +53,38 @@ const getSettingChanges = (version: ProgramChangelogVersion): SettingChange[] =>
 
 const SettingChangeBadge = ({ change }: { change: SettingChange }) => {
   if (change.field === 'created') {
-    return <span className="text-blue-400 text-[11px]">created</span>;
+    return <span className="text-blue-400 text-xs">created</span>;
   }
   if (change.field === 'updated') {
-    return <span className="text-gray-500 text-[11px]">updated</span>;
+    return <span className="text-gray-400 text-xs">updated</span>;
   }
   if (change.field === 'elements' || change.field === 'subprograms') {
     const isPositive = change.to.startsWith('+');
     return (
-      <span className={`text-[11px] ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
+      <span className={`text-xs ${isPositive ? 'text-green-500' : 'text-red-500'}`}>
         {change.field}: {change.to}
       </span>
     );
   }
   if (change.field === 'title') {
-    return <span className="text-yellow-500 text-[11px]">title→{change.to.slice(0, 20)}</span>;
+    return <span className="text-yellow-500 text-xs">title→{change.to.slice(0, 20)}</span>;
   }
   if (change.field === 'locked') {
-    return <span className={`text-[11px] ${change.to === 'true' ? 'text-orange-400' : 'text-gray-400'}`}>{change.to === 'true' ? '🔒locked' : '🔓unlocked'}</span>;
+    return <span className={`text-xs ${change.to === 'true' ? 'text-orange-400' : 'text-gray-400'}`}>{change.to === 'true' ? '🔒locked' : '🔓unlocked'}</span>;
   }
   if (change.field === 'archived') {
-    return <span className={`text-[11px] ${change.to === 'true' ? 'text-red-400' : 'text-green-400'}`}>{change.to === 'true' ? 'archived' : 'unarchived'}</span>;
+    return <span className={`text-xs ${change.to === 'true' ? 'text-red-400' : 'text-green-400'}`}>{change.to === 'true' ? 'archived' : 'unarchived'}</span>;
   }
   if (change.field === 'subprogram') {
-    return <span className="text-purple-400 text-[11px]">{change.to === 'true' ? '→subprogram' : '→program'}</span>;
+    return <span className="text-purple-400 text-xs">{change.to === 'true' ? '→subprogram' : '→program'}</span>;
   }
   if (change.field === 'reordered') {
-    return <span className="text-cyan-400 text-[11px]">reordered</span>;
+    return <span className="text-cyan-400 text-xs">reordered</span>;
   }
-  return <span className="text-gray-400 text-[11px]">{change.field}: {change.from}→{change.to}</span>;
+  return <span className="text-gray-400 text-xs">{change.field}: {change.from}→{change.to}</span>;
 };
+
+const PROGRAM_TYPE = { label: 'program', className: 'text-purple-400' };
 
 const ProgramChangelogItem = ({version, compact = false, showType = false}: {version: ProgramChangelogVersion; compact?: boolean; showType?: boolean}) => {
   const changes = getSettingChanges(version);
@@ -92,31 +93,17 @@ const ProgramChangelogItem = ({version, compact = false, showType = false}: {ver
   if (changes.length === 0 && !isFirstVersion) {
     changes.push({ field: 'updated', from: '', to: '' });
   }
+  const shownCount = compact ? 2 : 4;
   return (
-    <div key={version.id} className={`flex items-center gap-2 ${compact ? 'py-0.5 text-xs' : 'py-1.5 sm:py-1 text-sm sm:gap-4'} font-mono min-w-0`}>
-      <span className="w-7 shrink-0"></span>
-      <span className="w-10 sm:w-16 shrink-0"></span>
-      <Tooltip content={new Date(version.createdAt).toLocaleString()}>
-        <span className={`text-gray-600 w-8 text-right shrink-0 text-[11px] ${compact ? 'hidden sm:inline' : ''}`}>
-          {formatRelativeTimestamp(version.createdAt)}
-        </span>
-      </Tooltip>
-      {version.createdBy 
-        ? <Link href={`/users/${version.createdBy}`} className={`text-gray-500 hover:text-gray-300 text-nowrap w-[120px] flex-shrink-0 truncate hidden sm:inline-block`}>
-          {version.createdBy}
-        </Link> 
-        : <span className="text-gray-500 w-[120px] flex-shrink-0 hidden sm:inline">
-          anonymous
-        </span>}
-      {showType && <span className="text-purple-500 w-12 shrink-0 text-[11px] hidden sm:inline">program</span>}
-      <Link href={`/programs/${version.programId}`} className="text-gray-200 hover:underline truncate min-w-0">
+    <ChangelogRow createdAt={version.createdAt} createdBy={version.createdBy} type={showType ? PROGRAM_TYPE : undefined}>
+      <Link href={`/programs/${version.programId}`} className={`text-gray-100 hover:underline truncate min-w-0 ${compact ? '' : 'text-sm'}`}>
         {version.programTitle || 'Untitled'}
       </Link>
-      <div className="flex gap-2 flex-wrap min-w-0">
-        {changes.slice(0, compact ? 2 : 4).map((change, i) => <SettingChangeBadge key={i} change={change} />)}
-        {changes.length > (compact ? 2 : 4) && <span className="text-gray-500 text-[11px]">+{changes.length - (compact ? 2 : 4)} more</span>}
+      <div className="flex items-baseline gap-x-3 flex-wrap shrink-0 max-w-[60%]">
+        {changes.slice(0, shownCount).map((change, i) => <SettingChangeBadge key={i} change={change} />)}
+        {changes.length > shownCount && <span className="text-gray-400">+{changes.length - shownCount} more</span>}
       </div>
-    </div>
+    </ChangelogRow>
   );
 };
 

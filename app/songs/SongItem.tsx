@@ -43,13 +43,13 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
     <Link 
       href={`/songs/${songId}/${version.id}`}
       data-version-id={version.id}
-      className={`flex items-center gap-2 sm:gap-3 px-2 py-[5px] md:py-[3px] leading-5 ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
+      className={`flex items-center gap-2 sm:gap-3 px-2 rounded-sm py-1 md:py-[3px] leading-5 ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
     >
-      <span className={`flex-1 font-mono text-[13px] min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`}>
+      <span className={`flex-1 font-mono text-xs min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
       </span>
       <MyTooltip content={<div>{formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
-        <span className="text-gray-500 text-xs tabular-nums whitespace-nowrap">{formatRelativeTimestamp(version.createdAt)}</span>
+        <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatRelativeTimestamp(version.createdAt)}</span>
       </MyTooltip>
     </Link>
   );
@@ -81,25 +81,25 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
   });
 
   return (
-    <div className="flex bg-black/30" data-song-id={song.id}>
+    <div className="flex bg-black/30 border-b border-white/10" data-song-id={song.id}>
       <Link
         href={`/songs/${song.id}`}
-        className="group flex items-center w-1/2 min-w-0 justify-between pl-3 pr-2 py-1 text-lg font-medium border-b border-gray-800 font-georgia hover:bg-white/5 transition-colors"
+        className="group w-[42%] shrink-0 min-w-0 pl-3 sm:pl-4 pr-2 py-2.5 text-lg leading-[1.3] font-georgia hover:bg-white/5 transition-colors"
       >
-        <div className="flex flex-col min-w-0 break-words py-1">
+        <div className="flex flex-col min-w-0 break-words">
           <span className={isSongSelected ? 'text-primary' : 'group-hover:text-gray-300'}>
             <HighlightMatch text={song.title} searchTerm={searchTerm} />
           </span>
-          {showTags && <span className="text-[11px] leading-4 mt-0.5 text-gray-400 font-mono">
+          {showTags && <span className="font-sans text-xs mt-1 text-gray-400">
             {tagsMinusSong.map((tag, i) => (
-              <span key={tag}>{i > 0 && ', '}<HighlightMatch text={tag} searchTerm={searchTerm} /></span>
+              <span key={tag}>{i > 0 && ', '}<span className="whitespace-nowrap"><HighlightMatch text={tag} searchTerm={searchTerm} /></span></span>
             ))}
           </span>}
         </div>
       </Link>
-      <div className="border-b py-1 border-gray-800 w-1/2 min-w-0 flex flex-col justify-center pr-1 sm:pr-2">
+      <div className="flex-1 py-2.5 min-w-0 flex flex-col pr-1 sm:pr-2">
         {mostRecentVersions.length === 0 ? (
-          <p className="px-2 py-1 text-xs text-gray-500">No versions stored yet.</p>
+          <p className="px-2 py-1 text-xs text-gray-400">No versions stored yet.</p>
         ) : (
           (maxVersions ? mostRecentVersions.slice(0, maxVersions) : mostRecentVersions).map((version) => (
             <VersionRow

@@ -83,7 +83,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
             enterKeyHint="go"
             autoFocus
           />
-          <div className="text-[11px] uppercase tracking-wider text-gray-500 mb-1.5">First version</div>
+          <div className="text-xs uppercase tracking-wider text-gray-400 mb-1.5">First version</div>
           <div className="flex flex-col gap-2 sm:gap-1.5">
             <input
               type="text"
@@ -117,7 +117,7 @@ const CreateSongButton = ({ onSongCreated, onError, defaultTags, buttonText = '+
                 className={modalFieldClass}
               />
             </div>
-            <div className="text-[11px] uppercase tracking-wider text-gray-500 mt-2.5">Readme</div>
+            <div className="text-xs uppercase tracking-wider text-gray-400 mt-2.5">Readme</div>
             <input
               type="text"
               value={versionFields.readmeAuthor}

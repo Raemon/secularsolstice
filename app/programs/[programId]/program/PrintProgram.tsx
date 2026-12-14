@@ -112,7 +112,7 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
         }
       `}} />
       
-      <div className="bg-white text-black min-h-screen pb-6 overflow-x-auto print:overflow-visible print:p-0 print:m-0 print:min-h-0">
+      <div className="bg-white text-black text-[16px] min-h-screen pb-6 overflow-x-auto print:overflow-visible print:p-0 print:m-0 print:min-h-0">
         {isEditMode ? (
           <PrintProgramEditorWrapper
             programId={programId}

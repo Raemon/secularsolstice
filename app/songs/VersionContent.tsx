@@ -62,7 +62,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
         <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
       )}
       {(fileType === 'text' || fileType === 'unknown') && (
-        <div className="text-content text-xs overflow-x-auto max-w-full">{content}</div>
+        <div className="text-content text-chart overflow-x-auto max-w-full">{content}</div>
       )}
       {fileType === 'markdown' && (
         <MarkdownRenderer content={content} smallText={smallMarkdown} />
@@ -116,9 +116,9 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
     return () => { cancelled = true; };
   }, [versionId]);
 
-  if (loading) return <div className="text-gray-500 text-xs">Loading content...</div>;
+  if (loading) return <div className="text-gray-400 text-xs">Loading content...</div>;
   if (error) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-red-400 text-xs">Error: {error}</div></>;
-  if (!content && !hasBlob) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-gray-500 text-xs">No content available.</div></>;
+  if (!content && !hasBlob) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-gray-400 text-xs">No content available.</div></>;
 
   return (
     <>
@@ -152,10 +152,10 @@ const VersionContent = ({version, print}: {
   const audioLinkUrl = hasAudio && !isAudioFile ? audioUrl : null;
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
-    return <p className="text-gray-500 text-xs">No stored content for this version.</p>;
+    return <p className="text-gray-400 text-xs">No stored content for this version.</p>;
   }
 
-  const loadingFallback = <div className="text-gray-500 text-xs">Loading content...</div>;
+  const loadingFallback = <div className="text-gray-400 text-xs">Loading content...</div>;
 
   return (
     <div className="space-y-2 lg:max-w-4xl">

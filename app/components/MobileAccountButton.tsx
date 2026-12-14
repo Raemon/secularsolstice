@@ -18,7 +18,7 @@ const SignInButton = () => {
   const { user, setUserFromAuth } = useUser();
   const [showModal, setShowModal] = useState(false);
   return <>
-    <button onClick={() => setShowModal(true)} className="text-[13px] leading-tight text-primary hover:bg-primary/25 whitespace-nowrap border border-primary rounded-md px-2.5 py-1.5">Sign In</button>
+    <button onClick={() => setShowModal(true)} className="text-xs leading-tight text-primary hover:bg-primary/25 whitespace-nowrap border border-primary rounded-md px-2.5 py-1.5">Sign In</button>
     <SignInModal visible={showModal} onClose={() => setShowModal(false)} onSuccess={setUserFromAuth} initialMode="login" />
   </>;
 };

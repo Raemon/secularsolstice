@@ -1,5 +1,6 @@
 'use client';
 
+import { segmentButtonClass } from '../components/toolbarButtonClass';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
 import ChordmarkPlayer from './ChordmarkPlayer';
@@ -154,17 +155,16 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
       <div
         key={index}
         className="relative group flex items-center"
-        style={{ height: '16px', lineHeight: '16px' }}
+        style={{ height: 'var(--chart-line-height)', lineHeight: 'var(--chart-line-height)' }}
       >
         <button
           onClick={() => handlePlayFromLine(index)}
           className="absolute left-0 opacity-0 group-hover:opacity-100 transition-opacity px-1 text-blue-400 hover:text-blue-300 text-xs"
           title={`Play from line ${index + 1}`}
-          style={{ fontSize: '10px' }}
         >
           ▶
         </button>
-        <span className="text-gray-500 text-xs pr-1 pl-5 select-none" style={{ fontSize: '10px', minWidth: '40px', textAlign: 'right' }}>
+        <span className="text-gray-400 text-xs pr-1 pl-5 select-none" style={{ minWidth: '40px', textAlign: 'right' }}>
           {index + 1}
         </span>
       </div>
@@ -197,14 +197,14 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
       
       {showSyntaxHelp && (
-        <div className="p-2 text-xs">
-          <div className="font-semibold mb-1">Chordmark Syntax:</div>
+        <div className="pb-2 text-xs leading-relaxed text-gray-300">
+          <div className="font-semibold mb-1 text-white">Chordmark Syntax:</div>
           <div className="space-y-0.5">
             <div><strong>Chords:</strong> Use bars <code>|C|G|Am|F|</code> or chord names <code>C G Am F</code></div>
             <div><strong>Lyrics:</strong> Plain text lines. Use <code>_</code> to align chords with lyrics</div>
             <div><strong>Sections:</strong> <code>#v</code> (verse), <code>#c</code> (chorus), <code>#b</code> (bridge), <code>#i</code> (intro), <code>#o</code> (outro)</div>
           </div>
-          <div><Link href="https://chordmark.netlify.app/docs/reference/chords">Chordmark Syntax Documentation</Link></div>
+          <div><Link className="text-link hover:underline" href="https://chordmark.netlify.app/docs/reference/chords">Chordmark Syntax Documentation</Link></div>
         </div>
       )}
 
@@ -219,7 +219,7 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
           <div onClick={handleRestoreAutosave} className="cursor-pointer">
             Restore changes from {new Date(pendingAutosave.savedAt).toLocaleString()}?
           </div>
-          <div onClick={handleDismissAutosave} className="cursor-pointer text-gray-500">X</div>
+          <div onClick={handleDismissAutosave} className="cursor-pointer text-gray-400">X</div>
         </div>
       )}
 
@@ -242,31 +242,31 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
             <div className="flex gap-1 flex-wrap">
               <button
                 onClick={() => setPreviewMode('full')}
-                className={`px-2 py-0.5 text-xs ${previewMode === 'full' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+                className={segmentButtonClass(previewMode === 'full')}
               >
                 Full
               </button>
               <button
                 onClick={() => setPreviewMode('side-by-side')}
-                className={`px-2 py-0.5 text-xs ${previewMode === 'side-by-side' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+                className={segmentButtonClass(previewMode === 'side-by-side')}
               >
                 Side-by-Side
               </button>
               <button
                 onClick={() => setPreviewMode('chords')}
-                className={`px-2 py-0.5 text-xs ${previewMode === 'chords' ? 'bg-blue-600 text-white' : 'bg-gray-800 text-gray-300'}`}
+                className={segmentButtonClass(previewMode === 'chords')}
               >
                 Chords
               </button>
               <button
                 onClick={() => setPreviewMode('lyrics')}
-                className={`px-2 py-0.5 text-xs ${previewMode === 'lyrics' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+                className={segmentButtonClass(previewMode === 'lyrics')}
               >
                 Lyrics
               </button>
               <button
                 onClick={() => setPreviewMode('slides')}
-                className={`px-2 py-0.5 text-xs ${previewMode === 'slides' ? 'bg-blue-600 text-white' : 'bg-gray-800'}`}
+                className={segmentButtonClass(previewMode === 'slides')}
               >
                 Slides
               </button>
@@ -276,10 +276,10 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
           </div>
         </div>
 
-      <div className="flex gap-2 max-w-[calc(100vw-16px)] overflow-hidden">
+      <div className="flex flex-col md:flex-row gap-3 max-w-full overflow-hidden">
         <div className="flex-1 min-w-0">
-          <div className="flex flex-1 border relative" style={{ maxWidth: '800px' }}>
-            <div className="flex flex-col bg-gray-900 border-r border-gray-700 pt-2">
+          <div className="flex flex-1 border border-white/15 rounded-md overflow-hidden relative" style={{ maxWidth: '800px' }}>
+            <div className="flex flex-col bg-white/5 border-r border-white/10 pt-2">
               {lineNumbers}
             </div>
             <textarea
@@ -287,14 +287,14 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
               value={value}
               onChange={(e) => onChange(e.target.value)}
               placeholder="Enter chordmark notation..."
-              className="flex-1 pt-2 px-2 pb-0 bg-black text-sm font-mono min-h-[300px] whitespace-pre flex-grow border-0 outline-none scrollbar-hide"
-              style={{ lineHeight: '16px', resize: 'none' }}
+              className="flex-1 pt-2 px-2 pb-0 bg-black text-chart font-mono min-h-[300px] whitespace-pre flex-grow border-0 outline-none scrollbar-hide"
+              style={{ lineHeight: 'var(--chart-line-height)', resize: 'none' }}
             />
           </div>
         </div>
 
         <div className="flex-1 min-w-0">
-          <div ref={previewRef} className="flex-1 p-2 border overflow-auto scrollbar-hide text-xs font-mono h-full">
+          <div ref={previewRef} className="flex-1 p-2 border border-white/15 rounded-md overflow-auto min-h-[120px] scrollbar-hide text-chart font-mono h-full">
             {previewMode === 'slides' && <SlideDisplay slides={slides} />}
             {previewMode === 'side-by-side' && (
               renderedOutputs.htmlChordsOnly || renderedOutputs.htmlLyricsOnly ? (

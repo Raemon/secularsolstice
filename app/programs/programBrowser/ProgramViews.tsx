@@ -32,9 +32,9 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
   const { isAdmin, canEdit: isLoggedIn, loading } = useUser();
   const showEditControls = canEdit && !!onEditClick && (!isLocked || isAdmin);
   const showLoginHint = !loading && !isLoggedIn;
-  const linkClass = (view: ProgramViewsProps['currentView']) => `text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
+  const linkClass = (view: ProgramViewsProps['currentView']) => `text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
   return (
-    <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-5 gap-y-0">
+    <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-0">
       <a href={`/programs/${programId}/script`} className={linkClass('script')}>
         Script
       </a>
@@ -69,7 +69,7 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       {showEditControls && (isEditing ? (
         <div className={`${onImportClick || onAssistantClick ? '' : 'ml-auto '}flex items-center gap-2`}>
           <button onClick={onCancelClick} disabled={isSaving} className="text-sm text-gray-400 hover:text-white disabled:opacity-50">Cancel</button>
-          <button onClick={onSaveClick} disabled={isSaving} className={`text-sm px-2 py-0.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-700' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
+          <button onClick={onSaveClick} disabled={isSaving} className={`text-xs leading-tight rounded-md px-3 py-1.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
         </div>
       ) : (
         <Tooltip content="Edit" placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
