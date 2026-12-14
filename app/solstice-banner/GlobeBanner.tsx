@@ -24,6 +24,11 @@ type GlobeBannerProps = {
   layout?: 'sidebar' | 'hero';
 };
 
+const heroAltitudeForViewport = () => {
+  if (typeof window === 'undefined') return 3.4;
+  return Math.max(3.4, 2.4 * window.innerHeight / window.innerWidth - 1);
+};
+
 function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) {
   const router = useRouter();
   const [shouldRender, setShouldRender] = useState(false);
@@ -89,7 +94,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   const defaultPointOfView = useMemo(() => ({
     lat: isHero ? 30 : 20,
     lng: isHero ? -85 : -70,
-    altitude: isHero ? 3.4 : 2.2,
+    altitude: isHero ? heroAltitudeForViewport() : 2.2,
   }), [isHero]);
 
   // Group programs by location (for programs mode)
