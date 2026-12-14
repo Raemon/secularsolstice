@@ -95,7 +95,7 @@ const BlogPage = ({ initialPosts }: BlogPageProps = {}) => {
         <Tooltip content="Show LessWrong posts" placement="bottom">
           <button onClick={() => setShowLW(!showLW)} aria-pressed={showLW} className={toggleButtonClass(showLW)}>LW {showLW ? '✓' : '○'}</button>
         </Tooltip>
-        <Tooltip content="Show SecularSolstice.wordpress.com posts" placement="bottom">
+        <Tooltip content="Show posts from the original SecularSolstice.com blog" placement="bottom">
           <button onClick={() => setShowSS(!showSS)} aria-pressed={showSS} className={toggleButtonClass(showSS)}>SS {showSS ? '✓' : '○'}</button>
         </Tooltip>
       </div>
