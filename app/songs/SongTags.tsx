@@ -132,14 +132,14 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
       }}
       placeholder="Add tag"
       disabled={isUpdatingTags}
-      className="w-24 text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
+      className="input-sized-text w-24 text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
     />
   );
 
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
       {tags.map(tag => (
-        <span key={tag} className="text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
+        <span key={tag} className="input-sized-text text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
           {tag}
           {!loading && (needsSignIn ? (
             <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
@@ -154,7 +154,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
               {filteredSuggestions.map((tag, index) => (
                 <div
                   key={tag}
-                  className={`text-xs px-3 py-1.5 text-white hover:text-primary cursor-pointer ${index === highlightedIndex ? 'text-primary' : 'hover:bg-white/10'}`}
+                  className={`input-sized-text text-xs px-3 py-1.5 text-white hover:text-primary cursor-pointer ${index === highlightedIndex ? 'text-primary' : 'hover:bg-white/10'}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => { handleAddTag(tag); setShowDropdown(false); setHighlightedIndex(-1); }}
                   onMouseEnter={() => setHighlightedIndex(index)}
