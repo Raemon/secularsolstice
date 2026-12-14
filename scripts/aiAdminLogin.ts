@@ -9,7 +9,7 @@
  * 
  * Default port is 3000. Pass a port number as argument if your server is on a different port.
  * 
- * Returns JSON with user info including the ID needed for admin API calls.
+ * Returns JSON with user info and the session cookie needed for admin API calls.
  */
 
 import path from 'path';
@@ -92,8 +92,9 @@ const login = async (port: string) => {
     console.log(`User ID: ${user.id}`);
     console.log(`Username: ${user.username}`);
     console.log(`Is Admin: ${user.is_admin}`);
-    console.log('\nUse this ID for admin API calls, e.g.:');
-    console.log(`curl "${baseUrl}/api/admin/users?requestingUserId=${user.id}"`);
+    const sessionCookie = response.headers.getSetCookie()[0]?.split(';')[0];
+    console.log('\nUse this session cookie for admin API calls, e.g.:');
+    console.log(`curl -H "Cookie: ${sessionCookie}" "${baseUrl}/api/admin/users"`);
     console.log('\nTo delete this user when done:');
     console.log(`npx tsx scripts/aiAdminLogin.ts delete`);
   } catch (error: any) {

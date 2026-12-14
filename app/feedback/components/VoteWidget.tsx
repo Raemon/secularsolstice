@@ -67,8 +67,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
     setIsLoading(true);
     setError(null);
     try {
-      const userParam = userId ? `&userId=${encodeURIComponent(userId)}` : '';
-      const response = await fetch(`/api/votes?versionId=${versionId}&category=${category}${userParam}`);
+      const response = await fetch(`/api/votes?versionId=${versionId}&category=${category}`);
       if (!response.ok) {
         throw new Error('Failed to load votes');
       }
@@ -124,7 +123,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       setIsSaving(true);
 
       try {
-        const response = await fetch(`/api/votes?versionId=${versionId}&userId=${encodeURIComponent(userId)}&category=${category}`, {
+        const response = await fetch(`/api/votes?versionId=${versionId}&category=${category}`, {
           method: 'DELETE',
         });
 
@@ -167,7 +166,6 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
         body: JSON.stringify({
           versionId,
           songId,
-          userId,
           weight: option.weight,
           type: option.label,
           category,

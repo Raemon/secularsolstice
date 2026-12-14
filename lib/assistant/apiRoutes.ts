@@ -1,4 +1,5 @@
 import { NextRequest } from 'next/server';
+import { SESSION_COOKIE, createToken } from '@/lib/session';
 import type { Actor } from './actor';
 
 // Every route under app/api, so Claude can reach the whole API by calling the handlers in-process. Left out: the password
@@ -90,8 +91,7 @@ const findRoute = (path: string) => {
 const isPlainObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** Calls the site's own route handler as the acting user: identity fields are always the actor's, except where an admin
- *  route names another user as its target. */
+/** Calls the site's own route handler as the acting user, with a session of their own. */
 export const callApi = async (
   actor: Actor,
   args: { method: string; path: string; query?: Record<string, string>; body?: unknown },
@@ -107,22 +107,18 @@ export const callApi = async (
     return { status: 403, data: { error: 'An AI account keeps the name its edits are signed with. Use identify to change it.' } };
   }
 
-  const isAdminRoute = path.startsWith('/api/admin/');
   const url = new URL(`http://internal${path}`);
   for (const [key, value] of Object.entries(args.query ?? {})) url.searchParams.set(key, String(value));
-  url.searchParams.set('requestingUserId', actor.userId);
-  if (!isAdminRoute) url.searchParams.set('userId', actor.userId);
 
   let body: string | undefined;
   if (method !== 'GET' && method !== 'HEAD') {
     const given = isPlainObject(args.body) ? { ...args.body } : {};
-    if ('currentUserId' in given) given.currentUserId = actor.userId;
-    if (isAdminRoute) given.requestingUserId = actor.userId;
-    else given.userId = actor.userId;
     if (method === 'POST' && !(actor.isAdmin && 'createdBy' in given)) given.createdBy = actor.username;
     body = JSON.stringify(given);
   }
-  const request = new NextRequest(url, { method, body, headers: body ? { 'Content-Type': 'application/json' } : undefined });
+  const headers = new Headers({ cookie: `${SESSION_COOKIE}=${await createToken(actor.userId, 'session')}` });
+  if (body) headers.set('Content-Type', 'application/json');
+  const request = new NextRequest(url, { method, body, headers });
   const response: unknown = await handler(request, { params: Promise.resolve(found.params) });
   if (!(response instanceof Response)) return { status: 500, data: { error: 'The route returned no response.' } };
   const text = await response.text();

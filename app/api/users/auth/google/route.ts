@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { claimGuestWithGoogle, mergeGuestInto } from '@/lib/accountMerge';
+import { getSessionUserId, startSession } from '@/lib/session';
 
 type GoogleProfile = { sub: string; email: string; name: string };
 
@@ -50,7 +51,7 @@ async function createGoogleAccount(profile: { sub: string; email: string | null 
   }
 }
 
-async function resolveAccount(profile: GoogleProfile, currentUserId?: string) {
+async function resolveAccount(profile: GoogleProfile, currentUserId: string | null) {
   const linkedId = await findLinkedAccount(profile);
   if (linkedId) {
     await mergeGuestInto(currentUserId, linkedId);
@@ -65,18 +66,18 @@ async function resolveAccount(profile: GoogleProfile, currentUserId?: string) {
 
 export async function POST(request: NextRequest) {
   try {
-    const { credential, currentUserId } = await request.json();
+    const { credential } = await request.json();
     if (!credential) return NextResponse.json({ error: 'Missing Google credential' }, { status: 400 });
 
     const profile = await verifyGoogleIdToken(credential);
     if (!profile) return NextResponse.json({ error: 'Google sign-in could not be verified' }, { status: 401 });
 
-    const userId = await resolveAccount(profile, currentUserId);
+    const userId = await resolveAccount(profile, await getSessionUserId(request));
     const rows = await sql`
       SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password
       FROM users WHERE id = ${userId}
     `;
-    return NextResponse.json(rows[0]);
+    return startSession(NextResponse.json(rows[0]), userId);
   } catch (error) {
     console.error('Error in Google auth:', error);
     return NextResponse.json({ error: 'Google sign-in failed' }, { status: 500 });

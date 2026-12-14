@@ -1,22 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { generateUsername } from '@/lib/usernameGenerator';
+import { getSessionUserId, startSession } from '@/lib/session';
+import { getPublicUserById } from '@/lib/usersRepository';
 
 export async function GET(request: NextRequest) {
-  const userId = request.nextUrl.searchParams.get('userId');
-  
-  if (!userId) {
-    return NextResponse.json({ error: 'userId is required' }, { status: 400 });
-  }
-
   try {
-    const result = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, (password_hash IS NOT NULL OR google_sub IS NOT NULL) AS has_password FROM users WHERE id = ${userId}`;
-    
-    if (result.length === 0) {
+    const userId = await getSessionUserId(request);
+    if (!userId) {
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
+    }
+
+    const user = await getPublicUserById(userId);
+    if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    return NextResponse.json(result[0]);
+    return NextResponse.json(user);
   } catch (error) {
     console.error('Error fetching user:', error);
     return NextResponse.json({ error: 'Failed to fetch user' }, { status: 500 });
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     while (attempts < maxAttempts) {
       try {
         const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
-        return NextResponse.json(result[0]);
+        return startSession(NextResponse.json(result[0]), result[0].id);
       } catch (insertError: any) {
         // Check if it's a duplicate key error
         if (insertError?.code === '23505' && insertError?.constraint === 'users_username_key') {
@@ -68,10 +68,11 @@ export async function POST(request: NextRequest) {
 export async function PATCH(request: NextRequest) {
   try {
     const body = await request.json();
-    const { userId, username, performedProgramIds } = body;
+    const { username, performedProgramIds } = body;
+    const userId = await getSessionUserId(request);
     
     if (!userId) {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     let result;

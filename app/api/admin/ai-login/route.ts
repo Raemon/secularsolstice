@@ -1,9 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { verifyPassword } from '@/lib/authUtils';
+import { startSession } from '@/lib/session';
 
 // Simple API endpoint for AI agents to login and get admin credentials
-// This endpoint returns the user object if credentials are valid
+// This endpoint returns the user object and sets the session cookie if credentials are valid
 export async function POST(request: NextRequest) {
   try {
     const { username, password } = await request.json();
@@ -46,14 +47,14 @@ export async function POST(request: NextRequest) {
     }
     
     // Return user info without password hash
-    return NextResponse.json({
+    return startSession(NextResponse.json({
       id: user.id,
       username: user.username,
       is_admin: user.is_admin,
       created_at: user.created_at,
       performed_program_ids: user.performed_program_ids,
       ever_set_username: user.ever_set_username,
-    });
+    }), user.id);
   } catch (error) {
     console.error('AI login error:', error);
     return NextResponse.json({ error: 'Login failed' }, { status: 500 });

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getVotesSummary, upsertVote, deleteVote } from '@/lib/votesRepository';
 import { getVersionById } from '@/lib/songsRepository';
 import sql from '@/lib/db';
+import { getSessionUserId } from '@/lib/session';
 
 const VALID_WEIGHTS = new Set([-3, -1, 0, 1, 2, 3]);
 const VALID_TYPES = new Set(['Hate', 'Dislike', 'Eh', 'Like', 'Love', 'Easy', 'Med', 'Hard']);
@@ -12,7 +13,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
     const category = searchParams.get('category');
-    const userId = searchParams.get('userId'); // Optional: for checking if user has voted
+    const userId = await getSessionUserId(request); // For checking if user has voted
 
     // Return all votes if no versionId provided (user_id excluded for privacy)
     if (!versionId) {
@@ -47,14 +48,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { versionId, songId, userId, weight, type, category } = body;
+    const { versionId, songId, weight, type, category } = body;
+    const userId = await getSessionUserId(request);
 
     if (!versionId) {
       return NextResponse.json({ error: 'versionId is required' }, { status: 400 });
     }
 
-    if (!userId || typeof userId !== 'string') {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+    if (!userId) {
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     if (typeof weight !== 'number' || !VALID_WEIGHTS.has(weight)) {
@@ -99,7 +101,7 @@ export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
-    const userId = searchParams.get('userId');
+    const userId = await getSessionUserId(request);
     const category = searchParams.get('category');
 
     if (!versionId) {
@@ -107,7 +109,7 @@ export async function DELETE(request: Request) {
     }
 
     if (!userId) {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     if (!category || !VALID_CATEGORIES.has(category)) {
