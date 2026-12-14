@@ -16,6 +16,8 @@ interface ChordmarkPlayerProps {
   onAutoPlayComplete?: () => void;
   onPlay?: () => void;
   transposeSteps?: number;
+  /** Shown after the playback controls, before the trailing controls. */
+  extraControls?: ReactNode;
   /** Shown at the end of the player bar. */
   trailingControls?: ReactNode;
   /** Shown instead of the player bar when the song has no chords to play. */
@@ -92,6 +94,7 @@ const ChordmarkPlayer = ({
   onAutoPlayComplete,
   onPlay,
   transposeSteps = 0,
+  extraControls,
   trailingControls,
   withoutChords = null,
 }: ChordmarkPlayerProps) => {
@@ -166,7 +169,7 @@ const ChordmarkPlayer = ({
   if (!hasChords) return withoutChords;
   
   return (
-    <div className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-gray-500 rounded-sm p-1.5 mb-4">
+    <div data-player-bar className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-gray-500 rounded-xl p-1.5 mb-4">
       <button
         onClick={togglePlayback}
         disabled={isLoading}
@@ -193,6 +196,7 @@ const ChordmarkPlayer = ({
           <option value="triplet">Triplet</option>
         </select>
       </ToolbarField>
+      {extraControls}
       {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
       {loadError && <span className="text-red-600">{loadError}</span>}
       {trailingControls && <div className="ml-auto flex items-center gap-2">{trailingControls}</div>}

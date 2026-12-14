@@ -645,6 +645,7 @@ export const listAllVersionsWithSongTitles = async () => {
   return rows as { id: string; songId: string; label: string; songTitle: string; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; }[];
 };
 
+// Prefers text over files such as PDFs and MIDIs, which programs can't show as lyrics or slides
 export const getLatestVersionBySongTitle = async (songTitle: string): Promise<SongVersionRecord | null> => {
   const rows = await sql`
     with latest_per_label as (
@@ -654,7 +655,7 @@ export const getLatestVersionBySongTitle = async (songTitle: string): Promise<So
     from latest_per_label v
     join songs s on v.song_id = s.id
     where LOWER(s.title) = LOWER(${songTitle}) and s.archived = false
-    order by v.created_at desc
+    order by (v.content is null), v.created_at desc
     limit 1
   `;
   const typedRows = rows as SongVersionResult[];
