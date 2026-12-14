@@ -60,9 +60,9 @@ const ProgramStructureNode = ({
 
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
-      <div className={`flex items-center gap-3 ${depth > 0 ? 'justify-between' : 'my-2'}`}>
+      <div className={`flex items-center justify-between gap-3 ${depth > 0 ? '' : 'my-2'}`}>
         {depth > 0 ? (
-          <Link href={`/programs/${current.id}`} className="text-2xl font-georgia hover:underline">
+          <Link href={`/programs/${current.id}`} className="min-w-0 truncate text-2xl font-georgia hover:underline">
             {current.title}
           </Link>
         ) : onCreateSubprogram && !dragDisabled && (

@@ -117,12 +117,12 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     }
   };
 
-  const optionClass = (index: number) => `flex justify-between items-center text-left text-sm px-2 py-1 hover:bg-white/20 ${index === selectedIndex ? 'bg-white/20' : ''}`;
+  const optionClass = (index: number) => `flex justify-between items-center gap-3 text-left text-sm px-3 py-1.5 hover:bg-white/10 ${index === selectedIndex ? 'bg-white/10' : ''}`;
 
   return (
-    <div ref={containerRef} className="relative">
+    <div ref={containerRef} className="relative shrink-0">
       <div className="relative flex items-center">
-        <svg aria-hidden className="absolute left-1 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <svg aria-hidden className="absolute left-0 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
           <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
         </svg>
         <input
@@ -131,11 +131,11 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
           onKeyDown={handleKeyDown}
           placeholder="Add songs/speeches..."
           aria-label="Add songs or speeches"
-          className="text-sm pl-6 pr-2 py-1 outline-none border-none bg-transparent"
+          className="w-48 sm:w-60 text-sm pl-5 pr-1 py-1.5 bg-transparent border-0 border-b border-white/25 hover:border-white/40 focus:border-white/60 transition-colors outline-none placeholder:text-gray-400"
         />
       </div>
       {optionCount > 0 && (
-        <div className="flex flex-col border border-gray-300 absolute top-full right-0 w-[calc(100vw-2rem)] sm:w-[400px] max-w-[400px] bg-black z-10">
+        <div className="absolute top-full right-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] max-h-80 overflow-y-auto py-1 rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60">
           {filteredVersions.map((version, index) => (
             <button
               type="button"
@@ -143,8 +143,8 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
               onClick={() => chooseOption(index)}
               className={optionClass(index)}
             >
-              <span><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
-              <span className="text-2xs text-gray-400 ml-2">{formatRelativeTimestamp(version.createdAt)}</span>
+              <span className="min-w-0 truncate"><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
+              <span className="text-2xs text-gray-400 shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
             </button>
           ))}
           {createOptions.map((option, offset) => {
@@ -154,9 +154,9 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
                 type="button"
                 key={option.kind}
                 onClick={() => chooseOption(index)}
-                className={`${optionClass(index)} ${offset === 0 && filteredVersions.length > 0 ? 'border-t border-gray-700' : ''}`}
+                className={`${optionClass(index)} ${offset === 0 && filteredVersions.length > 0 ? 'border-t border-white/10 mt-1 pt-2' : ''}`}
               >
-                <span>+ {option.label} <span className="text-gray-400">&ldquo;{searchTerm.trim()}&rdquo;</span></span>
+                <span className="min-w-0 truncate text-gray-300">+ {option.label} <span className="text-gray-400">&ldquo;{searchTerm.trim()}&rdquo;</span></span>
               </button>
             );
           })}
