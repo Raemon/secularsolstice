@@ -1,0 +1,138 @@
+'use client';
+
+import Link from 'next/link';
+import { usePathname } from 'next/navigation';
+import { useEffect, useRef, useState } from 'react';
+import { useUser } from '../contexts/UserContext';
+import DownloadAllSongsButton from '../songs/DownloadAllSongsButton';
+import { useCloseOnOutsideClick } from './useCloseOnOutsideClick';
+import { MAIN_LINKS, POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLinks';
+
+const iconProps = {
+  width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
+};
+
+const SongsIcon = () => (
+  <svg {...iconProps}>
+    <path d="M9 18V5l12-2v13" />
+    <circle cx="6" cy="18" r="3" />
+    <circle cx="18" cy="16" r="3" />
+  </svg>
+);
+
+const ProgramsIcon = () => (
+  <svg {...iconProps}>
+    <rect x="5" y="3" width="14" height="18" rx="2" />
+    <line x1="9" y1="8" x2="15" y2="8" />
+    <line x1="9" y1="12" x2="15" y2="12" />
+    <line x1="9" y1="16" x2="13" y2="16" />
+  </svg>
+);
+
+const BlogIcon = () => (
+  <svg {...iconProps}>
+    <path d="M12 20h9" />
+    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+  </svg>
+);
+
+const MoreIcon = () => (
+  <svg {...iconProps} fill="currentColor" stroke="none">
+    <circle cx="5" cy="12" r="2" />
+    <circle cx="12" cy="12" r="2" />
+    <circle cx="19" cy="12" r="2" />
+  </svg>
+);
+
+const MAIN_ICONS: Record<string, () => React.ReactElement> = {
+  '/songs': SongsIcon,
+  '/programs': ProgramsIcon,
+  '/blog': BlogIcon,
+};
+
+const tabClass = (active: boolean) =>
+  `flex-1 flex flex-col items-center justify-center gap-1 h-16 text-xs select-none transition-colors active:bg-white/10 ${active ? 'text-white' : 'text-gray-400'}`;
+
+const sheetLinkClass = (active: boolean) =>
+  `block px-5 py-4 text-base ${active ? 'text-white bg-white/5' : 'text-gray-300 active:bg-white/10'}`;
+
+const SheetSection = ({title, children}: {title: string; children: React.ReactNode}) => (
+  <div className="py-2 border-t border-[#2e3760] first:border-t-0">
+    <div className="px-5 pt-1 pb-1 text-xs uppercase tracking-wider text-gray-400">{title}</div>
+    {children}
+  </div>
+);
+
+const MoreSheet = ({open, pathname, isAdmin, onNavigate}: {open: boolean; pathname: string; isAdmin: boolean; onNavigate: () => void}) => (
+  <div
+    id="mobile-more-menu"
+    aria-hidden={!open}
+    className={`absolute left-0 right-0 bottom-full bg-[#1c2340] border-t border-[#2e3760] shadow-2xl max-h-[70dvh] overflow-y-auto origin-bottom transition-[opacity,transform,visibility] duration-200 ease-out ${open ? 'opacity-100 translate-y-0 visible' : 'opacity-0 translate-y-2 invisible pointer-events-none'}`}
+  >
+    <SheetSection title="Power User">
+      {POWER_USER_LINKS.map(link => (
+        <Link key={link.href} href={link.href} onClick={onNavigate} className={sheetLinkClass(pathname === link.href)}>{link.label}</Link>
+      ))}
+      <DownloadAllSongsButton className="px-5 py-4 text-base" />
+    </SheetSection>
+    {isAdmin && (
+      <SheetSection title="Admin">
+        {ADMIN_LINKS.map(link => (
+          <Link key={link.href} href={link.href} onClick={onNavigate} className={sheetLinkClass(pathname === link.href)}>{link.label}</Link>
+        ))}
+      </SheetSection>
+    )}
+  </div>
+);
+
+const MobileBottomNav = () => {
+  const pathname = usePathname() ?? '';
+  const { isAdmin } = useUser();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const navRef = useRef<HTMLElement>(null);
+  const closeMore = () => setMoreOpen(false);
+  useCloseOnOutsideClick(moreOpen, navRef, closeMore);
+
+  useEffect(() => {
+    setMoreOpen(false);
+  }, [pathname]);
+
+  if (isNavHidden(pathname)) return null;
+
+  return (
+    <>
+      <div className="lg:hidden h-[calc(4rem+env(safe-area-inset-bottom))] print:hidden" aria-hidden="true" />
+      <nav
+        ref={navRef}
+        aria-label="Main"
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] bg-[#1c2340] border-t border-[#2e3760] pb-[env(safe-area-inset-bottom)] print:hidden"
+      >
+        <MoreSheet open={moreOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMore} />
+        <div className="flex">
+          {MAIN_LINKS.map(link => {
+            const Icon = MAIN_ICONS[link.href];
+            const active = link.isActive(pathname);
+            return (
+              <Link key={link.href} href={link.href} aria-current={active ? 'page' : undefined} className={tabClass(active)}>
+                <Icon />
+                <span>{link.shortLabel}</span>
+              </Link>
+            );
+          })}
+          <button
+            onClick={() => setMoreOpen(!moreOpen)}
+            aria-expanded={moreOpen}
+            aria-controls="mobile-more-menu"
+            className={tabClass(moreOpen)}
+          >
+            <MoreIcon />
+            <span>More</span>
+          </button>
+        </div>
+      </nav>
+    </>
+  );
+};
+
+export default MobileBottomNav;
