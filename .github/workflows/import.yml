@@ -7,6 +7,9 @@ on:
   workflow_dispatch:
     # Allow manual trigger from GitHub Actions UI
 
+concurrency:
+  group: import
+
 jobs:
   import:
     runs-on: ubuntu-latest
@@ -28,3 +31,15 @@ jobs:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
           BLOB_READ_WRITE_TOKEN: ${{ secrets.BLOB_READ_WRITE_TOKEN }}
         run: yarn import:songs
+
+  keepalive:
+    # GitHub disables scheduled workflows after 60 days without commits. Re-enabling is widely used to
+    # reset that clock, but GitHub doesn't document that it does.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable import.yml --repo "$GITHUB_REPOSITORY"
