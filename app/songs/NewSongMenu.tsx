@@ -29,11 +29,10 @@ const NewSongMenu = () => {
   };
 
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={ref} onKeyDown={(e) => e.key === 'Escape' && close()}>
       <button
         type="button"
         onClick={() => setOpen(!open)}
-        onKeyDown={(e) => e.key === 'Escape' && close()}
         disabled={loading}
         aria-haspopup="menu"
         aria-expanded={open}

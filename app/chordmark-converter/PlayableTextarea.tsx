@@ -1,6 +1,6 @@
 'use client';
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import Tooltip from '../components/Tooltip';
 
 const MIN_HEIGHT_PX = 300;
@@ -20,12 +20,28 @@ const PlayableTextarea = ({ value, onChange, placeholder, onPlayLine, activeLine
   const [hoverLine, setHoverLine] = useState<number | null>(null);
   const lineCount = value ? value.split('\n').length : 0;
 
-  useLayoutEffect(() => {
+  const fitHeight = useCallback(() => {
     const textarea = textareaRef.current;
-    if (!textarea) return;
+    if (!textarea || !textarea.offsetWidth) return;
     textarea.style.height = 'auto';
     textarea.style.height = `${Math.max(textarea.scrollHeight, MIN_HEIGHT_PX)}px`;
-  }, [value]);
+  }, []);
+
+  useLayoutEffect(fitHeight, [value, fitHeight]);
+
+  // Re-fit when the width changes, including when a hidden tab becomes visible.
+  useEffect(() => {
+    const textarea = textareaRef.current;
+    if (!textarea) return;
+    let lastWidth = textarea.offsetWidth;
+    const observer = new ResizeObserver(() => {
+      if (textarea.offsetWidth === lastWidth) return;
+      lastWidth = textarea.offsetWidth;
+      fitHeight();
+    });
+    observer.observe(textarea);
+    return () => observer.disconnect();
+  }, [fitHeight]);
 
   const lineAt = (clientY: number) => {
     const textarea = textareaRef.current;

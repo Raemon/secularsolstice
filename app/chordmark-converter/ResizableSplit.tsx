@@ -59,9 +59,10 @@ const ResizableSplit = ({ left, right, storageKey }: { left: Tab; right: Tab; st
           aria-valuemin={MIN_SPLIT}
           aria-valuemax={MAX_SPLIT}
           tabIndex={0}
-          onPointerDown={(e) => { isDragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
+          onPointerDown={(e) => { e.preventDefault(); isDragging.current = true; e.currentTarget.setPointerCapture(e.pointerId); }}
           onPointerMove={(e) => { if (isDragging.current) setSplit(splitAt(e.clientX)); }}
-          onPointerUp={(e) => { isDragging.current = false; commit(splitAt(e.clientX)); }}
+          onPointerUp={(e) => { if (isDragging.current) commit(splitAt(e.clientX)); isDragging.current = false; }}
+          onLostPointerCapture={() => { isDragging.current = false; }}
           onDoubleClick={() => commit(DEFAULT_SPLIT)}
           onKeyDown={(e) => {
             if (e.key === 'ArrowLeft') commit(clampSplit(split - 2));

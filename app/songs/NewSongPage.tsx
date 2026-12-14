@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import camelCase from 'lodash/camelCase';
 import CreateVersionForm from './CreateVersionForm';
@@ -10,6 +10,7 @@ import { postNewVersion } from './useCreateVersion';
 import { splitFilename } from './FilenameField';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
+import useSignInPrompt from '../components/useSignInPrompt';
 
 export type NewSongKind = 'song' | 'speech';
 
@@ -43,12 +44,17 @@ const BackArrow = ({ onClick }: { onClick: () => void }) => (
 const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
   const router = useRouter();
   const { userName } = useUser();
+  const userNameRef = useRef(userName);
+  userNameRef.current = userName;
   const { refetch } = useSongs();
   const [title, setTitle] = useState('');
   const [readme, setReadme] = useState('');
   const [form, setForm] = useState<VersionForm>(() => ({ ...emptyVersionForm, label: `.${defaultExtension(kind)}` }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const { requireSignIn, signInModal } = useSignInPrompt();
+  // What a failed submit already created, so a retry finishes the job instead of hitting the unique-title constraint.
+  const created = useRef<{ songId?: string; hasReadme?: boolean }>({});
 
   const noun = kindNoun(kind);
   const labelPlaceholder = camelCase(title) || 'untitled';
@@ -66,12 +72,17 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
     if (!trimmedTitle) { setError('Title is required'); return; }
     setIsSubmitting(true);
     setError(null);
+    const userName = userNameRef.current;
     try {
-      const song = await createSong({ title: trimmedTitle, kind, createdBy: userName });
-      await postNewVersion({ songId: song.id, form: { ...emptyVersionForm, label: README_LABEL, content: readme.trim() }, previousVersionId: null, userName });
-      const version = await postNewVersion({ songId: song.id, form: { ...form, label: versionLabel }, previousVersionId: null, userName });
+      const songId = created.current.songId ?? (await createSong({ title: trimmedTitle, kind, createdBy: userName })).id;
+      created.current.songId = songId;
+      if (!created.current.hasReadme) {
+        await postNewVersion({ songId, form: { ...emptyVersionForm, label: README_LABEL, content: readme.trim() }, previousVersionId: null, userName });
+        created.current.hasReadme = true;
+      }
+      const version = await postNewVersion({ songId, form: { ...form, label: versionLabel }, previousVersionId: null, userName });
       await refetch();
-      router.push(`/songs/${song.id}/${version.id}`);
+      router.push(`/songs/${songId}/${version.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to create ${kind}`);
       setIsSubmitting(false);
@@ -108,7 +119,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
           <CreateVersionForm
             form={form}
             onFormChange={updateForm}
-            onSubmit={submit}
+            onSubmit={() => requireSignIn(submit)}
             onCancel={backToList}
             isSubmitting={isSubmitting}
             error={error}
@@ -118,6 +129,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
           />
         </div>
       </main>
+      {signInModal}
     </div>
   );
 };
