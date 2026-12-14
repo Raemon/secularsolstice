@@ -4,7 +4,7 @@ import { useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
-import type { SongComment } from './groupCommentsByProgram';
+import type { SongComment } from '@/lib/commentTypes';
 
 interface CommentBoxProps {
   currentVersionId: string;
@@ -16,7 +16,7 @@ interface CommentBoxProps {
   onCommentPosted: (comment: SongComment) => void;
 }
 
-const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment...', autoFocus, className = 'mb-4', onCancel, onCommentPosted }: CommentBoxProps) => {
+const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment...', autoFocus, className, onCancel, onCommentPosted }: CommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);

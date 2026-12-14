@@ -1,6 +1,4 @@
-import type { CommentProgram, SongCommentRecord } from '@/lib/commentsRepository';
-
-export type SongComment = SongCommentRecord;
+import type { CommentProgram, SongComment } from '@/lib/commentTypes';
 
 export interface ProgramCommentGroup {
   program: CommentProgram;

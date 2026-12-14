@@ -3,7 +3,8 @@ CREATE INDEX comments_program_id_idx ON comments USING btree (program_id);
 
 -- Backfill: file each existing comment under the latest live top-level program
 -- using its version that existed when the comment was written, or else the
--- earliest such program. Mirrors getProgramsContainingVersion.
+-- earliest such program. Like getProgramsContainingVersion, except a parent
+-- must itself be a top-level program.
 WITH latest_versions AS (
   SELECT DISTINCT ON (program_id) *
   FROM program_versions
