@@ -9,7 +9,7 @@ import { useCloseOnOutsideClick } from './useCloseOnOutsideClick';
 import { MAIN_LINKS, POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLinks';
 
 const iconProps = {
-  width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
+  width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
   strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
 };
 
@@ -34,7 +34,10 @@ const ProgramsIcon = () => (
 
 const BlogIcon = () => (
   <svg {...iconProps}>
-    <path d="M16 3l5 5L9 20H4v-5Z" />
+    <path d="M8 3h9a2 2 0 0 1 2 2v12" />
+    <rect x="4" y="7" width="11" height="14" rx="2" />
+    <line x1="7" y1="12" x2="12" y2="12" />
+    <line x1="7" y1="16" x2="12" y2="16" />
   </svg>
 );
 
@@ -53,7 +56,7 @@ const MAIN_ICONS: Record<string, () => React.ReactElement> = {
 };
 
 const tabClass = (active: boolean) =>
-  `flex-1 flex flex-col items-center justify-center gap-1 h-16 text-xs select-none transition-colors active:bg-white/10 ${active ? 'text-white' : 'text-gray-400'}`;
+  `flex-1 flex flex-col items-center justify-center gap-0.5 h-14 text-[11px] select-none transition-colors active:bg-white/10 ${active ? 'text-white' : 'text-gray-400'}`;
 
 const sheetLinkClass = (active: boolean) =>
   `block px-5 py-4 text-base ${active ? 'text-white bg-white/5' : 'text-gray-300 active:bg-white/10'}`;
@@ -103,7 +106,7 @@ const MobileBottomNav = () => {
 
   return (
     <>
-      <div className="lg:hidden h-[calc(4rem+env(safe-area-inset-bottom))] print:hidden" aria-hidden="true" />
+      <div className="lg:hidden h-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden" aria-hidden="true" />
       <nav
         ref={navRef}
         aria-label="Main"
