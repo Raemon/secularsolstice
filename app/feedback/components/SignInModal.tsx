@@ -8,11 +8,10 @@ type SignInModalProps = {
   visible: boolean;
   onClose: () => void;
   onSuccess: (user: User) => void;
-  currentUserId: string | null;
   initialMode?: 'login' | 'register';
 };
 
-const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode = 'login' }: SignInModalProps) => {
+const SignInModal = ({ visible, onClose, onSuccess, initialMode = 'login' }: SignInModalProps) => {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [email, setEmail] = useState('');
@@ -39,7 +38,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
       const response = await fetch('/api/users/auth/google', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential, currentUserId }),
+        body: JSON.stringify({ credential }),
       });
       const data = await response.json();
       if (response.ok) completeSignIn(data);
@@ -66,7 +65,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
       const response = await fetch('/api/users/auth', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: username.trim(), password, email: email.trim(), currentUserId, mode: submitMode }),
+        body: JSON.stringify({ username: username.trim(), password, email: email.trim(), mode: submitMode }),
       });
       if (response.ok) {
         completeSignIn(await response.json());

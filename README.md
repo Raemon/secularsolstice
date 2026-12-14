@@ -14,6 +14,8 @@ pnpm dev
 bun dev
 ```
 
+The server needs a `DATABASE_URL`, and a `SESSION_SECRET` of at least 32 characters (`openssl rand -hex 32`) that signs login cookies and MCP tokens. Changing `SESSION_SECRET` logs everyone out.
+
 Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
 
 You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.

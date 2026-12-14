@@ -1,17 +1,11 @@
 import { NextResponse } from 'next/server';
 import { archiveProgram } from '@/lib/programsRepository';
-import { getUsernameById } from '@/lib/usersRepository';
+import { getSessionUser } from '@/lib/session';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    let username: string | null = null;
-    try {
-      const body = await request.json();
-      username = await getUsernameById(body.userId);
-    } catch {
-      // No body or invalid JSON is fine, username stays null
-    }
+    const username = (await getSessionUser(request))?.username ?? null;
     const program = await archiveProgram(id, username);
     return NextResponse.json({ program });
   } catch (error) {

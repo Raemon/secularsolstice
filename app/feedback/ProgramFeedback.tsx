@@ -133,7 +133,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   const loadUserFeedback = useCallback(async () => {
     if (!selectedProgramId || !userId) return;
     try {
-      const response = await fetch(`/api/programs/user-feedback?programId=${selectedProgramId}&userId=${encodeURIComponent(userId)}`);
+      const response = await fetch(`/api/programs/user-feedback?programId=${selectedProgramId}`);
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         throw new Error(errorData.error || 'Failed to load user feedback');

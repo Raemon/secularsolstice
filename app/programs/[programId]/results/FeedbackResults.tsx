@@ -15,7 +15,6 @@ type VoteRecord = {
   songId: string;
   createdAt: string;
   category: string;
-  userId?: string | null;
   isPerformer?: boolean;
 };
 
@@ -32,7 +31,6 @@ type Comment = {
   id: string;
   version_id: string;
   content: string;
-  user_id: string | null;
   created_at: string;
   version_label?: string;
 };

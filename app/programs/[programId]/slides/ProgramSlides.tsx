@@ -9,7 +9,6 @@ import type { Slide } from '../../../../src/components/slides/types';
 import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
 import SlideVersionEditor from '../../../songs/SlideVersionEditor';
 import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
-import { useUser } from '../../../contexts/UserContext';
 import type { Program, VersionOption, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
 import DownloadSlidesButton from './DownloadSlidesButton';
@@ -23,7 +22,6 @@ type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; 
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
-  const { userId } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [fullVersions, setFullVersions] = useState<Record<string, SongVersion>>({});
@@ -495,7 +493,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         body: JSON.stringify({
           elementIds: program.elementIds.map(id => (id === oldVersionId ? newVersionId : id)),
           programIds: program.programIds,
-          userId,
         }),
       });
       if (!response.ok) {

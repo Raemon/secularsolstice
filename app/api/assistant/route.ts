@@ -1,5 +1,6 @@
 import Anthropic from '@anthropic-ai/sdk';
 import { resolveActor } from '@/lib/assistant/actor';
+import { getSessionUserId } from '@/lib/session';
 import { REFERENCE, TOOL_DEFINITIONS, WRITE_TOOLS, runTool } from '@/lib/assistant/tools';
 import { ASK_EFFORTS, ASK_MODELS, DEFAULT_SEARCH_MODEL, type AskEvent, type ToolRun } from '@/app/programs/assistant/protocol';
 
@@ -37,7 +38,7 @@ export async function POST(request: Request) {
     return Response.json({ error: 'Not JSON.' }, { status: 400 });
   }
   if (!isRecord(body)) return Response.json({ error: 'Not an object.' }, { status: 400 });
-  const actor = await resolveActor(body.userId);
+  const actor = await resolveActor(await getSessionUserId(request));
   if ('error' in actor) return Response.json({ error: actor.error }, { status: actor.status });
   const model = ASK_MODELS.find(m => m.id === body.model)?.id;
   const effort = ASK_EFFORTS.find(e => e.id === body.effort)?.id;

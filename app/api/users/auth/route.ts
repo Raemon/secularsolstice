@@ -3,6 +3,7 @@ import sql from '@/lib/db';
 import { hashPassword, verifyPassword } from '@/lib/authUtils';
 import { AuthBody, DbUser } from '@/app/user/types';
 import { mergeGuestInto } from '@/lib/accountMerge';
+import { getSessionUserId, startSession } from '@/lib/session';
 
 function validateInput(body: AuthBody) {
   if (!body.username || !body.password) {
@@ -18,7 +19,7 @@ function validateInput(body: AuthBody) {
 }
 
 function stripPrivateFields(user: DbUser) {
-  const { password_hash: _, email: __, ...safeUser } = user;
+  const { password_hash: _, email: __, google_sub: ___, ...safeUser } = user;
   return safeUser;
 }
 
@@ -31,7 +32,7 @@ async function saveEmailIfMissing(user: DbUser, email?: string) {
   `;
 }
 
-async function handleLogin(existingUser: DbUser[], password: string, email?: string, currentUserId?: string) {
+async function handleLogin(existingUser: DbUser[], password: string, email: string | undefined, currentUserId: string | null) {
   if (existingUser.length === 0) {
     return NextResponse.json({ error: 'User not found' }, { status: 404 });
   }
@@ -42,12 +43,12 @@ async function handleLogin(existingUser: DbUser[], password: string, email?: str
   if (passwordMatches) {
     await saveEmailIfMissing(existingUser[0], email);
     await mergeGuestInto(currentUserId, existingUser[0].id);
-    return NextResponse.json(stripPrivateFields(existingUser[0]));
+    return startSession(NextResponse.json(stripPrivateFields(existingUser[0])), existingUser[0].id, existingUser[0]);
   }
   return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 }
 
-async function handleRegister(existingUser: DbUser[], username: string, password: string, email?: string, currentUserId?: string) {
+async function handleRegister(existingUser: DbUser[], username: string, password: string, email: string | undefined, currentUserId: string | null) {
   if (existingUser.length > 0) {
     return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
   }
@@ -56,11 +57,11 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     const result = await sql`
       UPDATE users 
       SET username = ${username}, password_hash = ${passwordHash}, email = ${email ?? null}, ever_set_username = true 
-      WHERE id = ${currentUserId} 
+      WHERE id = ${currentUserId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false
       RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
     `;
     if (result.length > 0) {
-      return NextResponse.json(result[0]);
+      return startSession(NextResponse.json(result[0]), result[0].id, { password_hash: passwordHash, google_sub: null });
     }
   }
   const result = await sql`
@@ -68,13 +69,14 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     VALUES (${username}, ${passwordHash}, ${email ?? null}, true) 
     RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
   `;
-  return NextResponse.json(result[0]);
+  return startSession(NextResponse.json(result[0]), result[0].id, { password_hash: passwordHash, google_sub: null });
 }
 
 export async function POST(request: NextRequest) {
   try {
     const body: AuthBody = await request.json();
-    const { username, password, currentUserId, mode } = body;
+    const { username, password, mode } = body;
+    const currentUserId = await getSessionUserId(request);
     const email = body.email?.trim() || undefined;
 
     const validationError = validateInput(body);
@@ -82,13 +84,13 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validationError.error }, { status: validationError.status });
     }
 
-    const existingUser = await sql`SELECT id, username, password_hash, email, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
+    const existingUser = await sql`SELECT id, username, password_hash, google_sub, email, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
 
     if (mode === 'login') {
-      return handleLogin(existingUser, password, email, currentUserId);
+      return await handleLogin(existingUser, password, email, currentUserId);
     }
     if (mode === 'register') {
-      return handleRegister(existingUser, username, password, email, currentUserId);
+      return await handleRegister(existingUser, username, password, email, currentUserId);
     }
   } catch (error: any) {
     console.error('Error in auth:', error);
