@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdmin } from '@/lib/adminAuth';
 
-const BACKUP_FILENAME = /^(db-backup|pre-restore)-\d{4}-\d{2}-\d{2}-\d{6}\.sql\.gz$/;
-
 export async function POST(request: NextRequest) {
   const { searchParams } = new URL(request.url);
   const requestingUserId = searchParams.get('requestingUserId');
@@ -19,9 +17,6 @@ export async function POST(request: NextRequest) {
     const { filename } = body;
     if (!filename || typeof filename !== 'string') {
       return NextResponse.json({ error: 'Filename is required' }, { status: 400 });
-    }
-    if (!BACKUP_FILENAME.test(filename)) {
-      return NextResponse.json({ error: 'Not a database backup filename' }, { status: 400 });
     }
 
     const response = await fetch(
