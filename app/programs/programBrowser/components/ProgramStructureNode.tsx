@@ -98,7 +98,7 @@ const ProgramStructureNode = ({
         />
       </div>
       {!dragDisabled && (
-        <div className={`sm:opacity-0 sm:focus-within:opacity-100 transition-opacity ${depth === 0 ? 'sm:group-hover/top:opacity-100' : 'sm:group-hover/sub:opacity-100'}`}>
+        <div className={`[@media(hover:hover)]:opacity-0 focus-within:opacity-100 transition-opacity ${depth === 0 ? '[@media(hover:hover)]:group-hover/top:opacity-100' : '[@media(hover:hover)]:group-hover/sub:opacity-100'}`}>
           <AddElementControls
             programId={current.id}
             versions={versions}

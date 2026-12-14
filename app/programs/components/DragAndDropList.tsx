@@ -86,7 +86,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
       <div
         onDragOver={(e) => handleDragOver(e, items.length)}
         onDrop={(e) => handleDrop(e, items.length)}
-        className="h-3"
+        className="h-5"
       />
     </div>
   );
