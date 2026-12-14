@@ -5,7 +5,7 @@ CRITICAL: Do not add trailing whitespace or extra newlines at the end of files. 
 When you need to test admin features, use the aiAdminLogin script.
 
 ### Programmatic Login (creates user automatically)
-Run this script to create the admin user and login:
+Run this script to create the admin user and login. It sets a new random password each run, prints it with a session cookie, and refuses to run against the production database:
 ```bash
 npx tsx scripts/aiAdminLogin.ts [PORT]
 ```
@@ -16,24 +16,16 @@ Default port is 3000. Check the terminal output for the actual port (often 3000 
 npx tsx scripts/aiAdminLogin.ts delete
 ```
 
-Or use curl directly:
-```bash
-curl -c cookies.txt -X POST http://localhost:PORT/api/admin/ai-login \
-  -H "Content-Type: application/json" \
-  -d '{"username": "ai-test-admin", "password": "aiTestAdmin2026!"}'
-```
-Both start a session and return the user object with `id`, `username`, `is_admin`, etc.
-
 ### Browser-Based Testing
 1. Navigate to the site (check terminal for port - often 3000 or 3002)
 2. Click "Sign in" button in the header
-3. Enter username: `ai-test-admin`, password: `aiTestAdmin2026!`
+3. Enter username `ai-test-admin` and the password the script printed
 4. Navigate to `/admin` to access admin dashboard
 
 ### Testing Admin API Endpoints
-Admin API endpoints identify you by the signed `session` cookie (see `lib/session.ts`; the server needs `SESSION_SECRET`). After logging in with the curl command above:
+Admin API endpoints identify you by the signed `session` cookie (see `lib/session.ts`; the server needs `SESSION_SECRET`). Use the cookie the script printed:
 ```bash
-curl -b cookies.txt http://localhost:PORT/api/admin/users
+curl -H "Cookie: session=..." http://localhost:PORT/api/admin/users
 ```
 
 ### Key Admin Pages
