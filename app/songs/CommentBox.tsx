@@ -1,7 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
+import useSignInPrompt from '../components/useSignInPrompt';
+import Tooltip from '../components/Tooltip';
 
 interface CommentBoxProps {
   currentVersionId: string;
@@ -19,6 +21,8 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { userName, userId, loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -54,22 +58,26 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
 
   if (loading) return null;
 
-  if (!userName) {
-    return (
-      <p className="text-gray-400 text-xs mb-4 italic">Sign in (top right) to post comments</p>
-    );
-  }
+  const textarea = (
+    <textarea
+      ref={textareaRef}
+      value={newComment}
+      onChange={(e) => setNewComment(e.target.value)}
+      onFocus={(e) => {
+        if (!needsSignIn) return;
+        e.currentTarget.blur();
+        requireSignIn(() => textareaRef.current?.focus());
+      }}
+      placeholder="Add a comment..."
+      className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
+      rows={3}
+      disabled={isSubmitting}
+    />
+  );
 
   return (
     <form onSubmit={handleSubmit} className="mb-4">
-      <textarea
-        value={newComment}
-        onChange={(e) => setNewComment(e.target.value)}
-        placeholder="Add a comment..."
-        className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
-        rows={3}
-        disabled={isSubmitting}
-      />
+      {needsSignIn ? <Tooltip content="Log in to comment" placement="top-start" wrapperClassName="block w-full">{textarea}</Tooltip> : textarea}
       <div className="flex justify-end mt-2">
         <button
           type="submit"
@@ -80,6 +88,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         </button>
       </div>
       {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+      {signInModal}
     </form>
   );
 };

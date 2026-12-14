@@ -13,6 +13,7 @@ import type { SongVersion } from './types';
 import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
+import useSignInPrompt from '../components/useSignInPrompt';
 import { headerActionClasses } from './headerActionClasses';
 import { sectionHeadingClass } from './sectionHeadingClass';
 
@@ -53,7 +54,8 @@ export type VersionDetailBodyProps = {
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
 export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, hidePastUsage = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
-  const { canEdit, loading, isAdmin } = useUser();
+  const { isAdmin } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (isCreatingVersion && newVersionForm) {
     return (
@@ -74,7 +76,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
     );
   }
 
-  const editButton = <EditButton disabled={isSubmitting || isArchiving || !canEdit} onClick={onCreateVersionClick ?? (() => {})} />;
+  const editButton = <EditButton disabled={isSubmitting || isArchiving} onClick={() => requireSignIn(onCreateVersionClick ?? (() => {}))} />;
 
   return (
     <div className="group/version">
@@ -100,11 +102,12 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           Slides
         </a>
         <GithubIOLink songTitle={songTitle} tags={tags} version={version} previousVersions={previousVersions} />
-        {canEdit || loading ? editButton : (
+        {needsSignIn ? (
           <Tooltip content="Log in to edit" placement="left-start" wrapperClassName="flex">
             {editButton}
           </Tooltip>
-        )}
+        ) : editButton}
+        {signInModal}
       </div>
       <VersionContent version={version} />
       {!hideComments && songId && version.id && version.id !== 'new' && (
