@@ -27,7 +27,6 @@ const ListDensityToggle = ({density, onChange}: {density: ListDensity; onChange:
         type="button"
         onClick={() => onChange(isCompact ? 'expanded' : 'compact')}
         aria-label={label}
-        aria-pressed={!isCompact}
         className={`${toolbarButtonClass} flex items-center text-gray-400`}
       >
         {isCompact ? <CompactIcon /> : <ExpandedIcon />}
