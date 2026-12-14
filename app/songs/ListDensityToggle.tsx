@@ -1,7 +1,6 @@
 'use client';
 
 import Tooltip from '../components/Tooltip';
-import { toolbarButtonClass } from '../components/toolbarButtonClass';
 
 export type ListDensity = 'compact' | 'expanded';
 
@@ -27,7 +26,7 @@ const ListDensityToggle = ({density, onChange}: {density: ListDensity; onChange:
         type="button"
         onClick={() => onChange(isCompact ? 'expanded' : 'compact')}
         aria-label={label}
-        className={`${toolbarButtonClass} flex items-center text-gray-400`}
+        className="flex items-center p-2 md:p-1.5 rounded-md text-gray-400 transition-colors hover:text-white"
       >
         {isCompact ? <CompactIcon /> : <ExpandedIcon />}
       </button>
