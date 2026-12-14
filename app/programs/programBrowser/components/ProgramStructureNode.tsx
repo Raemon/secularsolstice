@@ -77,7 +77,7 @@ const ProgramStructureNode = ({
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       {depth > 0 ? (
         <div className="flex items-center gap-2 group/section">
-          <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-4xl font-georgia hover:underline">
+          <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-3xl leading-tight font-georgia hover:underline">
             {current.title}
           </Link>
           {onRemove && (
