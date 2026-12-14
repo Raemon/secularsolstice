@@ -56,7 +56,7 @@ const MAIN_ICONS: Record<string, () => React.ReactElement> = {
 };
 
 const tabClass = (active: boolean) =>
-  `flex-1 flex flex-col items-center justify-center gap-1 h-16 text-[11px] select-none transition-colors active:bg-white/10 ${active ? 'text-white' : 'text-gray-400'}`;
+  `flex-1 flex flex-col items-center justify-center gap-0.5 h-14 text-[11px] select-none transition-colors active:bg-white/10 ${active ? 'text-white' : 'text-gray-400'}`;
 
 const sheetLinkClass = (active: boolean) =>
   `block px-5 py-4 text-base ${active ? 'text-white bg-white/5' : 'text-gray-300 active:bg-white/10'}`;
@@ -106,7 +106,7 @@ const MobileBottomNav = () => {
 
   return (
     <>
-      <div className="lg:hidden h-[calc(4rem+env(safe-area-inset-bottom))] print:hidden" aria-hidden="true" />
+      <div className="lg:hidden h-[calc(3.5rem+env(safe-area-inset-bottom))] print:hidden" aria-hidden="true" />
       <nav
         ref={navRef}
         aria-label="Main"
