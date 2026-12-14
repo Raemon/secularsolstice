@@ -24,6 +24,11 @@ type GlobeBannerProps = {
   layout?: 'sidebar' | 'hero';
 };
 
+const heroAltitudeForViewport = () => {
+  if (typeof window === 'undefined') return 3.4;
+  return Math.max(3.4, 2.4 * window.innerHeight / window.innerWidth - 1);
+};
+
 function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) {
   const router = useRouter();
   const [shouldRender, setShouldRender] = useState(false);
@@ -89,7 +94,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   const defaultPointOfView = useMemo(() => ({
     lat: isHero ? 30 : 20,
     lng: isHero ? -85 : -70,
-    altitude: isHero ? 4 : 2.2,
+    altitude: isHero ? heroAltitudeForViewport() : 2.2,
   }), [isHero]);
 
   // Group programs by location (for programs mode)
@@ -186,7 +191,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   }
 
   const wrapperClassName = isHero
-    ? 'relative w-full h-[70svh] pointer-events-none overflow-hidden'
+    ? 'relative w-full h-[56svh] pointer-events-none overflow-hidden'
     : 'fixed top-0 right-0 w-[50vw] h-full hidden min-[1100px]:block pointer-events-none z-[1] overflow-hidden';
 
   return (
@@ -216,7 +221,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
     
       
       {/* Globe container */}
-      <div className={`absolute right-0 w-full h-[calc(100vh+120px)] transition-opacity duration-300 z-0 pointer-events-auto ${isHero ? '-top-[15svh]' : 'top-0'}`}>
+      <div className={`absolute right-0 w-full h-[calc(100vh+120px)] transition-opacity duration-300 z-0 pointer-events-auto ${isHero ? '-top-[calc(22svh-10px)]' : 'top-0'}`}>
         <SolsticeGlobe3D 
           pointsData={pointsData}
           defaultPointOfView={defaultPointOfView}
