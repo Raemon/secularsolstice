@@ -9,6 +9,7 @@ import type { SongVersion } from '../../songs/types';
 import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
 import ProgramViews from './ProgramViews';
+import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
 import Link from 'next/link';
@@ -34,6 +35,8 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const pathname = usePathname();
   const router = useRouter();
   const { userName, canEdit, canUseClaude, isAdmin, loading: isLoadingUser } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+  const showsClaude = canUseClaude || needsSignIn;
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
@@ -573,7 +576,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               />
             </div>
             <div className="mt-3 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude ? () => setIsImportOpen(true) : undefined} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={showsClaude ? () => setIsImportOpen(true) : undefined} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}
@@ -583,10 +586,10 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               selectedVersionId={selectedVersion?.id}
               onVersionClick={handleVersionClickWithEditClose}
               onReorderElements={handleReorderElements}
-              onChangeVersion={handleChangeVersion}
+              onChangeVersion={(programId, oldId, newId) => requireSignIn(() => void handleChangeVersion(programId, oldId, newId))}
               onAddElement={handleAddElement}
               onRemoveElement={handleRemoveElement}
-              canEdit={canEdit}
+              canEdit={canEdit || needsSignIn}
               isEditing={isEditingProgram}
               onSongCreated={() => loadVersionOptions()}
               onCreateSubprogram={handleCreateSubprogram}
@@ -630,6 +633,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
         </div>
       </div>
     </div>
+      {signInModal}
       {isAssistantOpen && (
         <aside className="fixed bottom-0 right-0 top-0 lg:top-[45px] z-[110] lg:z-[90] w-full sm:w-[var(--assistant-width)]">
           <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={() => void refreshAfterAssistant()} onClose={() => setIsAssistantOpen(false)} />

@@ -1,11 +1,13 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import groupBy from 'lodash/groupBy';
 import type { SongVersion } from './types';
 import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import Tooltip from '../components/Tooltip';
+import useSignInPrompt from '../components/useSignInPrompt';
 
 const README = 'README.md';
 
@@ -31,18 +33,19 @@ const PencilIcon = () => (
 const rowClass = (isActive: boolean) =>
   `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-400 hover:text-white hover:border-white/50'}`;
 
-const VersionRow = ({songId, version, isActive, onEdit}: {
+const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
   songId: string;
   version: SongVersion;
   isActive: boolean;
   onEdit?: (version: SongVersion) => void;
+  needsSignIn: boolean;
 }) => (
   <li className="group flex items-center gap-2">
     <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs`} aria-current={isActive ? 'page' : undefined}>
       {version.label}
     </Link>
     {onEdit && (
-      <Tooltip content="Edit" placement="right">
+      <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right">
         <button
           type="button"
           onClick={() => onEdit(version)}
@@ -56,18 +59,29 @@ const VersionRow = ({songId, version, isActive, onEdit}: {
   </li>
 );
 
-const NewVersionRow = ({songId, isActive}: {songId: string; isActive: boolean}) => {
-  const { canEdit, loading } = useUser();
-  const link = (
-    <Link href={`/songs/${songId}?new=1`} className={`${rowClass(isActive)} block italic text-xs`} aria-current={isActive ? 'page' : undefined}>
-      New Version
-    </Link>
-  );
-  if (canEdit || loading) return <li className="flex">{link}</li>;
+const NewVersionRow = ({songId, isActive, needsSignIn, requireSignIn}: {
+  songId: string;
+  isActive: boolean;
+  needsSignIn: boolean;
+  requireSignIn: (action: () => void) => void;
+}) => {
+  const router = useRouter();
+  const href = `/songs/${songId}?new=1`;
+  if (!needsSignIn) {
+    return (
+      <li className="flex">
+        <Link href={href} className={`${rowClass(isActive)} block italic text-xs`} aria-current={isActive ? 'page' : undefined}>
+          New Version
+        </Link>
+      </li>
+    );
+  }
   return (
     <li className="flex">
-      <Tooltip content="Log in to add a version" placement="right">
-        <span className={`${rowClass(false)} block italic text-xs opacity-75 cursor-not-allowed`}>New Version</span>
+      <Tooltip content="Log in to add a version" placement="right" wrapperClassName="flex-1 min-w-0 flex">
+        <button type="button" onClick={() => requireSignIn(() => router.push(href))} className={`${rowClass(isActive)} block italic text-xs text-left`}>
+          New Version
+        </button>
       </Tooltip>
     </li>
   );
@@ -81,7 +95,8 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
   isNewActive?: boolean;
   onEdit?: (version: SongVersion) => void;
 }) => {
-  const { canEdit } = useUser();
+  const { loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const { listDimmed } = useSongs();
   const rows = latestVersionPerLabel(versions);
   // An older version (reached from History) highlights its filename's row.
@@ -98,11 +113,13 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
             songId={songId}
             version={version}
             isActive={!isNewActive && version.id === activeId}
-            onEdit={canEdit ? onEdit : undefined}
+            onEdit={onEdit && !loading ? (v) => requireSignIn(() => onEdit(v)) : undefined}
+            needsSignIn={needsSignIn}
           />
         ))}
-        <NewVersionRow songId={songId} isActive={isNewActive} />
+        <NewVersionRow songId={songId} isActive={isNewActive} needsSignIn={needsSignIn} requireSignIn={requireSignIn} />
       </ul>
+      {signInModal}
     </nav>
   );
 };
