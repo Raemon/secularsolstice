@@ -37,7 +37,7 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
   };
   return (
     <>
-      <h2 className="font-georgia sm:-ml-8 text-3xl sm:text-4xl mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
+      <h2 className="font-georgia sm:-ml-8 text-[2.8125rem] sm:text-[3.375rem] leading-tight mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
         <Tooltip content="All songs" placement="bottom-start" wrapperClassName={hideCloseOnMobile ? 'hidden sm:inline' : ''}>
         <button
           onClick={() => !disableClose && onClose()}
