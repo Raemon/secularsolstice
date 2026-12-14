@@ -337,6 +337,16 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     await saveElementIds(programId, () => reorderedElementIds);
   }, [saveElementIds]);
 
+  const handleReorderSubprograms = useCallback(async (programId: string, reorderedProgramIds: string[]) => {
+    try {
+      await saveProgramStructure(programId, (saved) => ({ elementIds: saved.elementIds, programIds: reorderedProgramIds }));
+      setDataError(null);
+    } catch (err) {
+      console.error('Failed to reorder sections:', err);
+      setDataError(err instanceof Error ? err.message : 'Failed to reorder sections');
+    }
+  }, [saveProgramStructure]);
+
   const handleChangeVersion = useCallback(async (programId: string, oldId: string, newId: string) => {
     await saveElementIds(programId, (ids) => ids.map((id) => id === oldId ? newId : id));
   }, [saveElementIds]);
@@ -517,6 +527,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               selectedVersionId={loadingVersionId ?? selectedVersion?.id}
               onVersionClick={(versionId) => openVersion(versionId)}
               onReorderElements={handleReorderElements}
+              onReorderSubprograms={handleReorderSubprograms}
               onChangeVersion={(programId, oldId, newId) => requireSignIn(() => void handleChangeVersion(programId, oldId, newId))}
               onAddElement={handleAddElement}
               onRemoveElement={handleRemoveElement}

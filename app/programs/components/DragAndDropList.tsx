@@ -8,14 +8,32 @@ type DragAndDropListProps<T> = {
   renderItem: (item: T, index: number) => ReactNode;
   keyExtractor?: (item: T, index: number) => string | number;
   disabled?: boolean;
+  hideHandle?: boolean;
 };
 
-const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disabled }: DragAndDropListProps<T>) => {
+export const DragHandleIcon = () => (
+  <div className="text-gray-400 select-none" style={{ userSelect: 'none', pointerEvents: 'none' }}>
+    <svg width="14" height="14" viewBox="0 0 12 12" fill="currentColor">
+      <circle cx="2" cy="2" r="1"/>
+      <circle cx="2" cy="6" r="1"/>
+      <circle cx="2" cy="10" r="1"/>
+      <circle cx="6" cy="2" r="1"/>
+      <circle cx="6" cy="6" r="1"/>
+      <circle cx="6" cy="10" r="1"/>
+      <circle cx="10" cy="2" r="1"/>
+      <circle cx="10" cy="6" r="1"/>
+      <circle cx="10" cy="10" r="1"/>
+    </svg>
+  </div>
+);
+
+const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disabled, hideHandle }: DragAndDropListProps<T>) => {
   const [draggedIndex, setDraggedIndex] = useState<number | null>(null);
   const [dropTargetIndex, setDropTargetIndex] = useState<number | null>(null);
 
-  const handleDragStart = (index: number) => {
+  const handleDragStart = (event: React.DragEvent<HTMLDivElement>, index: number) => {
     if (disabled) return;
+    event.stopPropagation();
     setDraggedIndex(index);
   };
 
@@ -53,27 +71,13 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
           )}
           <div
             draggable={!disabled}
-            onDragStart={() => handleDragStart(index)}
+            onDragStart={(e) => handleDragStart(e, index)}
             onDragOver={(e) => handleDragOver(e, index)}
             onDrop={(e) => handleDrop(e, index)}
             onDragEnd={handleDragEnd}
             className={`flex items-center gap-2 ${disabled ? 'cursor-default' : draggedIndex === index ? 'opacity-50 cursor-grabbing' : 'cursor-grab'}`}
           >
-            {!disabled && (
-              <div className="text-gray-400 select-none" style={{ userSelect: 'none', pointerEvents: 'none' }}>
-                <svg width="14" height="14" viewBox="0 0 12 12" fill="currentColor">
-                  <circle cx="2" cy="2" r="1"/>
-                  <circle cx="2" cy="6" r="1"/>
-                  <circle cx="2" cy="10" r="1"/>
-                  <circle cx="6" cy="2" r="1"/>
-                  <circle cx="6" cy="6" r="1"/>
-                  <circle cx="6" cy="10" r="1"/>
-                  <circle cx="10" cy="2" r="1"/>
-                  <circle cx="10" cy="6" r="1"/>
-                  <circle cx="10" cy="10" r="1"/>
-                </svg>
-              </div>
-            )}
+            {!disabled && !hideHandle && <DragHandleIcon />}
             <div className="flex-1 min-w-0">
               {renderItem(item, index)}
             </div>

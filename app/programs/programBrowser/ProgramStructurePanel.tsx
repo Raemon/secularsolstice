@@ -12,6 +12,7 @@ export type ProgramStructurePanelProps = {
   selectedVersionId?: string;
   onVersionClick: (versionId: string) => void | Promise<void>;
   onReorderElements: (programId: string, reorderedElementIds: string[]) => void | Promise<void>;
+  onReorderSubprograms: (programId: string, reorderedProgramIds: string[]) => void | Promise<void>;
   onChangeVersion: (programId: string, oldId: string, newId: string) => void | Promise<void>;
   onAddElement: (programId: string, versionId: string) => void | Promise<void>;
   onRemoveElement: (programId: string, elementId: string) => void | Promise<void>;
@@ -30,6 +31,7 @@ const ProgramStructurePanel = ({
   selectedVersionId,
   onVersionClick,
   onReorderElements,
+  onReorderSubprograms,
   onChangeVersion,
   onAddElement,
   onRemoveElement,
@@ -63,6 +65,7 @@ const ProgramStructurePanel = ({
         selectedVersionId={selectedVersionId}
         onElementClick={handleElementClick}
         onReorderElements={onReorderElements}
+        onReorderSubprograms={onReorderSubprograms}
         onChangeVersion={onChangeVersion}
         onAddElement={onAddElement}
         onRemoveElement={onRemoveElement}
