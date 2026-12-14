@@ -8,6 +8,7 @@ import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
+import { sectionHeadingClass } from './sectionHeadingClass';
 
 const README = 'README.md';
 
@@ -106,6 +107,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
 
   return (
     <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
+      <h3 className={`${sectionHeadingClass} mb-2`}>Versions</h3>
       <ul className="flex flex-col w-fit max-w-full">
         {rows.map(version => (
           <VersionRow
