@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import type { SongVersion } from '../songs/types';
 
 const defaultFormState = {
@@ -32,8 +32,12 @@ const useSongVersionPanel = () => {
   const [isExpandedPreviousVersions, setIsExpandedPreviousVersions] = useState(false);
   const [isCreatingVersion, setIsCreatingVersion] = useState(false);
   const [newVersionForm, setNewVersionForm] = useState<VersionFormState>(defaultFormState);
+  const latestSelectRequest = useRef(0);
 
+  // Resolves to null, changing nothing, when a later selection or clearSelection superseded this one.
   const selectVersionById = useCallback(async (versionId: string, options?: SelectVersionOptions) => {
+    const request = ++latestSelectRequest.current;
+    const isStale = () => request !== latestSelectRequest.current;
     if (options?.initialVersion) {
       setSelectedVersion(options.initialVersion);
     }
@@ -45,12 +49,14 @@ const useSongVersionPanel = () => {
         throw new Error('Failed to load version details');
       }
       const data = await response.json();
+      if (isStale()) return null;
       setPreviousVersions(data.previousVersions || []);
       if (data.version) {
         setSelectedVersion(data.version as SongVersion);
         return data.version as SongVersion;
       }
     } catch (err) {
+      if (isStale()) return null;
       console.error('Error loading version details:', err);
       setPreviousVersions([]);
       if (options?.onError) {
@@ -61,6 +67,7 @@ const useSongVersionPanel = () => {
   }, []);
 
   const clearSelection = useCallback(() => {
+    latestSelectRequest.current++;
     setSelectedVersion(null);
     setPreviousVersions([]);
     setIsExpandedPreviousVersions(false);
