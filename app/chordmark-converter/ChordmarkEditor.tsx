@@ -11,6 +11,8 @@ import Link from 'next/link';
 import SlideDisplay from '../../src/components/slides/SlideDisplay';
 import { generateSlidesFromChordmark } from '../../src/components/slides/slideGenerators';
 import TransposeControls from './TransposeControls';
+import ResizableSplit from './ResizableSplit';
+import PlayableTextarea from './PlayableTextarea';
 
 interface ChordmarkEditorProps {
   value: string;
@@ -70,10 +72,8 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
   const [isMounted, setIsMounted] = useState(false);
   useEffect(() => setIsMounted(true), []);
   const previewRef = useRef<HTMLDivElement>(null);
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
   const autosaveStorageKey = `chordmark-editor:${autosaveKey || 'default'}`;
-  
-  const lineCount = useMemo(() => value.split('\n').length, [value]);
+
 
   const persistAutosaveSnapshot = useCallback((snapshot: AutosaveSnapshot) => {
     if (typeof window === 'undefined') {
@@ -184,28 +184,6 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
     setShouldAutoPlay(true);
   }, []);
 
-  // Memoized line numbers to avoid re-rendering on every keystroke
-  const lineNumbers = useMemo(() => {
-    return Array.from({ length: lineCount }, (_, index) => (
-      <div
-        key={index}
-        className="relative group flex items-center"
-        style={{ height: 'var(--chart-line-height)', lineHeight: 'var(--chart-line-height)' }}
-      >
-        <button
-          onClick={() => handlePlayFromLine(index)}
-          className="absolute left-0 opacity-0 group-hover:opacity-100 transition-opacity px-1 text-blue-400 hover:text-blue-300 text-xs"
-          aria-label={`Play from line ${index + 1}`}
-        >
-          ▶
-        </button>
-        <span className="text-gray-400 text-xs pr-1 pl-5 select-none" style={{ minWidth: '40px', textAlign: 'right' }}>
-          {index + 1}
-        </span>
-      </div>
-    ));
-  }, [lineCount, handlePlayFromLine]);
-
   // Apply line highlighting to preview
   useLineHighlighting(previewRef, currentLineIndex);
 
@@ -276,54 +254,54 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
         </div>
       )}
 
-      <div className="flex flex-col md:flex-row gap-3 max-w-full overflow-hidden">
-        <div className="flex-1 min-w-0">
-          <div className="flex flex-1 border border-white/15 rounded-md overflow-hidden relative" style={{ maxWidth: '800px' }}>
-            <div className="flex flex-col bg-white/5 border-r border-white/10 pt-2">
-              {lineNumbers}
-            </div>
-            <textarea
-              ref={textareaRef}
+      <ResizableSplit
+        storageKey="chordmark-editor:split"
+        left={{
+          label: 'Edit',
+          content: (
+            <PlayableTextarea
               value={value}
-              onChange={(e) => onChange(e.target.value)}
+              onChange={onChange}
               placeholder={EXAMPLE_CHORDMARK}
-              className="flex-1 pt-2 px-2 pb-0 bg-black text-chart font-mono min-h-[300px] whitespace-pre flex-grow border-0 outline-none scrollbar-hide"
-              style={{ lineHeight: 'var(--chart-line-height)', resize: 'none' }}
+              onPlayLine={handlePlayFromLine}
+              activeLine={currentLineIndex}
             />
-          </div>
-        </div>
-
-        <div className="flex-1 min-w-0">
-          <div ref={previewRef} className="flex-1 p-2 border border-white/15 rounded-md overflow-auto min-h-[120px] scrollbar-hide text-chart font-mono h-full">
-            {previewMode === 'slides' && <SlideDisplay slides={slides} />}
-            {previewMode === 'side-by-side' && (
-              renderedOutputs.htmlChordsOnly || renderedOutputs.htmlLyricsOnly ? (
-                <div className="flex gap-4 h-full">
-                  <div className="flex-0 min-w-0">
-                    <div className="text-gray-400 mb-1 text-xs">Chords</div>
-                    <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly || '' }} />
+          ),
+        }}
+        right={{
+          label: 'Preview',
+          content: (
+            <div ref={previewRef} className="overflow-x-auto scrollbar-hide text-chart font-mono">
+              {previewMode === 'slides' && <SlideDisplay slides={slides} />}
+              {previewMode === 'side-by-side' && (
+                renderedOutputs.htmlChordsOnly || renderedOutputs.htmlLyricsOnly ? (
+                  <div className="flex gap-4 h-full">
+                    <div className="flex-0 min-w-0">
+                      <div className="text-gray-400 mb-1 text-xs">Chords</div>
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly || '' }} />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-gray-400 mb-1 text-xs">Lyrics</div>
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly || '' }} />
+                    </div>
                   </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-gray-400 mb-1 text-xs">Lyrics</div>
-                    <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly || '' }} />
-                  </div>
-                </div>
-              ) : (
-                examplePreview
-              )
-            )}
-            {previewMode === 'full' && (
-              <div className="styled-chordmark">
-                {previewContent ? (
-                  <div dangerouslySetInnerHTML={{ __html: previewContent }} />
                 ) : (
                   examplePreview
-                )}
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
+                )
+              )}
+              {previewMode === 'full' && (
+                <div className="styled-chordmark">
+                  {previewContent ? (
+                    <div dangerouslySetInnerHTML={{ __html: previewContent }} />
+                  ) : (
+                    examplePreview
+                  )}
+                </div>
+              )}
+            </div>
+          ),
+        }}
+      />
     </div>
   );
 };
