@@ -34,7 +34,10 @@ const ProgramsIcon = () => (
 
 const BlogIcon = () => (
   <svg {...iconProps}>
-    <path d="M16 3l5 5L9 20H4v-5Z" />
+    <path d="M8 3h9a2 2 0 0 1 2 2v12" />
+    <rect x="4" y="7" width="11" height="14" rx="2" />
+    <line x1="7" y1="12" x2="12" y2="12" />
+    <line x1="7" y1="16" x2="12" y2="16" />
   </svg>
 );
 
