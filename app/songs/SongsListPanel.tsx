@@ -7,6 +7,7 @@ import SearchInput from './SearchInput';
 import SongItem from './SongItem';
 import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
+import SortDropdown, { type ListSortOption } from '../components/SortDropdown';
 import CreateSongButton from '../components/CreateSongButton';
 
 const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
@@ -22,7 +23,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const { songs, loading, loadingMore, error, refetch, listDimmed } = useSongs();
   const [localError, setLocalError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
-  const [sortOption, setSortOption] = useState<'alphabetical' | 'recently-updated'>('recently-updated');
+  const [sortOption, setSortOption] = useState<ListSortOption>('recently-updated');
   const searchInputRef = useRef<HTMLInputElement>(null);
   const listContainerRef = useRef<HTMLDivElement>(null);
 
@@ -105,18 +106,9 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     >
       <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-        <div className="flex gap-0">
-          <button
-            onClick={() => setSortOption('alphabetical')}
-            className={`text-[13px] px-2 py-2 md:py-1 whitespace-nowrap outline-none border-none ${sortOption === 'alphabetical' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
-          >A-Z</button>
-          <button
-            onClick={() => setSortOption('recently-updated')}
-            className={`text-[13px] px-2 py-2 md:py-1 whitespace-nowrap border-l border-gray-500 ${sortOption === 'recently-updated' ? 'underline text-white' : 'text-gray-400 hover:underline'}`}
-          >Recent</button>
-        </div>
-        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} />
-        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['speech']} buttonText="+ Speech" />
+        <SortDropdown value={sortOption} onChange={setSortOption} />
+        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} buttonText="New Song" />
+        <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['speech']} buttonText="New Speech" />
       </div>
       {filteredSongs.map((song) => (
         <SongItem
