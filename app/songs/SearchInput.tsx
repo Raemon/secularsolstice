@@ -3,15 +3,16 @@ import { forwardRef } from 'react';
 const SearchInput = forwardRef<HTMLInputElement, {
   searchTerm: string;
   onSearchChange: (value: string) => void;
-}>(({searchTerm, onSearchChange}, ref) => {
+  placeholder?: string;
+}>(({searchTerm, onSearchChange, placeholder = 'Search songs or versions...'}, ref) => {
   return (
     <input
       ref={ref}
       type="text"
-      placeholder="Search songs or versions..."
+      placeholder={placeholder}
       value={searchTerm}
       onChange={(e) => onSearchChange(e.target.value)}
-      className="px-2 py-2 md:py-1 flex-1 basis-full sm:basis-auto min-w-0 bg-transparent border-0 border-b border-gray-500 outline-none text-[14px] placeholder:text-gray-500 sm:max-w-[240px] mr-auto"
+      className="px-0 py-2 md:py-1.5 flex-1 basis-full sm:basis-auto min-w-0 bg-transparent border-0 border-b border-white/25 focus:border-white/60 transition-colors outline-none text-sm placeholder:text-gray-400 sm:max-w-[260px] mr-auto"
     />
   );
 });
@@ -19,4 +20,3 @@ const SearchInput = forwardRef<HTMLInputElement, {
 SearchInput.displayName = 'SearchInput';
 
 export default SearchInput;
-

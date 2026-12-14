@@ -69,23 +69,23 @@ const UserChangelog = ({username}: {username: string}) => {
 
   return (
     <div className="p-4 max-w-3xl mx-auto overflow-hidden">
-      <h1 className="text-xl font-mono mb-4 text-gray-200">{username}&apos;s Changes</h1>
+      <h1 className="text-3xl font-georgia mb-4 text-gray-100">{username}&apos;s Changes</h1>
       {versions.length === 0 ? (
-        <div className="text-gray-500">No changes found for this user.</div>
+        <div className="text-gray-400">No changes found for this user.</div>
       ) : (
         <div className="space-y-1 max-w-full overflow-x-auto">
           {versions.map((version) => {
             const { added, removed } = calculateDiff(version.content, version.previousContent);
             const changedParts = getChangedText(version.content, version.previousContent);
             return (
-              <div key={version.id} className="flex items-center gap-4 py-1 text-sm font-mono min-w-0">
-                <span className="w-16 shrink-0 text-right">
+              <div key={version.id} className="flex items-baseline gap-4 py-1 text-xs font-mono min-w-0">
+                <span className="w-20 shrink-0 text-right">
                   {added > 0 && <span className="text-green-500">+{added}</span>}
-                  {added > 0 && removed > 0 && <span className="text-gray-500">/</span>}
+                  {added > 0 && removed > 0 && <span className="text-gray-400">/</span>}
                   {removed > 0 && <span className="text-red-500">-{removed}</span>}
-                  {added === 0 && removed === 0 && version.previousContent !== null && <span className="text-gray-500">±0</span>}
+                  {added === 0 && removed === 0 && version.previousContent !== null && <span className="text-gray-400">±0</span>}
                 </span>
-                <span className="text-gray-600 w-6 text-right shrink-0 text-[11px]">{formatRelativeTimestamp(version.createdAt)}</span>
+                <span className="text-gray-400 w-10 text-right shrink-0 text-2xs tabular-nums">{formatRelativeTimestamp(version.createdAt)}</span>
                 <Link href={`/songs/${version.songId}/${version.id}`} className="text-gray-200 hover:underline truncate min-w-0">
                   {version.songTitle} / {version.label}
                 </Link>

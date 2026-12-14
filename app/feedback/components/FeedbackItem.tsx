@@ -48,7 +48,7 @@ type FeedbackItemProps = {
 export const gridCols = '230px 244px 152px 1fr'
 
 export const FeedbackColumnHeaders = () => (
-  <div className="hidden md:grid gap-4 text-xs px-2 py-1.5 border-b border-gray-700 text-gray-400 font-medium" style={{ gridTemplateColumns: gridCols }}>
+  <div className="hidden md:grid gap-4 text-xs px-2 py-1.5 border-b border-white/10 text-gray-400 font-medium" style={{ gridTemplateColumns: gridCols }}>
     <div className="pl-6">Song/Speech</div>
     <div>Quality</div>
     <div>Singability</div>
@@ -66,13 +66,13 @@ const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, on
   const inlineOnCommentPosted = onCommentPosted as unknown as ((comment: { id: string; version_id: string; content: string; user_id: string | null; created_at: string }) => void) | undefined;
 
   return (
-    <div className="border-b border-gray-700">
+    <div className="border-b border-white/10">
       <div
-          className="relative group/feedback-element cursor-pointer flex flex-col gap-2 py-3 md:px-2 md:py-1.5 md:grid md:items-center md:gap-4"
+          className="relative group/feedback-element cursor-pointer flex flex-col gap-2 py-3.5 md:px-2 md:py-2 md:grid md:items-center md:gap-4"
           style={{ gridTemplateColumns: gridCols }}
         >
-          <div className={`flex items-center ${isSelected ? 'text-primary' : 'hover:text-gray-300'} font-georgia text-lg font-medium`} onClick={() => {setSelected(!selected); onClick();}}>
-            <ChevronArrow isExpanded={selected} className={`w-6 shrink-0 text-[11px] ${isSelected ? '' : 'opacity-40'}`} />
+          <div className={`flex items-center ${isSelected ? 'text-primary' : 'hover:text-gray-300'} font-georgia text-lg leading-[1.3]`} onClick={() => {setSelected(!selected); onClick();}}>
+            <ChevronArrow isExpanded={selected} className={`w-6 shrink-0 text-xs ${isSelected ? '' : 'opacity-60'}`} />
             <span className={`${isSpeech && 'italic'}`}>{version?.songTitle}</span>
           </div>
           <div className="flex items-center gap-2">

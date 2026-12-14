@@ -1,6 +1,8 @@
 'use client';
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
+import CaretDown from './CaretDown';
+import { menuItemClass, menuPanelClass } from './menuClasses';
 
 type ChevronDropdownOption = {
   value: string;
@@ -27,11 +29,11 @@ const ChevronDropdown = ({value, options, onChange, placeholder, footer}: {value
 
   return (
     <div className="relative flex items-center gap-1" ref={dropdownRef}>
-      <button type="button" onClick={() => setIsOpen(!isOpen)} className="text-gray-400 hover:text-gray-100 text-xs">
-        ▼
+      <button type="button" onClick={() => setIsOpen(!isOpen)} aria-label="Show options" aria-expanded={isOpen} className="flex items-center justify-center h-7 w-7 text-gray-400 hover:text-white">
+        <CaretDown className={isOpen ? 'rotate-180' : ''} />
       </button>
       {isOpen && (
-        <div className="absolute bg-black z-10 mt-1 border border-gray-300 shadow-lg min-w-[200px] top-full left-0">
+        <div className={`absolute mt-1 min-w-[220px] top-full left-0 ${menuPanelClass}`}>
           <div className="max-h-[300px] overflow-y-auto">
             {placeholder && (
               <button
@@ -40,7 +42,7 @@ const ChevronDropdown = ({value, options, onChange, placeholder, footer}: {value
                   onChange(null);
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-2 py-1 text-sm hover:bg-black/80 ${!value ? 'text-primary font-semibold' : ''}`}
+                className={`${menuItemClass} ${!value ? 'text-primary font-semibold' : ''}`}
               >
                 {placeholder}
               </button>
@@ -53,14 +55,14 @@ const ChevronDropdown = ({value, options, onChange, placeholder, footer}: {value
                   onChange(option.value);
                   setIsOpen(false);
                 }}
-                className={`w-full text-left px-2 py-1 text-sm hover:bg-black/80 ${option.value === value ? 'text-primary font-semibold' : ''}`}
+                className={`${menuItemClass} ${option.value === value ? 'text-primary font-semibold' : ''}`}
               >
                 {option.label}
               </button>
             ))}
           </div>
           {footer && (
-            <div className="border-t border-gray-300 w-full text-left px-2 py-1 text-sm text-blue-400 hover:bg-blue-50 cursor-pointer">
+            <div className="border-t border-white/15 w-full text-left px-3 py-1.5 text-sm text-link hover:bg-white/10 cursor-pointer">
               {footer}
             </div>
           )}

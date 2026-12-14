@@ -114,7 +114,7 @@ const parseLine = (line: string): ParsedLine => {
 const UGC_STYLES = `
   .ugc-renderer {
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    font-size: 12px;
+    font-size: var(--text-chart);
     line-height: 1.4;
   }
   .ugc-renderer .ugc-line {
@@ -141,7 +141,7 @@ const UGC_STYLES = `
     font-style: italic;
   }
   .ugc-renderer .ugc-header {
-    color: #666;
+    color: #999;
   }
   .ugc-renderer .ugc-empty {
     min-height: 0.5em;

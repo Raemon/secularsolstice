@@ -1,4 +1,6 @@
 'use client';
+import CaretDown from '@/app/components/CaretDown';
+import { toggleButtonClass } from '@/app/components/toolbarButtonClass';
 import React, { useState } from 'react';
 import Link from 'next/link';
 import VersionContent from '@/app/songs/VersionContent';
@@ -171,23 +173,23 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
           <ProgramViews programId={programId} currentView="script" />
         </div>
         <div className="flex flex-wrap gap-2 mb-4 text-sm print:hidden mt-4">
-          <button onClick={() => setShowSongs(!showSongs)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showSongs ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowSongs(!showSongs)} aria-pressed={showSongs} className={toggleButtonClass(showSongs)}>
             Songs
           </button>
-          <button onClick={() => setShowSpeeches(!showSpeeches)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showSpeeches ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowSpeeches(!showSpeeches)} aria-pressed={showSpeeches} className={toggleButtonClass(showSpeeches)}>
             Speeches
           </button>
-          <button onClick={() => setShowActivities(!showActivities)} className={`px-3 py-1.5 sm:px-2 sm:py-0.5 border border-gray-500 rounded-sm ${showActivities ? 'opacity-100' : 'opacity-50'}`}>
+          <button onClick={() => setShowActivities(!showActivities)} aria-pressed={showActivities} className={toggleButtonClass(showActivities)}>
             Activities
           </button>
         </div>
         <button
           onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
           aria-expanded={isMobileTocOpen}
-          className="lg:hidden print:hidden w-full flex items-center justify-between py-3 border-y border-gray-700 text-gray-300"
+          className="lg:hidden print:hidden w-full flex items-center justify-between py-3 border-y border-white/15 text-gray-300"
         >
           <span className="font-georgia text-lg">Contents</span>
-          <span aria-hidden="true">{isMobileTocOpen ? '▲' : '▼'}</span>
+          <CaretDown className={isMobileTocOpen ? 'rotate-180' : ''} />
         </button>
         <div className={`font-georgia ${isMobileTocOpen ? '' : 'hidden'} lg:block print:block`}>
           {filteredTocEntries.length > 0 && (

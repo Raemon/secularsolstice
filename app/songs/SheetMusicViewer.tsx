@@ -146,7 +146,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
   }, [source, activeTab]);
 
   if (!source || (typeof source === 'string' && source.trim() === '')) {
-    return <div className="text-gray-500 text-xs">No sheet music source provided</div>;
+    return <div className="text-gray-400 text-xs">No sheet music source provided</div>;
   }
 
   const tabs: {id: TabType, label: string}[] = [
@@ -163,7 +163,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
             <button
               key={tab.id}
               onClick={() => setActiveTab(tab.id)}
-              className={`px-2 py-0.5 text-xs ${activeTab === tab.id ? 'font-medium' : 'text-gray-500'}`}
+              className={`px-2 py-0.5 text-xs ${activeTab === tab.id ? 'font-medium' : 'text-gray-400'}`}
             >
               {tab.label}
             </button>
@@ -186,7 +186,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
             {loadError && <span className="text-red-600">{loadError}</span>}
           </div>
           {error && <div className="text-red-600 text-xs">Error rendering sheet music: {error}</div>}
-          {isLoading && <div className="text-gray-500 text-xs">Loading sheet music...</div>}
+          {isLoading && <div className="text-gray-400 text-xs">Loading sheet music...</div>}
           <div ref={containerRef} className="w-full overflow-x-auto [&_svg]:invert" />
         </>
       )}
@@ -194,13 +194,13 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
         <ChordmarkRenderer content={chordmarkContent} initialBpm={version?.bpm || 90} initialTranspose={version?.transpose ?? 0} defaultMode="lyrics+chords" />
       )}
       {activeTab === 'lyrics-chords' && hasVersion && !chordmarkContent && (
-        <div className="text-xs text-gray-500">Lyrics + Chords view requires chordmark format content or MusicXML with lyrics</div>
+        <div className="text-xs text-gray-400">Lyrics + Chords view requires chordmark format content or MusicXML with lyrics</div>
       )}
       {activeTab === 'raw-mxml' && rawXml && (
         <pre className="text-xs overflow-auto max-h-[600px] bg-gray-900 p-2 whitespace-pre-wrap">{rawXml}</pre>
       )}
       {activeTab === 'raw-mxml' && !rawXml && (
-        <div className="text-xs text-gray-500">No MusicXML content available</div>
+        <div className="text-xs text-gray-400">No MusicXML content available</div>
       )}
     </div>
   );

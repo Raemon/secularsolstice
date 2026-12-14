@@ -552,12 +552,12 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
 
   return (
     <div style={layoutStyle}>
-    <div className="px-2 py-1 sm:p-4 sm:mr-[var(--assistant-width)]">
+    <div className="px-4 pt-4 pb-16 sm:px-4 sm:pt-10 sm:mr-[var(--assistant-width)]">
       <div className="flex flex-col gap-4">
         <div className={`flex ${selectedVersion || isEditingProgram ? '' : 'mx-auto'} gap-4 overflow-x-scroll scrollbar-hide w-full sm:w-auto sm:overflow-x-visible`}>
-          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${selectedVersion || isEditingProgram ? 'hidden xl:block' : ''} w-full sm:w-auto`}>
+          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${selectedVersion || isEditingProgram ? 'hidden xl:block' : 'sm:min-w-[560px]'} w-full sm:w-auto`}>
             {parentProgram && (
-              <div className="text-sm text-gray-400 mb-4">
+              <div className="text-xs text-gray-400 mb-3">
                 Part of <Link href={`/programs/${parentProgram.id}`} className="text-white hover:underline">{parentProgram.title}</Link>
               </div>
             )}
@@ -572,7 +572,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 }}
               />
             </div>
-            <div className="mt-4 ml-1 mb-8">
+            <div className="mt-3 mb-8">
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude ? () => setIsImportOpen(true) : undefined} />
             </div>
             <ProgramStructurePanel

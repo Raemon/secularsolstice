@@ -71,7 +71,7 @@ const CsvRenderer = ({ content }: { content: string }) => {
   const rows = parseCsv(content.trim());
   
   if (rows.length === 0) {
-    return <div className="text-gray-500 text-xs">Empty CSV file.</div>;
+    return <div className="text-gray-400 text-xs">Empty CSV file.</div>;
   }
   
   return (

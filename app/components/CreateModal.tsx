@@ -2,8 +2,8 @@
 
 import { useEffect, type ReactNode } from 'react';
 
-export const modalFieldClass = 'text-base sm:text-xs px-2.5 py-2 sm:px-2 sm:py-1.5 w-full rounded bg-black/40 border border-white/10 focus:border-white/30 text-gray-200 outline-none placeholder:text-gray-600';
-export const modalTitleInputClass = 'w-full bg-transparent text-2xl sm:text-xl font-georgia text-white border-0 border-b border-white/15 focus:border-white/50 outline-none pb-1 placeholder:text-gray-600';
+export const modalFieldClass = 'text-base sm:text-xs px-2.5 py-2 sm:px-2 sm:py-1.5 w-full rounded bg-black/40 border border-white/10 focus:border-white/30 text-gray-200 outline-none placeholder:text-gray-400';
+export const modalTitleInputClass = 'w-full bg-transparent text-2xl sm:text-xl font-georgia text-white border-0 border-b border-white/15 focus:border-white/50 outline-none pb-1 placeholder:text-gray-400';
 
 type CreateModalProps = {
   heading: string;

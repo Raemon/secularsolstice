@@ -207,7 +207,7 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
                 );
               })}
             </tr>
-            <tr className="border-b border-gray-600 text-xs text-gray-500">
+            <tr className="border-b border-gray-600 text-xs text-gray-400">
               <th className="sticky left-0 bg-gray-950 z-10"></th>
               {users.map(user => {
                 const key = user.userId || 'anonymous';

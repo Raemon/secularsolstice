@@ -80,12 +80,12 @@ const AllVotesPage = () => {
                 <a href={`/songs/${vote.song_id}/${vote.version_id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium">
                   {vote.song_title}
                 </a>
-                <span className="text-gray-500 text-sm ml-2">({vote.version_label})</span>
+                <span className="text-gray-400 text-sm ml-2">({vote.version_label})</span>
               </div>
-              <div className="text-xs text-gray-500">{formatDate(vote.created_at)}</div>
+              <div className="text-2xs text-gray-400">{formatDate(vote.created_at)}</div>
             </div>
             <div className="text-sm text-gray-300 mb-2">{getVoteLabel(vote)}</div>
-            <div className="text-xs text-gray-500">{vote.category}</div>
+            <div className="text-xs text-gray-400">{vote.category}</div>
           </div>
         ))}
       </div>

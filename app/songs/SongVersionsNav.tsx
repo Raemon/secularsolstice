@@ -29,7 +29,7 @@ const PencilIcon = () => (
 );
 
 const rowClass = (isActive: boolean) =>
-  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-400'}`;
+  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-400 hover:text-white hover:border-white/50'}`;
 
 const VersionRow = ({songId, version, isActive, onEdit}: {
   songId: string;
@@ -38,7 +38,7 @@ const VersionRow = ({songId, version, isActive, onEdit}: {
   onEdit?: (version: SongVersion) => void;
 }) => (
   <li className="group flex items-center gap-2">
-    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-[13px]`} aria-current={isActive ? 'page' : undefined}>
+    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs`} aria-current={isActive ? 'page' : undefined}>
       {version.label}
     </Link>
     {onEdit && (
@@ -47,7 +47,7 @@ const VersionRow = ({songId, version, isActive, onEdit}: {
           type="button"
           onClick={() => onEdit(version)}
           aria-label={`Edit ${version.label}`}
-          className="shrink-0 p-1 text-gray-500 hover:text-gray-200 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
+          className="shrink-0 p-1 text-gray-400 hover:text-gray-200 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
         >
           <PencilIcon />
         </button>
@@ -59,7 +59,7 @@ const VersionRow = ({songId, version, isActive, onEdit}: {
 const NewVersionRow = ({songId, isActive}: {songId: string; isActive: boolean}) => {
   const { canEdit, loading } = useUser();
   const link = (
-    <Link href={`/songs/${songId}?new=1`} className={`${rowClass(isActive)} block italic text-sm`} aria-current={isActive ? 'page' : undefined}>
+    <Link href={`/songs/${songId}?new=1`} className={`${rowClass(isActive)} block italic text-xs`} aria-current={isActive ? 'page' : undefined}>
       New Version
     </Link>
   );
@@ -67,7 +67,7 @@ const NewVersionRow = ({songId, isActive}: {songId: string; isActive: boolean}) 
   return (
     <li className="flex">
       <Tooltip content="Log in to add a version" placement="right">
-        <span className={`${rowClass(false)} block italic text-sm opacity-50 cursor-not-allowed`}>New Version</span>
+        <span className={`${rowClass(false)} block italic text-xs opacity-75 cursor-not-allowed`}>New Version</span>
       </Tooltip>
     </li>
   );

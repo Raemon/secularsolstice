@@ -26,7 +26,7 @@ const RecentPrograms = ({ initialPrograms }: RecentProgramsProps = {}) => {
       {recentPrograms.map(program => (
         <ProgramItem key={program.id} program={program} />
       ))}
-      <Link href="/programs" className="text-gray-500 p-2 text-sm text-right w-full block">View all</Link>
+      <Link href="/programs" className="text-gray-400 hover:text-white px-3 sm:px-4 py-3 text-xs text-right w-full block">View all</Link>
     </div>
   );
 };

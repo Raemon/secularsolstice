@@ -101,7 +101,7 @@ const MuseScorePreview = ({ url, filename, version }: { url: string; filename: s
 
 const FilePreview = ({ url, pathname, version }: { url: string; pathname: string; version?: SongVersion | null }) => {
   const fileType = getFileType(pathname);
-  if (!fileType) return <div className="text-gray-500 text-sm py-2">Cannot preview this file type</div>;
+  if (!fileType) return <div className="text-gray-400 text-sm py-2">Cannot preview this file type</div>;
   switch (fileType) {
     case 'image':
       return <img src={url} alt={pathname} className="max-w-full max-h-96 object-contain my-2" />;

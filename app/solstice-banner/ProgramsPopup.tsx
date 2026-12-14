@@ -87,7 +87,7 @@ export const ProgramsPopup = ({programs, city, screenCoords, onClose}: {
             {program.title}
           </Link>
         ))}
-        <span className="text-[11px] text-gray-300 italic mt-2">Click to read</span>
+        <span className="text-xs text-gray-300 italic mt-2">Click to read</span>
       </div>
     </div>
   );
