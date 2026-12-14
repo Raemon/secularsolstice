@@ -100,7 +100,6 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
         />
-        {!actionsAtBottom && moreOptionsToggle}
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
@@ -118,7 +117,6 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
         )}
       </div>
       {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {!actionsAtBottom && moreOptions}
       {isChordmarkFile ? (
         <ChordmarkEditor
           value={form.content}
@@ -139,19 +137,21 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
         />
       )}
-      {actionsAtBottom && moreOptions}
-      {actionsAtBottom && (
-        <div className={`flex items-center justify-end gap-4 pt-6 ${showMore ? '' : 'border-t border-gray-800'}`}>
-          <div className="mr-auto">{moreOptionsToggle}</div>
-          {error && <p className="text-red-500 text-xs">{error}</p>}
-          <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
-            Cancel
-          </button>
-          <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
-            {isSubmitting ? 'Submitting…' : submitLabel}
-          </button>
-        </div>
-      )}
+      {moreOptions}
+      <div className={`flex items-center justify-end gap-4 pt-6 ${showMore ? '' : 'border-t border-gray-800'}`}>
+        <div className="mr-auto">{moreOptionsToggle}</div>
+        {actionsAtBottom && (
+          <>
+            {error && <p className="text-red-500 text-xs">{error}</p>}
+            <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
+              {isSubmitting ? 'Submitting…' : submitLabel}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };
