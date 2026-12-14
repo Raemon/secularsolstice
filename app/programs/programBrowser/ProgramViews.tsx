@@ -1,5 +1,6 @@
 import { useUser } from "@/app/contexts/UserContext";
 import Tooltip from "@/app/components/Tooltip";
+import useSignInPrompt from "@/app/components/useSignInPrompt";
 
 type ProgramViewsProps = {
   programId: string | null;
@@ -29,9 +30,15 @@ const ClaudeSpark = () => (
 );
 
 const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, onImportClick}: ProgramViewsProps) => {
-  const { isAdmin, canEdit: isLoggedIn, loading } = useUser();
-  const showEditControls = canEdit && !!onEditClick && (!isLocked || isAdmin);
-  const showLoginHint = !loading && !isLoggedIn;
+  const { isAdmin } = useUser();
+  const editPrompt = useSignInPrompt();
+  const claudePrompt = useSignInPrompt({ needsPassword: true });
+  const { needsSignIn } = editPrompt;
+  const showEditControls = !!onEditClick && (needsSignIn ? !isLocked : canEdit && (!isLocked || isAdmin));
+  const startEditing = () => onEditClick && editPrompt.requireSignIn(onEditClick);
+  const importButton = (onClick: () => void) => (
+    <button onClick={() => claudePrompt.requireSignIn(onClick)} className="text-sm opacity-65 hover:opacity-100 text-nowrap">Import program</button>
+  );
   const linkClass = (view: ProgramViewsProps['currentView']) => `text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
   return (
     <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-0">
@@ -39,9 +46,15 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         Script
       </a>
       {currentView === 'overview' ? (
-        <button onClick={showEditControls && !isEditing ? onEditClick : undefined} className={linkClass('overview')}>
-          Editor
-        </button>
+        needsSignIn && showEditControls ? (
+          <Tooltip content="Log in to edit" placement="bottom">
+            <button onClick={startEditing} className={linkClass('overview')}>Editor</button>
+          </Tooltip>
+        ) : (
+          <button onClick={showEditControls && !isEditing ? startEditing : undefined} className={linkClass('overview')}>
+            Editor
+          </button>
+        )
       ) : (
         <a href={`/programs/${programId}/edit`} className={linkClass('overview')}>
           Editor
@@ -58,10 +71,12 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       </a>
       {showEditControls && (onImportClick || onAssistantClick) && (
         <div className="ml-auto flex items-center gap-3">
-          {onImportClick && <button onClick={onImportClick} className="text-sm opacity-65 hover:opacity-100 text-nowrap">Import program</button>}
+          {onImportClick && (needsSignIn ? (
+            <Tooltip content="Log in to import a program" placement="bottom-end">{importButton(onImportClick)}</Tooltip>
+          ) : importButton(onImportClick))}
           {onAssistantClick && (
-            <Tooltip content="Ask Claude to edit this program" placement="bottom-end">
-              <button onClick={onAssistantClick} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>
+            <Tooltip content={needsSignIn ? 'Log in to ask Claude to edit this program' : 'Ask Claude to edit this program'} placement="bottom-end">
+              <button onClick={() => claudePrompt.requireSignIn(onAssistantClick)} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>
             </Tooltip>
           )}
         </div>
@@ -72,19 +87,14 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
           <button onClick={onSaveClick} disabled={isSaving} className={`text-xs leading-tight rounded-md px-3 py-1.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
         </div>
       ) : (
-        <Tooltip content="Edit" placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
-          <button onClick={onEditClick} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Edit">
+        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
+          <button onClick={startEditing} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Edit">
             <PencilIcon />
           </button>
         </Tooltip>
       ))}
-      {showLoginHint && (
-        <Tooltip content="log in to edit" placement="bottom-end" wrapperClassName="ml-auto">
-          <button disabled className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-30" aria-label="Log in to edit">
-            <PencilIcon />
-          </button>
-        </Tooltip>
-      )}
+      {editPrompt.signInModal}
+      {claudePrompt.signInModal}
       {isLocked && (
         <span className="text-sm opacity-50">
           🔒 Locked

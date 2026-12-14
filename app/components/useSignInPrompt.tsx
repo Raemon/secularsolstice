@@ -1,40 +1,54 @@
 'use client';
 
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import SignInModal from '../feedback/components/SignInModal';
 import type { User } from '../user/types';
 
-const useSignInPrompt = () => {
-  const { canEdit, setUserFromAuth } = useUser();
+// Logged-out visitors see the same controls as signed-in users; using one opens
+// the sign-in modal and, once signed in, carries on with what they clicked.
+// The action runs after the re-render, so refs it reads hold the signed-in state.
+const useSignInPrompt = ({ needsPassword = false }: { needsPassword?: boolean } = {}) => {
+  const { canEdit, canUseClaude, loading, setUserFromAuth } = useUser();
+  const isAllowed = needsPassword ? canUseClaude : canEdit;
   const [isOpen, setIsOpen] = useState(false);
-  const afterSignIn = useRef<(() => void) | null>(null);
+  const [completedSignIns, setCompletedSignIns] = useState(0);
+  const pendingAction = useRef<(() => void) | null>(null);
+  const actionAfterSignIn = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    const action = actionAfterSignIn.current;
+    actionAfterSignIn.current = null;
+    if (action && isAllowed) action();
+  }, [completedSignIns, isAllowed]);
 
   const requireSignIn = (action: () => void) => {
-    if (canEdit) {
+    if (isAllowed) {
       action();
       return;
     }
-    afterSignIn.current = action;
+    if (loading) return;
+    pendingAction.current = action;
     setIsOpen(true);
   };
 
   const handleSuccess = (signedInUser: User) => {
+    actionAfterSignIn.current = pendingAction.current;
+    pendingAction.current = null;
     setUserFromAuth(signedInUser);
     setIsOpen(false);
-    afterSignIn.current?.();
-    afterSignIn.current = null;
+    setCompletedSignIns((count) => count + 1);
   };
 
   const signInModal = (
     <SignInModal
       visible={isOpen}
-      onClose={() => { setIsOpen(false); afterSignIn.current = null; }}
+      onClose={() => { setIsOpen(false); pendingAction.current = null; }}
       onSuccess={handleSuccess}
     />
   );
 
-  return { requireSignIn, signInModal };
+  return { requireSignIn, signInModal, needsSignIn: !loading && !canEdit };
 };
 
 export default useSignInPrompt;
