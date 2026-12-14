@@ -7,6 +7,7 @@ import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
 import { emptyVersionForm, type VersionForm } from './versionForm';
 import { postNewVersion } from './useCreateVersion';
+import { splitFilename } from './FilenameField';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
 
@@ -45,12 +46,14 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
   const { refetch } = useSongs();
   const [title, setTitle] = useState('');
   const [readme, setReadme] = useState('');
-  const [form, setForm] = useState<VersionForm>(emptyVersionForm);
+  const [form, setForm] = useState<VersionForm>(() => ({ ...emptyVersionForm, label: `.${defaultExtension(kind)}` }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const noun = kindNoun(kind);
-  const labelPlaceholder = `${camelCase(title) || 'untitled'}.${defaultExtension(kind)}`;
+  const labelPlaceholder = camelCase(title) || 'untitled';
+  const { base, extension } = splitFilename(form.label);
+  const versionLabel = `${base.trim() || labelPlaceholder}${extension ? `.${extension}` : ''}`;
   const backToList = () => router.push('/songs');
 
   const updateForm = (updates: Partial<VersionForm>) => {
@@ -66,7 +69,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
     try {
       const song = await createSong({ title: trimmedTitle, kind, createdBy: userName });
       await postNewVersion({ songId: song.id, form: { ...emptyVersionForm, label: README_LABEL, content: readme.trim() }, previousVersionId: null, userName });
-      const version = await postNewVersion({ songId: song.id, form: { ...form, label: form.label.trim() || labelPlaceholder }, previousVersionId: null, userName });
+      const version = await postNewVersion({ songId: song.id, form: { ...form, label: versionLabel }, previousVersionId: null, userName });
       await refetch();
       router.push(`/songs/${song.id}/${version.id}`);
     } catch (err) {
