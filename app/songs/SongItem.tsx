@@ -52,7 +52,7 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
       data-version-id={version.id}
       className={`flex items-center gap-2 sm:gap-3 px-2 rounded-sm py-1 md:py-[3px] leading-5 ${isSelected ? 'text-primary' : 'hover:bg-white/10'}`}
     >
-      <span className={`flex-1 font-mono text-xs min-w-0 w-[100px] ${isSelected ? 'font-medium' : ''}`}>
+      <span className={`w-[12ch] shrink-0 lg:shrink lg:flex-1 lg:w-[100px] font-mono text-xs min-w-0 ${isSelected ? 'font-medium' : ''}`}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
       </span>
       <MyTooltip content={<div>{formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
@@ -91,7 +91,7 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
     <div className="flex bg-black/30 border-b border-white/10" data-song-id={song.id}>
       <Link
         href={`/songs/${song.id}`}
-        className="group w-[42%] shrink-0 min-w-0 pl-3 sm:pl-4 pr-2 py-2.5 text-lg leading-[1.3] font-georgia hover:bg-white/5 transition-colors"
+        className="group flex-1 lg:flex-none lg:w-[42%] lg:shrink-0 min-w-0 pl-3 sm:pl-4 pr-2 py-2.5 text-lg leading-[1.3] font-georgia hover:bg-white/5 transition-colors"
       >
         <div className="flex flex-col min-w-0 break-words">
           <span className={isSongSelected ? 'text-primary' : 'group-hover:text-gray-300'}>
@@ -104,7 +104,7 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
           </span>}
         </div>
       </Link>
-      <div className="flex-1 py-2.5 min-w-0 flex flex-col pr-1 sm:pr-2">
+      <div className="shrink-0 lg:shrink lg:flex-1 py-2.5 min-w-0 flex flex-col pr-1 sm:pr-2">
         {mostRecentVersions.length === 0 ? (
           <p className="px-2 py-1 text-xs text-gray-400">No versions stored yet.</p>
         ) : (
