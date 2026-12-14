@@ -10,6 +10,7 @@ type UseCreateSongOptions = {
   onError?: (error: string) => void;
   defaultTags?: string[];
   versionLabel?: string;
+  initialTitle?: string;
 };
 
 export type NewVersionFields = {
@@ -49,9 +50,9 @@ export const postNewSong = async (body: { title: string; createdBy: string | nul
   return data;
 };
 
-const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, versionLabel }: UseCreateSongOptions) => {
+const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, versionLabel, initialTitle = '' }: UseCreateSongOptions) => {
   const [isCreatingSong, setIsCreatingSong] = useState(false);
-  const [newSongTitle, setNewSongTitle] = useState('');
+  const [newSongTitle, setNewSongTitle] = useState(initialTitle);
   const [versionFields, setVersionFieldsState] = useState<NewVersionFields>(() => emptyVersionFields(versionLabel));
   const [isSubmittingSong, setIsSubmittingSong] = useState(false);
   const [error, setError] = useState<string | null>(null);

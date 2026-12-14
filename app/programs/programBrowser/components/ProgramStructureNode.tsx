@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
 import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
+import { toolbarButtonClass } from '../../../components/toolbarButtonClass';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -58,13 +59,29 @@ const ProgramStructureNode = ({
   const dragDisabled = !canEdit || !isEditing || isLocked;
 
   return (
-    <div className={`${depth === 0 ? 'group/top' : 'group/sub'} px-0 ${depth > 1 ? 'ml-3' : ''}`}>
-      <div className="flex items-center justify-between gap-2">
-        {depth > 0 && (
-          <Link href={`/programs/${current.id}`} className="text-2xl font-georgia hover:underline">
+    <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
+      <div className={`flex items-center justify-between gap-3 ${depth > 0 ? '' : 'my-2'}`}>
+        {depth > 0 ? (
+          <Link href={`/programs/${current.id}`} className="min-w-0 truncate text-2xl font-georgia hover:underline">
             {current.title}
           </Link>
+        ) : onCreateSubprogram && !dragDisabled && (
+          <button
+            type="button"
+            onClick={() => { void onCreateSubprogram(current.id); }}
+            className={toolbarButtonClass}
+          >
+            Add Section
+          </button>
         )}
+        <AddElementControls
+          programId={current.id}
+          versions={versions}
+          onAddElement={onAddElement}
+          onSongCreated={onSongCreated}
+          topLevelProgramTitle={topLevelProgramTitle}
+          disabled={dragDisabled}
+        />
       </div>
       <div className="mt-2 flex flex-col">
         <DragAndDropList
@@ -97,18 +114,6 @@ const ProgramStructureNode = ({
           disabled={dragDisabled}
         />
       </div>
-      {!dragDisabled && (
-        <div className={`[@media(hover:hover)]:opacity-0 focus-within:opacity-100 transition-opacity ${depth === 0 ? '[@media(hover:hover)]:group-hover/top:opacity-100' : '[@media(hover:hover)]:group-hover/sub:opacity-100'}`}>
-          <AddElementControls
-            programId={current.id}
-            versions={versions}
-            onAddElement={onAddElement}
-            onSongCreated={onSongCreated}
-            onCreateSubprogram={onCreateSubprogram}
-            topLevelProgramTitle={topLevelProgramTitle}
-          />
-        </div>
-      )}
       {current.programIds.length > 0 && (
         <div className="mt-6 flex flex-col gap-8">
           {current.programIds.map((childId: string): ReactElement => {
@@ -146,7 +151,6 @@ const ProgramStructureNode = ({
                 canEdit={canEdit}
                 isEditing={isEditing}
                 onSongCreated={onSongCreated}
-                onCreateSubprogram={onCreateSubprogram}
                 topLevelProgramTitle={topLevelProgramTitle}
                 isProgramLocked={isProgramLocked}
               />
