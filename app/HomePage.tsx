@@ -38,7 +38,9 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
             .markdown-content h1 {
               margin-top: 0;
               margin-bottom: 50px;
-              font-size: 4em;
+              font-size: 3.5em;
+              font-variant: small-caps;
+              letter-spacing: 0.025em;
             }
             .markdown-content hr {
               margin-top: 75px;
@@ -51,7 +53,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
             // }
             @media (max-width: 1200px) {
               .markdown-content h1 {
-                font-size: 2.2em;
+                font-size: 2em;
               }
               .markdown-content p {
                 font-size: 1em;
