@@ -37,12 +37,17 @@ async function findLinkedAccount(profile: GoogleProfile) {
 }
 
 async function createGoogleAccount(profile: { sub: string; email: string | null }, username: string) {
-  const rows = await sql`
+  const insert = (name: string) => sql`
     INSERT INTO users (username, google_sub, email, ever_set_username)
-    VALUES (${username}, ${profile.sub}, ${profile.email}, true)
+    VALUES (${name}, ${profile.sub}, ${profile.email}, true)
     RETURNING id
   `;
-  return rows[0].id as string;
+  try {
+    return (await insert(username))[0].id as string;
+  } catch (error: any) {
+    if (error?.constraint !== 'users_username_key') throw error;
+    return (await insert(`${username} ${crypto.randomUUID().slice(0, 4)}`))[0].id as string;
+  }
 }
 
 async function resolveAccount(profile: GoogleProfile, currentUserId?: string) {

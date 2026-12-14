@@ -94,7 +94,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
           <button type="button" onClick={() => setMode('register')} className={`text-lg font-semibold ${mode === 'register' ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`}>Create Account</button>
         </div>
         <div className="flex flex-col gap-3">
-          <GoogleSignInButton mode={mode} onCredential={handleGoogleCredential} onError={setError} />
+          <GoogleSignInButton mode={mode} disabled={isSubmitting} onCredential={handleGoogleCredential} onError={setError} />
           {process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID && (
             <div className="flex items-center gap-2 text-xs text-gray-500">
               <div className="flex-1 border-t border-gray-700" />or<div className="flex-1 border-t border-gray-700" />

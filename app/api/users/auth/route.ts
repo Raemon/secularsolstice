@@ -24,7 +24,11 @@ function stripPrivateFields(user: DbUser) {
 
 async function saveEmailIfMissing(user: DbUser, email?: string) {
   if (!email || user.email) return;
-  await sql`UPDATE users SET email = ${email} WHERE id = ${user.id} AND email IS NULL`;
+  await sql`
+    UPDATE users SET email = ${email}
+    WHERE id = ${user.id} AND email IS NULL
+      AND NOT EXISTS (SELECT 1 FROM users WHERE lower(email) = lower(${email}))
+  `;
 }
 
 async function handleLogin(existingUser: DbUser[], password: string, email?: string, currentUserId?: string) {
