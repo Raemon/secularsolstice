@@ -73,7 +73,7 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         </Tooltip>
       )}
       {showEditControls && (isEditing ? (
-        <div className="basis-full flex items-center gap-2 mt-3">
+        <div className="basis-full flex items-center justify-end gap-3 mt-2">
           <button onClick={onCancelClick} disabled={isSaving} className="text-sm text-gray-400 hover:text-white disabled:opacity-50">Cancel</button>
           <button onClick={onSaveClick} disabled={isSaving} className={`text-xs leading-tight rounded-md px-3 py-1.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
         </div>
