@@ -1,6 +1,6 @@
 import { NextRequest } from 'next/server';
 import { SESSION_COOKIE, createToken } from '@/lib/session';
-import type { Actor } from './actor';
+import { getActorCredentials, type Actor } from './actor';
 
 // Every route under app/api, so Claude can reach the whole API by calling the handlers in-process. Left out: the password
 // logins (ai-login, users/auth), debug/env, and the admin actions a hostile imported document could talk Claude into and
@@ -116,7 +116,7 @@ export const callApi = async (
     if (method === 'POST' && !(actor.isAdmin && 'createdBy' in given)) given.createdBy = actor.username;
     body = JSON.stringify(given);
   }
-  const headers = new Headers({ cookie: `${SESSION_COOKIE}=${await createToken(actor.userId, 'session')}` });
+  const headers = new Headers({ cookie: `${SESSION_COOKIE}=${createToken(actor.userId, 'session', await getActorCredentials(actor))}` });
   if (body) headers.set('Content-Type', 'application/json');
   const request = new NextRequest(url, { method, body, headers });
   const response: unknown = await handler(request, { params: Promise.resolve(found.params) });

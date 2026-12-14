@@ -14,7 +14,7 @@ export async function POST(request: NextRequest) {
     }
     
     const users = await sql`
-      SELECT id, username, password_hash, is_admin, created_at, performed_program_ids, ever_set_username
+      SELECT id, username, password_hash, google_sub, is_admin, created_at, performed_program_ids, ever_set_username
       FROM users 
       WHERE username = ${username}
     `;
@@ -27,6 +27,7 @@ export async function POST(request: NextRequest) {
       id: string; 
       username: string; 
       password_hash: string | null; 
+      google_sub: string | null;
       is_admin: boolean;
       created_at: string;
       performed_program_ids: string[];
@@ -54,7 +55,7 @@ export async function POST(request: NextRequest) {
       created_at: user.created_at,
       performed_program_ids: user.performed_program_ids,
       ever_set_username: user.ever_set_username,
-    }), user.id);
+    }), user.id, user);
   } catch (error) {
     console.error('AI login error:', error);
     return NextResponse.json({ error: 'Login failed' }, { status: 500 });
