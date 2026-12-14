@@ -3,7 +3,7 @@
 import VersionContent from './VersionContent';
 import VersionMetadata from './VersionMetadata';
 import CreateVersionForm from './CreateVersionForm';
-import VersionHeader from './VersionHeader';
+import VersionHeader, { VersionDate } from './VersionHeader';
 import SongInfoHeader from './SongInfoHeader';
 import GithubIOLink from './GithubIOLink';
 import PastVersionUsage from './PastVersionUsage';
@@ -14,17 +14,19 @@ import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
-import { headerActionClasses } from './headerActionClasses';
+import { headerIconButtonClasses } from './headerActionClasses';
+import { PrintIcon, SlidesIcon, EditIcon } from './HeaderActionIcons';
 import { sectionHeadingClass } from './sectionHeadingClass';
 
 
 const EditButton = ({disabled, onClick}: {disabled: boolean; onClick: () => void}) => (
   <button
     onClick={onClick}
-    className={`${headerActionClasses} disabled:opacity-75 disabled:cursor-not-allowed disabled:hover:text-gray-400`}
+    aria-label="Edit"
+    className={`${headerIconButtonClasses} disabled:opacity-75 disabled:cursor-not-allowed disabled:hover:bg-transparent disabled:hover:text-gray-400`}
     disabled={disabled}
   >
-    Edit
+    <EditIcon />
   </button>
 );
 
@@ -54,7 +56,7 @@ export type VersionDetailBodyProps = {
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
 export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, hidePastUsage = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
-  const { isAdmin, loading } = useUser();
+  const { loading, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (isCreatingVersion && newVersionForm) {
@@ -80,34 +82,43 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
 
   return (
     <div className="group/version">
-      <div className="flex [align-items:last_baseline] flex-wrap justify-start sm:justify-end gap-x-5 gap-y-1 mt-12 mb-4 border-b border-white/20 group-has-[[data-player-bar]]/version:border-b-0 pb-1 sm:pb-3">
-        <div className="lg:mr-auto w-full lg:w-auto">
-          <VersionHeader version={version} />
+      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-1 gap-y-1 mt-12 mb-4 border-b border-white/20 group-has-[[data-player-bar]]/version:border-b-0 pb-1 sm:pb-3">
+        <div className="sm:mr-auto w-full sm:w-auto">
+          <VersionHeader version={version} hideDate />
           {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
         </div>
-        <a
-          href={`/songs/${songId}/${version.id}/print`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={headerActionClasses}
-        >
-          Print
-        </a>
-        <a
-          href={`/songs/${songId}/${version.id}/slides`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className={headerActionClasses}
-        >
-          Slides
-        </a>
-        <GithubIOLink songTitle={songTitle} tags={tags} version={version} previousVersions={previousVersions} />
-        {needsSignIn ? (
-          <Tooltip content="Log in to edit" placement="left-start" wrapperClassName="flex">
-            {editButton}
-          </Tooltip>
-        ) : editButton}
-        {signInModal}
+        <div className="flex items-center w-full sm:w-auto">
+          <VersionDate version={version} placement="bottom-end" className="order-last ml-auto sm:order-none sm:ml-0 sm:mr-4" />
+          <div className="flex gap-1 -ml-1.5 sm:ml-0 -mr-1.5">
+            <Tooltip content="Print" placement="bottom" noMargin={false} wrapperClassName="flex">
+              <a
+                href={`/songs/${songId}/${version.id}/print`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Print"
+                className={headerIconButtonClasses}
+              >
+                <PrintIcon />
+              </a>
+            </Tooltip>
+            <Tooltip content="Slides" placement="bottom" noMargin={false} wrapperClassName="flex">
+              <a
+                href={`/songs/${songId}/${version.id}/slides`}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label="Slides"
+                className={headerIconButtonClasses}
+              >
+                <SlidesIcon />
+              </a>
+            </Tooltip>
+            <GithubIOLink songTitle={songTitle} tags={tags} version={version} previousVersions={previousVersions} />
+            <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom-end" noMargin={false} wrapperClassName="flex">
+              {editButton}
+            </Tooltip>
+            {signInModal}
+          </div>
+        </div>
       </div>
       <VersionContent version={version} />
       {!hideComments && songId && version.id && version.id !== 'new' && (

@@ -5,11 +5,11 @@ import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, g
 import { createProgram, getProgramById, getProgramByTitle, updateProgramElementIds, type ProgramRecord } from './programsRepository';
 import { processVersionLilypondIfNeeded } from './lilypondRenderer';
 import sql from './db';
+import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';
 import { runWithLimit } from './asyncUtils';
 export { runWithLimit };
 
-const IMPORT_USER = 'secularsolstice-import';
 
 const getMimeType = (ext: string): string => {
   const mimeTypes: Record<string, string> = {
@@ -606,7 +606,9 @@ const findOrCreatePlaceholderVersion = async (
 
   const songId = existing?.songId ?? await ensureSong(title, tags);
   if (tags.length > 0) await addSongTags(songId, tags);
-  if (existing) return { version: { songId, versionId: existing.id }, createdPlaceholder: false };
+  // getLatestVersionBySongTitle skips archived songs, so check for their versions before adding a placeholder
+  const versionId = existing?.id ?? await getLatestVersionIdForSong(songId);
+  if (versionId) return { version: { songId, versionId }, createdPlaceholder: false };
 
   const created = await createVersionWithLineage({
     songId,

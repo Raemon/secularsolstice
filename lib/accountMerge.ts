@@ -1,4 +1,5 @@
 import sql from './db';
+import { isReservedUsername } from './reservedUsernames';
 
 type AccountRow = { id: string; username: string | null; is_guest: boolean };
 
@@ -10,7 +11,7 @@ const getAccount = async (userId: string) => {
   return rows[0] as AccountRow | undefined;
 };
 
-const renameAuthorshipQueries = (fromUsername: string, toUsername: string) => [
+const renameAuthorshipQueries = (fromUsername: string, toUsername: string) => isReservedUsername(fromUsername) ? [] : [
   sql`UPDATE comments SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE songs SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE song_versions SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
