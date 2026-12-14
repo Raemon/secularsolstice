@@ -1,7 +1,7 @@
 'use client';
 
-import { parseSong, renderSong } from 'chord-mark';
-import { serializeToChordmark, combineChordsAndLyrics, extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators } from './utils';
+import { parseSong } from 'chord-mark';
+import { serializeToChordmark, combineChordsAndLyrics, extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators, renderSongWithoutMutating } from './utils';
 import type { RenderedContent } from '@/lib/songsRepository';
 
 // Client-side rendering function that generates all chordmark render types
@@ -51,11 +51,11 @@ export const generateChordmarkRenderedContent = (content: string): RenderedConte
     const songForChordsWithMeta = prepareSongForChordsWithMeta(parsedSong);
 
     // Render all types
-    const htmlFull = renderSong(songForRendering, { chartType: 'all', accidentalsType: 'auto' });
+    const htmlFull = renderSongWithoutMutating(songForRendering, { chartType: 'all', accidentalsType: 'auto' });
     const htmlChordsOnly = songForChordsWithMeta 
-      ? renderSong(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto' })
-      : renderSong(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto' });
-    const htmlLyricsOnly = renderSong(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto' });
+      ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto' })
+      : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto' });
+    const htmlLyricsOnly = renderSongWithoutMutating(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto' });
     
     // Generate combined chords first lyric line version
     let htmlChordsFirstLyricLine = htmlFull;
