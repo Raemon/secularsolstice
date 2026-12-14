@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { detectFileType } from '../../lib/lyricsExtractor';
 import SlidesMovieUpload from './SlidesMovieUpload';
@@ -9,6 +10,7 @@ export type CreateVersionFormProps = {
   onFormChange: (updates: Partial<VersionForm>) => void;
   onSubmit: () => void;
   onCancel: () => void;
+  onDelete?: () => void;
   isSubmitting: boolean;
   error: string | null;
   autosaveKey?: string;
@@ -16,155 +18,117 @@ export type CreateVersionFormProps = {
   songId?: string;
 };
 
-const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, isSubmitting, error, autosaveKey, versionCreatedAt, songId}: CreateVersionFormProps) => {
+const fieldInputClass = 'w-full placeholder:text-gray-600 bg-transparent border-0 border-b border-gray-700 focus:border-gray-400 outline-none px-0 py-1 text-sm';
+
+const Field = ({label, children}: {label: string; children: React.ReactNode}) => (
+  <label className="block">
+    <span className="text-xs text-gray-500">{label}</span>
+    {children}
+  </label>
+);
+
+const TextField = ({label, value, onChange, placeholder}: {label: string; value: string; onChange: (value: string) => void; placeholder?: string}) => (
+  <Field label={label}>
+    <input type="text" value={value} onChange={(e) => onChange(e.target.value)} className={fieldInputClass} placeholder={placeholder} />
+  </Field>
+);
+
+const NumberField = ({label, value, onChange, placeholder}: {label: string; value: number; onChange: (value: number) => void; placeholder?: string}) => (
+  <Field label={label}>
+    <input type="number" value={value || ''} onChange={(e) => onChange(parseInt(e.target.value) || 0)} className={fieldInputClass} placeholder={placeholder} />
+  </Field>
+);
+
+const countFilledExtras = (form: VersionForm) =>
+  [form.audioUrl, form.slidesMovieUrl, form.slideCredits, form.programCredits, form.blobUrl].filter(Boolean).length;
+
+const MoreOptions = ({form, onFormChange, songId, isMusicFile, isChordmarkFile}: {
+  form: VersionForm;
+  onFormChange: (updates: Partial<VersionForm>) => void;
+  songId?: string;
+  isMusicFile: boolean;
+  isChordmarkFile: boolean;
+}) => (
+  <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4 py-4 border-y border-gray-800">
+    {isMusicFile && <NumberField label="BPM" value={form.bpm} onChange={(bpm) => onFormChange({ bpm })} placeholder="100" />}
+    {isMusicFile && !isChordmarkFile && <NumberField label="Transpose" value={form.transpose} onChange={(transpose) => onFormChange({ transpose })} placeholder="0" />}
+    <TextField label="Audio URL" value={form.audioUrl} onChange={(audioUrl) => onFormChange({ audioUrl })} />
+    <NumberField label="Slide movie start" value={form.slideMovieStart} onChange={(slideMovieStart) => onFormChange({ slideMovieStart })} placeholder="Slide number" />
+    <TextField label="Slide credits" value={form.slideCredits} onChange={(slideCredits) => onFormChange({ slideCredits })} />
+    <TextField label="Program credits" value={form.programCredits} onChange={(programCredits) => onFormChange({ programCredits })} />
+    <TextField label="Previous version ID" value={form.previousVersionId} onChange={(previousVersionId) => onFormChange({ previousVersionId })} />
+    <TextField label="Next version ID" value={form.nextVersionId} onChange={(nextVersionId) => onFormChange({ nextVersionId })} />
+    <div className="sm:col-span-2">
+      <SlidesMovieUpload slidesMovieUrl={form.slidesMovieUrl} playMovieAudio={form.playMovieAudio} onFormChange={onFormChange} songId={songId} />
+    </div>
+    <div className="sm:col-span-2">
+      <BlobUpload blobUrl={form.blobUrl} onFormChange={onFormChange} songId={songId} />
+    </div>
+  </div>
+);
+
+const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId}: CreateVersionFormProps) => {
+  const [showMore, setShowMore] = useState(false);
   const fileType = detectFileType(form.label, form.content);
   const isChordmarkFile = fileType === 'chordmark';
-  const isLilypondFile = fileType === 'lilypond';
-  const isUltimateGuitarFile = fileType === 'ultimateguitar';
-  const isMusicFile = isChordmarkFile || isLilypondFile || isUltimateGuitarFile
+  const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
+  const filledExtras = countFilledExtras(form);
 
   return (
-    <div className="space-y-2">
-      <div>
-        <label className="text-xs text-gray-300">Label</label>
+    <div className="space-y-4">
+      <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
         <input
           type="text"
           value={form.label}
           onChange={(e) => onFormChange({ label: e.target.value })}
-          className="w-full px-2 py-1 text-sm border border-gray-300 bg-black"
-          placeholder="Version label"
+          autoFocus={!form.label}
+          aria-label="Filename"
+          placeholder="filename.md"
+          className="flex-1 min-w-[12rem] bg-transparent font-mono text-[14px] py-1 border-0 border-b border-gray-700 hover:border-gray-500 focus:border-gray-300 outline-none"
         />
-      </div>
-      {isMusicFile && (
-        <div>
-        <label className="text-xs text-gray-400">BPM (optional)</label>
-        <input
-          type="number"
-          value={form.bpm}
-          onChange={(e) => onFormChange({ bpm: parseInt(e.target.value) || 100 })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="BPM"
-        />
-      </div>)}
-      {!isChordmarkFile && isMusicFile && (
-        <div>
-          <label className="text-xs text-gray-400">Transpose (optional)</label>
-          <input
-            type="number"
-            value={form.transpose}
-            onChange={(e) => onFormChange({ transpose: parseInt(e.target.value) || 0 })}
-            className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-            placeholder="0"
-          />
-        </div>
-      )}
-      <div>
-        <label className="text-xs text-gray-400">Content</label>
-        {isChordmarkFile ? (
-          <ChordmarkEditor
-            value={form.content}
-            onChange={(content) => onFormChange({ content })}
-            showSyntaxHelp={true}
-            bpm={form.bpm || 90}
-            autosaveKey={autosaveKey}
-            versionCreatedAt={versionCreatedAt}
-            initialTranspose={form.transpose}
-            onTransposeChange={(transpose: number) => onFormChange({ transpose })}
-          />
-        ) : (
-          <textarea
-            value={form.content}
-            onChange={(e) => onFormChange({ content: e.target.value })}
-            className="w-full h-64 p-2 text-xs font-mono border border-gray-300 bg-black/80"
-            placeholder="Version content"
-          />
-        )}
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Audio URL (optional)</label>
-        <input
-          type="text"
-          value={form.audioUrl}
-          onChange={(e) => onFormChange({ audioUrl: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Audio URL"
-        />
-      </div>
-      <div>
-        <SlidesMovieUpload slidesMovieUrl={form.slidesMovieUrl} playMovieAudio={form.playMovieAudio} onFormChange={onFormChange} songId={songId} />
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Slide Movie Start (optional)</label>
-        <input
-          type="number"
-          value={form.slideMovieStart}
-          onChange={(e) => onFormChange({ slideMovieStart: parseInt(e.target.value) || 0 })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Slide number to start movie"
-        />
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Previous Version ID (optional)</label>
-        <input
-          type="text"
-          value={form.previousVersionId}
-          onChange={(e) => onFormChange({ previousVersionId: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Previous Version ID"
-        />
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Next Version ID (optional)</label>
-        <input
-          type="text"
-          value={form.nextVersionId}
-          onChange={(e) => onFormChange({ nextVersionId: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Next Version ID"
-        />
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Slide Credits (optional)</label>
-        <input
-          type="text"
-          value={form.slideCredits}
-          onChange={(e) => onFormChange({ slideCredits: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Slide Credits"
-        />
-      </div>
-      <div>
-        <label className="text-xs text-gray-400">Program Credits (optional)</label>
-        <input
-          type="text"
-          value={form.programCredits}
-          onChange={(e) => onFormChange({ programCredits: e.target.value })}
-          className="w-full px-2 py-1 text-xs border border-gray-300 bg-black"
-          placeholder="Program Credits"
-        />
-      </div>
-      <div>
-        <BlobUpload blobUrl={form.blobUrl} onFormChange={onFormChange} songId={songId} />
-      </div>
-      <div className="flex gap-2">
-        <button
-          onClick={onSubmit}
-          disabled={isSubmitting}
-          className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
-        >
-          {isSubmitting ? 'Saving...' : 'Save Version'}
-        </button>
         <button
           type="button"
-          onClick={onCancel}
-          disabled={isSubmitting}
-          className="text-xs px-2 py-1 border border-gray-300 text-gray-300 disabled:opacity-50"
+          onClick={() => setShowMore(!showMore)}
+          aria-expanded={showMore}
+          className="text-xs text-gray-400 hover:text-gray-200"
         >
+          {showMore ? 'Fewer options' : `More options${filledExtras ? ` (${filledExtras})` : ''}`}
+        </button>
+        {onDelete && (
+          <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
+            Delete
+          </button>
+        )}
+        <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
           Cancel
         </button>
+        <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
+          {isSubmitting ? 'Saving…' : 'Save'}
+        </button>
       </div>
-      {error && (
-        <p className="text-red-600 text-xs">{error}</p>
+      {error && <p className="text-red-500 text-xs">{error}</p>}
+      {showMore && (
+        <MoreOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
+      )}
+      {isChordmarkFile ? (
+        <ChordmarkEditor
+          value={form.content}
+          onChange={(content) => onFormChange({ content })}
+          showSyntaxHelp={true}
+          bpm={form.bpm || 90}
+          autosaveKey={autosaveKey}
+          versionCreatedAt={versionCreatedAt}
+          initialTranspose={form.transpose}
+          onTransposeChange={(transpose: number) => onFormChange({ transpose })}
+        />
+      ) : (
+        <textarea
+          value={form.content}
+          onChange={(e) => onFormChange({ content: e.target.value })}
+          aria-label="Content"
+          placeholder="Write here…"
+          className="w-full min-h-[60vh] bg-transparent font-mono text-[13px] leading-6 outline-none resize-y"
+        />
       )}
     </div>
   );

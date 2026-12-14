@@ -14,46 +14,106 @@ import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
 
-const VersionActionButtons = ({isCreatingVersion, version, isSubmitting, isArchiving, canEdit, onSubmitVersion, onArchiveVersion, onCreateVersionClick, onCancelCreateVersion}: {
-  isCreatingVersion: boolean;
-  version: SongVersion & { songId?: string; nextVersionId?: string | null; originalVersionId?: string | null };
-  isSubmitting: boolean;
-  isArchiving: boolean;
-  canEdit: boolean;
-  onSubmitVersion: () => void;
-  onArchiveVersion: () => void;
-  onCreateVersionClick: () => void;
-  onCancelCreateVersion: () => void;
-}) => {
-  const { isAdmin } = useUser();
+const EditButton = ({disabled, onClick}: {disabled: boolean; onClick: () => void}) => (
+  <button
+    onClick={onClick}
+    className="text-gray-400 text-xs py-2 px-1 sm:p-0 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
+    disabled={disabled}
+  >
+    Edit
+  </button>
+);
+
+type VersionWithLinks = SongVersion & { songId?: string; nextVersionId?: string | null; originalVersionId?: string | null };
+
+export type VersionDetailBodyProps = {
+  songTitle: string;
+  version: VersionWithLinks;
+  previousVersions?: SongVersion[];
+  isCreatingVersion?: boolean;
+  newVersionForm?: VersionForm;
+  isSubmitting?: boolean;
+  isArchiving?: boolean;
+  error?: string | null;
+  songId?: string;
+  tags?: string[];
+  hideComments?: boolean;
+  hideHistory?: boolean;
+  hidePastUsage?: boolean;
+  onCreateVersionClick?: () => void;
+  onCancelCreateVersion?: () => void;
+  onFormChange?: (updates: Partial<VersionForm>) => void;
+  onSubmitVersion?: () => void;
+  onArchiveVersion?: () => void;
+};
+
+// The selected version under a song's title: its action bar and content, or
+// the edit form in their place while editing.
+export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, hidePastUsage = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
+  const { canEdit, loading, isAdmin } = useUser();
+
+  if (isCreatingVersion && newVersionForm) {
+    return (
+      <div className="mt-10">
+        <CreateVersionForm
+          form={newVersionForm}
+          onFormChange={onFormChange ?? (() => {})}
+          onSubmit={onSubmitVersion ?? (() => {})}
+          onCancel={onCancelCreateVersion ?? (() => {})}
+          onDelete={isAdmin && version.id !== 'new' ? onArchiveVersion : undefined}
+          isSubmitting={isSubmitting || isArchiving}
+          error={error}
+          autosaveKey={`version-${version.id}`}
+          versionCreatedAt={version.createdAt}
+          songId={songId}
+        />
+      </div>
+    );
+  }
+
+  const editButton = <EditButton disabled={isSubmitting || isArchiving || !canEdit} onClick={onCreateVersionClick ?? (() => {})} />;
+
   return (
-    <div className="flex items-center gap-2">
-      {isCreatingVersion && (
-        <button
-          onClick={onSubmitVersion}
-          className="text-blue-400 text-xs py-2 px-1 sm:p-0 hover:text-blue-800 disabled:opacity-50 disabled:cursor-not-allowed"
-          disabled={isSubmitting || isArchiving || !canEdit}
+    <>
+      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 mt-10 mb-4 border-b border-gray-500 pb-1 sm:pb-2">
+        <div className="lg:mr-auto w-full lg:w-auto">
+          <VersionHeader version={version} />
+          {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
+        </div>
+        <a
+          href={`/songs/${songId}/${version.id}/print`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
-          Save
-        </button>
-      )}
-      {isCreatingVersion && version.id !== 'new' && isAdmin && (
-        <button
-          onClick={onArchiveVersion}
-          className="text-red-600 text-xs py-2 px-1 sm:p-0 hover:text-red-800 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-red-800"
-          disabled={isSubmitting || isArchiving || !canEdit}
+          Print View
+        </a>
+        <a
+          href={`/songs/${songId}/${version.id}/slides`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
-          Delete
-        </button>
+          Slides View
+        </a>
+        <GithubIOLink songTitle={songTitle} tags={tags} version={version} previousVersions={previousVersions} />
+        {canEdit || loading ? editButton : (
+          <Tooltip content="Log in to edit" placement="left-start">
+            {editButton}
+          </Tooltip>
+        )}
+      </div>
+      <VersionContent version={version} />
+      {!hideComments && songId && version.id && version.id !== 'new' && (
+        <Comments songId={songId} currentVersionId={version.id} />
       )}
-      <button
-        onClick={isCreatingVersion ? onCancelCreateVersion : onCreateVersionClick}
-        className="text-gray-400 text-xs py-2 px-1 sm:p-0 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed"
-        disabled={isSubmitting || isArchiving || !canEdit}
-      >
-        {isCreatingVersion ? 'Cancel' : 'Edit'}
-      </button>
-    </div>
+      {!hideHistory && songId && (
+        <div className="mt-4 pt-4 border-t border-gray-200 min-w-0 max-w-full overflow-hidden">
+          <h3 className="text-xs text-gray-400 mb-2">History</h3>
+          <SongChangelogList songId={songId} filename={version.label} compact />
+        </div>
+      )}
+    </>
   );
 };
 
@@ -83,21 +143,6 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   onArchiveVersion?: () => void;
   onTitleChange?: (newTitle: string) => void;
 }) => {
-  const { canEdit, loading } = useUser();
-  const actionButtons = (
-    <VersionActionButtons
-      isCreatingVersion={isCreatingVersion}
-      version={version}
-      isSubmitting={isSubmitting}
-      isArchiving={isArchiving}
-      canEdit={canEdit}
-      onSubmitVersion={onSubmitVersion ?? (() => {})}
-      onArchiveVersion={onArchiveVersion ?? (() => {})}
-      onCreateVersionClick={onCreateVersionClick ?? (() => {})}
-      onCancelCreateVersion={onCancelCreateVersion ?? (() => {})}
-    />
-  );
-
   if (isLoadingVersion) {
     return (
       <div className="pl-4 w-full lg:p-20 relative flex items-center justify-center text-gray-400">
@@ -108,68 +153,33 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
 
   return (
     <div className="md:pl-4 w-full min-w-0 lg:p-20 relative xl:max-w-4xl mx-auto overflow-x-hidden">
-        <SongInfoHeader
+      <SongInfoHeader
         songId={songId}
         title={songTitle}
         tags={initialTags}
         onClose={onClose ?? (() => {})}
         disableClose={isCreatingVersion}
       />
-      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 sticky top-[-80px] my-4 border-b border-gray-500 pb-1 sm:pb-2">
-        <div className="lg:mr-auto w-full lg:w-auto">
-          <VersionHeader version={version} />
-          {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
-        </div>
-        <a
-          href={`/songs/${songId}/${version.id}/print`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
-        >
-          Print View
-        </a>
-        <a
-          href={`/songs/${songId}/${version.id}/slides`}
-          target="_blank"
-          rel="noopener noreferrer"
-          className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
-        >
-          Slides View
-        </a>
-        <GithubIOLink songTitle={songTitle} tags={initialTags} version={version} previousVersions={previousVersions} />
-        {canEdit || loading ? actionButtons : (
-          <Tooltip content="Log in to edit" placement="left-start">
-            {actionButtons}
-          </Tooltip>
-        )}
-      </div>
-      
-      {isCreatingVersion && newVersionForm ? (
-        <CreateVersionForm
-          form={newVersionForm}
-          onFormChange={onFormChange ?? (() => {})}
-          onSubmit={onSubmitVersion ?? (() => {})}
-          onCancel={onCancelCreateVersion ?? (() => {})}
-          isSubmitting={isSubmitting || isArchiving}
-          error={error}
-          autosaveKey={`version-${version.id}`}
-          versionCreatedAt={version.createdAt}
-          songId={songId}
-        />
-      ) : (
-        <>
-          <VersionContent version={version} />
-          {!hideComments && songId && version.id && version.id !== 'new' && (
-            <Comments songId={songId} currentVersionId={version.id} />
-          )}
-          {!hideHistory && songId && (
-            <div className="mt-4 pt-4 border-t border-gray-200 min-w-0 max-w-full overflow-hidden">
-              <h3 className="text-xs text-gray-400 mb-2">History</h3>
-              <SongChangelogList songId={songId} filename={version.label} compact />
-            </div>
-          )}
-        </>
-      )}
+      <VersionDetailBody
+        songTitle={songTitle}
+        version={version}
+        previousVersions={previousVersions}
+        isCreatingVersion={isCreatingVersion}
+        newVersionForm={newVersionForm}
+        isSubmitting={isSubmitting}
+        isArchiving={isArchiving}
+        error={error}
+        songId={songId}
+        tags={initialTags}
+        hideComments={hideComments}
+        hideHistory={hideHistory}
+        hidePastUsage={hidePastUsage}
+        onCreateVersionClick={onCreateVersionClick}
+        onCancelCreateVersion={onCancelCreateVersion}
+        onFormChange={onFormChange}
+        onSubmitVersion={onSubmitVersion}
+        onArchiveVersion={onArchiveVersion}
+      />
     </div>
   );
 };
