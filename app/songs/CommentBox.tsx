@@ -63,11 +63,17 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
       ref={textareaRef}
       value={newComment}
       onChange={(e) => setNewComment(e.target.value)}
-      onFocus={(e) => {
+      onPointerDown={(e) => {
         if (!needsSignIn) return;
-        e.currentTarget.blur();
+        e.preventDefault();
         requireSignIn(() => textareaRef.current?.focus());
       }}
+      onKeyDown={(e) => {
+        if (!needsSignIn || e.key === 'Tab' || e.key === 'Shift') return;
+        e.preventDefault();
+        requireSignIn(() => textareaRef.current?.focus());
+      }}
+      readOnly={needsSignIn}
       placeholder="Add a comment..."
       className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
       rows={3}

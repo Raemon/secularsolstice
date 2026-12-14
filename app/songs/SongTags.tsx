@@ -97,16 +97,19 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
       type="text"
       value={newTag}
       onChange={(e) => { setNewTag(e.target.value); setShowDropdown(true); setHighlightedIndex(-1); }}
-      onFocus={(e) => {
-        if (needsSignIn) {
-          e.currentTarget.blur();
-          requireSignIn(() => inputRef.current?.focus());
-          return;
-        }
-        setShowDropdown(true);
+      onFocus={() => { if (!needsSignIn) setShowDropdown(true); }}
+      onPointerDown={(e) => {
+        if (!needsSignIn) return;
+        e.preventDefault();
+        requireSignIn(() => inputRef.current?.focus());
       }}
+      readOnly={needsSignIn}
       onBlur={(e) => { if (!dropdownRef.current?.contains(e.relatedTarget as Node)) setShowDropdown(false); }}
       onKeyDown={(e) => {
+        if (needsSignIn) {
+          if (e.key !== 'Tab' && e.key !== 'Shift') { e.preventDefault(); requireSignIn(() => inputRef.current?.focus()); }
+          return;
+        }
         if (e.key === 'Enter') {
           e.preventDefault();
           if (highlightedIndex >= 0 && filteredSuggestions[highlightedIndex]) {

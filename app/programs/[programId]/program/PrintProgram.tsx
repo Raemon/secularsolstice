@@ -3,6 +3,8 @@
 import { useEffect, useState, useMemo } from 'react';
 import type { Program, VersionOption } from '../../types';
 import PrintProgramRenderer from './PrintProgramRenderer';
+import useSignInPrompt from '@/app/components/useSignInPrompt';
+import Tooltip from '@/app/components/Tooltip';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
 
 type PrintProgramProps = {
@@ -15,6 +17,7 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   useEffect(() => {
     const loadData = async () => {
@@ -89,6 +92,11 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
       </div>
     );
   }
+  const editButton = (
+    <button onClick={() => requireSignIn(() => setIsEditMode(true))} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
+      Edit
+    </button>
+  );
 
   return (
     <>
@@ -129,9 +137,8 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
         ) : (
           <>
             <div className="print:hidden fixed top-4 right-4 z-50 flex gap-2">
-              <button onClick={() => setIsEditMode(true)} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
-                Edit
-              </button>
+              {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom-end">{editButton}</Tooltip> : editButton}
+              {signInModal}
               <button onClick={() => window.print()} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
                 Print Program
               </button>
