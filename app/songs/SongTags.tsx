@@ -139,7 +139,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   return (
     <div className="flex flex-wrap items-center gap-2 mb-4">
       {tags.map(tag => (
-        <span key={tag} className="input-sized-text text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
+        <span key={tag} className="text-sm lg:text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
           {tag}
           {!loading && (needsSignIn ? (
             <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
