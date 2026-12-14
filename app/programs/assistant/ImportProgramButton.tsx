@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
+import { toolbarButtonClass } from '../../components/toolbarButtonClass';
 import ImportProgramModal from './ImportProgramModal';
 
 const ImportProgramButton = () => {
@@ -13,7 +14,7 @@ const ImportProgramButton = () => {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="text-sm text-nowrap border border-gray-500 rounded-sm px-2 py-1 text-gray-200"
+        className={toolbarButtonClass}
       >Import program</button>
       {open && <ImportProgramModal onClose={() => setOpen(false)} />}
     </>
