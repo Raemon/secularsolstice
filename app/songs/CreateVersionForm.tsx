@@ -4,6 +4,7 @@ import { detectFileType } from '../../lib/lyricsExtractor';
 import SlidesMovieUpload from './SlidesMovieUpload';
 import BlobUpload from './BlobUpload';
 import type { VersionForm } from './versionForm';
+import FilenameField from './FilenameField';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -70,33 +71,36 @@ const MoreOptions = ({form, onFormChange, songId, isMusicFile, isChordmarkFile}:
   </div>
 );
 
-const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId, labelPlaceholder = 'filename.md', actionsAtBottom = false, submitLabel = 'Save'}: CreateVersionFormProps) => {
+const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId, labelPlaceholder = 'filename', actionsAtBottom = false, submitLabel = 'Save'}: CreateVersionFormProps) => {
   const [showMore, setShowMore] = useState(false);
   const fileType = detectFileType(form.label || labelPlaceholder, form.content);
   const isChordmarkFile = fileType === 'chordmark';
   const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
   const filledExtras = countFilledExtras(form);
+  const moreOptionsToggle = (
+    <button
+      type="button"
+      onClick={() => setShowMore(!showMore)}
+      aria-expanded={showMore}
+      className="text-xs text-gray-400 hover:text-gray-200"
+    >
+      {showMore ? 'Fewer options' : `More options${filledExtras ? ` (${filledExtras})` : ''}`}
+    </button>
+  );
+  const moreOptions = showMore && (
+    <MoreOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
+  );
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
-        <input
-          type="text"
-          value={form.label}
-          onChange={(e) => onFormChange({ label: e.target.value })}
+        <FilenameField
+          label={form.label}
+          onChange={(label) => onFormChange({ label })}
+          basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
-          aria-label="Filename"
-          placeholder={labelPlaceholder}
-          className="flex-1 min-w-[12rem] bg-transparent font-mono text-sm py-1 border-0 border-b border-gray-700 hover:border-gray-500 focus:border-gray-300 outline-none"
         />
-        <button
-          type="button"
-          onClick={() => setShowMore(!showMore)}
-          aria-expanded={showMore}
-          className="text-xs text-gray-400 hover:text-gray-200"
-        >
-          {showMore ? 'Fewer options' : `More options${filledExtras ? ` (${filledExtras})` : ''}`}
-        </button>
+        {!actionsAtBottom && moreOptionsToggle}
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
@@ -114,9 +118,7 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
         )}
       </div>
       {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {showMore && (
-        <MoreOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
-      )}
+      {!actionsAtBottom && moreOptions}
       {isChordmarkFile ? (
         <ChordmarkEditor
           value={form.content}
@@ -137,9 +139,11 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
         />
       )}
+      {actionsAtBottom && moreOptions}
       {actionsAtBottom && (
-        <div className="flex items-center justify-end gap-4 pt-6 border-t border-gray-800">
-          {error && <p className="mr-auto text-red-500 text-xs">{error}</p>}
+        <div className={`flex items-center justify-end gap-4 pt-6 ${showMore ? '' : 'border-t border-gray-800'}`}>
+          <div className="mr-auto">{moreOptionsToggle}</div>
+          {error && <p className="text-red-500 text-xs">{error}</p>}
           <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
             Cancel
           </button>
