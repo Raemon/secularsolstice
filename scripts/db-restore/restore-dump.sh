@@ -42,6 +42,11 @@ BEGIN
 END $$;
 SQL
 
+# This account's password is in the repo's public history, and older backups bring it back as an admin.
+cat > "$work/accounts.sql" <<'SQL'
+DELETE FROM public.users WHERE username = 'ai-test-admin';
+SQL
+
 # Terse errors keep row contents, such as user details, out of the Actions log.
 run_psql=(psql "$DATABASE_URL" --no-psqlrc --quiet
   --set=ON_ERROR_STOP=1 --set=VERBOSITY=terse --set=SHOW_CONTEXT=never)
@@ -54,7 +59,7 @@ fi
 status=0
 "${run_psql[@]}" --single-transaction --output=/dev/null \
   --file="$work/clear.sql" --file="$work/dump.sql" \
-  --file="$work/migrations.sql" --file="$work/check.sql" || status=$?
+  --file="$work/migrations.sql" --file="$work/accounts.sql" --file="$work/check.sql" || status=$?
 
 case "$status" in
   0) ;;
@@ -69,4 +74,6 @@ echo "Restore committed. Row counts:"
   SELECT (SELECT count(*) FROM public.songs) AS songs,
     (SELECT count(*) FROM public.song_versions) AS song_versions,
     (SELECT count(*) FROM public.programs) AS programs,
-    (SELECT count(*) FROM public.users) AS users"
+    (SELECT count(*) FROM public.users) AS users,
+    (SELECT count(*) FROM public.users WHERE is_admin) AS admins"
+echo "Admin rights and passwords are now as they were when the backup was made. Check who is an admin."

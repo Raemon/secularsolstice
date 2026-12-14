@@ -57,4 +57,5 @@ export type SolsticeGlobe3DProps = {
   altitudeScale?: number;
   initialAltitudeMultiplier?: number;
   markerStyle?: MarkerStyle;
+  lockTilt?: boolean;
 }

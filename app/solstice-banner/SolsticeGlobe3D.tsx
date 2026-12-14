@@ -47,6 +47,7 @@ export const SolsticeGlobe3D = ({
   altitudeScale = DEFAULT_ALTITUDE_SCALE,
   initialAltitudeMultiplier = DEFAULT_INITIAL_ALTITUDE_MULTIPLIER,
   markerStyle = 'pins',
+  lockTilt = false,
 }: SolsticeGlobe3DProps) => {
   const [isGlobeReady, setIsGlobeReady] = useState(false);
   const [isFullyLoaded, setIsFullyLoaded] = useState(false);
@@ -76,9 +77,14 @@ export const SolsticeGlobe3D = ({
     const controls = globeRef.current.controls?.();
     if (controls) {
       controls.enableZoom = false;
+      if (lockTilt) {
+        const polarAngle = (90 - initialPov.lat) * Math.PI / 180;
+        controls.minPolarAngle = polarAngle;
+        controls.maxPolarAngle = polarAngle;
+      }
     }
     globeRef.current.renderer().domElement.style.touchAction = 'pan-y';
-  }, [isGlobeReady]);
+  }, [isGlobeReady, lockTilt, initialPov.lat]);
   
   const findMarkerElement = useCallback((element: HTMLElement | null, clientX?: number, clientY?: number): HTMLElement | null => {
     const allMarkers = Array.from(document.querySelectorAll('div[data-globe-marker]'));

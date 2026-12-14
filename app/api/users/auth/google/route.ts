@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { claimGuestWithGoogle, mergeGuestInto } from '@/lib/accountMerge';
 import { getSessionUserId, startSession } from '@/lib/session';
+import { isReservedUsername } from '@/lib/reservedUsernames';
 
 type GoogleProfile = { sub: string; email: string; name: string };
 
@@ -21,7 +22,7 @@ async function findUnusedUsername(base: string) {
   for (let suffix = 1; suffix < 100; suffix++) {
     const candidate = suffix === 1 ? cleaned : `${cleaned} ${suffix}`;
     const taken = await sql`SELECT 1 FROM users WHERE username = ${candidate}`;
-    if (taken.length === 0) return candidate;
+    if (taken.length === 0 && !isReservedUsername(candidate)) return candidate;
   }
   return `${cleaned} ${crypto.randomUUID().slice(0, 8)}`;
 }

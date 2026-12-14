@@ -1,1 +1,1 @@
-export const headerActionClasses = 'text-gray-400 text-xs leading-none py-2 sm:py-0 hover:text-gray-100';
+export const headerIconButtonClasses = 'flex items-center justify-center p-1.5 rounded-md text-gray-400 transition-colors [@media(hover:hover)]:hover:bg-white/10 [@media(hover:hover)]:hover:text-gray-100 focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-white/40';
