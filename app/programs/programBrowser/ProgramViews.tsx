@@ -15,7 +15,6 @@ type ProgramViewsProps = {
   onSaveClick?: () => void;
   onCancelClick?: () => void;
   onAssistantClick?: () => void;
-  onImportClick?: () => void;
   trailingControls?: ReactNode;
 };
 
@@ -31,16 +30,13 @@ const ClaudeSpark = () => (
   </svg>
 );
 
-const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, onImportClick, trailingControls}: ProgramViewsProps) => {
+const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, trailingControls}: ProgramViewsProps) => {
   const { isAdmin } = useUser();
   const editPrompt = useSignInPrompt();
   const claudePrompt = useSignInPrompt({ needsPassword: true });
   const { needsSignIn } = editPrompt;
   const showEditControls = !!onEditClick && (needsSignIn ? !isLocked : canEdit && (!isLocked || isAdmin));
   const startEditing = () => onEditClick && editPrompt.requireSignIn(onEditClick);
-  const importButton = (onClick: () => void) => (
-    <button onClick={() => claudePrompt.requireSignIn(onClick)} className="text-sm opacity-65 hover:opacity-100 text-nowrap">Import program</button>
-  );
   const linkClass = (view: ProgramViewsProps['currentView']) => `text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
   return (
     <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-0">
@@ -71,25 +67,18 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
       <a href={`/programs/${programId}/feedback`} className={linkClass('feedback')}>
         Feedback
       </a>
-      {showEditControls && (onImportClick || onAssistantClick) && (
-        <div className="ml-auto flex items-center gap-3">
-          {onImportClick && (needsSignIn ? (
-            <Tooltip content="Log in to import a program" placement="bottom-end">{importButton(onImportClick)}</Tooltip>
-          ) : importButton(onImportClick))}
-          {onAssistantClick && (
-            <Tooltip content={needsSignIn ? 'Log in to ask Claude to edit this program' : 'Ask Claude to edit this program'} placement="bottom-end">
-              <button onClick={() => claudePrompt.requireSignIn(onAssistantClick)} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>
-            </Tooltip>
-          )}
-        </div>
+      {showEditControls && onAssistantClick && (
+        <Tooltip content={needsSignIn ? 'Log in to ask Claude to edit this program' : 'Ask Claude to edit this program'} placement="bottom-end" wrapperClassName="ml-auto">
+          <button onClick={() => claudePrompt.requireSignIn(onAssistantClick)} className="flex items-center gap-1 text-sm opacity-65 hover:opacity-100" aria-label="Claude"><ClaudeSpark />Claude</button>
+        </Tooltip>
       )}
       {showEditControls && (isEditing ? (
-        <div className={`${onImportClick || onAssistantClick ? '' : 'ml-auto '}flex items-center gap-2`}>
+        <div className="basis-full flex items-center gap-2 mt-3">
           <button onClick={onCancelClick} disabled={isSaving} className="text-sm text-gray-400 hover:text-white disabled:opacity-50">Cancel</button>
           <button onClick={onSaveClick} disabled={isSaving} className={`text-xs leading-tight rounded-md px-3 py-1.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
         </div>
       ) : (
-        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
+        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom-end" wrapperClassName={onAssistantClick ? '' : 'ml-auto'}>
           <button onClick={startEditing} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Edit">
             <PencilIcon />
           </button>

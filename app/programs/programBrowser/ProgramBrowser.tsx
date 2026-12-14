@@ -14,7 +14,6 @@ import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
 import Link from 'next/link';
 import AssistantPanel, { type AssistantSeed } from '../assistant/AssistantPanel';
-import ImportProgramModal from '../assistant/ImportProgramModal';
 import { takeSeed } from '../assistant/storage';
 
 const ASSISTANT_WIDTH = 'min(440px, 42vw)';
@@ -101,7 +100,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
 
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
   const [assistantSeed, setAssistantSeed] = useState<AssistantSeed | null>(null);
-  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const openAssistant = useCallback((message?: string) => {
     if (message) setAssistantSeed({ message, at: Date.now() });
@@ -576,7 +574,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               />
             </div>
             <div className="mt-3 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={showsClaude ? () => setIsImportOpen(true) : undefined} />
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} />
             </div>
             <ProgramStructurePanel
               program={selectedProgram}
@@ -637,12 +635,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
         <aside className="fixed bottom-0 right-0 top-0 lg:top-[45px] z-[110] lg:z-[90] w-full sm:w-[var(--assistant-width)]">
           <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={() => void refreshAfterAssistant()} onClose={() => setIsAssistantOpen(false)} />
         </aside>
-      )}
-      {isImportOpen && selectedProgram && (
-        <ImportProgramModal
-          onClose={() => setIsImportOpen(false)}
-          into={{ id: selectedProgram.id, title: selectedProgram.title, onStart: openAssistant }}
-        />
       )}
     </div>
   );
