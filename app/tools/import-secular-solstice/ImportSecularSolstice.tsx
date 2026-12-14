@@ -7,8 +7,8 @@ import { runWithLimit } from '@/lib/asyncUtils';
 
 type ImportResult = { title: string; label: string; status: string; url?: string; error?: string };
 type ProgramImportResult = { title: string; status: string; url?: string; error?: string; elementCount?: number; missingElements?: string[]; createdPlaceholders?: string[] };
-type ResyncResult = { title: string; status: string; url?: string; error?: string; addedElements?: number; createdPlaceholders?: string[] };
-type LiveItem = { type: 'song' | 'speech' | 'activity' | 'program' | 'resync'; title: string; label?: string; status: string; url?: string; elementCount?: number; missingElements?: string[]; addedElements?: number; createdPlaceholders?: string[] };
+type ResyncResult = { title: string; status: string; url?: string; error?: string; updatedSections?: string[]; createdPlaceholders?: string[] };
+type LiveItem = { type: 'song' | 'speech' | 'activity' | 'program' | 'resync'; title: string; label?: string; status: string; url?: string; elementCount?: number; missingElements?: string[]; updatedSections?: string[]; createdPlaceholders?: string[] };
 type ImportResults = { speechResults: ImportResult[]; songResults: ImportResult[]; activityResults: ImportResult[]; programResults: ProgramImportResult[]; resyncResults: ResyncResult[] };
 type ImportType = 'songs' | 'speeches' | 'activities' | 'programs' | 'resync';
 
@@ -207,7 +207,7 @@ const ImportSecularSolstice = () => {
           )}
           {[...liveItems].reverse().filter(r => r.status !== 'exists').map((r, index) => (
             <li key={`${r.title}-${r.label || ''}-${r.status}-${index}`}>
-              {r.type}: {r.title}{r.label ? ` / ${r.label}` : ''} - {r.status}{r.elementCount ? ` (${r.elementCount} elements)` : ''}{r.addedElements ? ` (+${r.addedElements} elements)` : ''}{' '}
+              {r.type}: {r.title}{r.label ? ` / ${r.label}` : ''} - {r.status}{r.elementCount ? ` (${r.elementCount} elements)` : ''}{r.updatedSections?.length ? ` (updated sections: ${r.updatedSections.join(', ')})` : ''}{' '}
               {r.missingElements && r.missingElements.length > 0 && <span className="text-yellow-500">[missing: {r.missingElements.join(', ')}]</span>}
               {r.createdPlaceholders && r.createdPlaceholders.length > 0 && <span className="text-orange-400">[placeholders: {r.createdPlaceholders.join(', ')}]</span>}
               {r.url && (
@@ -270,7 +270,7 @@ const ImportSecularSolstice = () => {
             <ul className="list-disc list-inside space-y-0.5">
               {result.resyncResults?.map((r, index) => (
                 <li key={`resync-${r.title}-${index}`}>
-                  {r.title} - {r.status}{r.addedElements ? ` (+${r.addedElements} elements)` : ''}{' '}
+                  {r.title} - {r.status}{r.updatedSections?.length ? ` (updated sections: ${r.updatedSections.join(', ')})` : ''}{' '}
                   {r.createdPlaceholders && r.createdPlaceholders.length > 0 && <span className="text-orange-400">[placeholders: {r.createdPlaceholders.join(', ')}]</span>}
                   {r.url && (<a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>)}
                 </li>
