@@ -46,6 +46,11 @@ SQL
 run_psql=(psql "$DATABASE_URL" --no-psqlrc --quiet
   --set=ON_ERROR_STOP=1 --set=VERBOSITY=terse --set=SHOW_CONTEXT=never)
 
+if ! "${run_psql[@]}" --output=/dev/null --command='SELECT 1'; then
+  echo "::error::Could not connect to the database. The database is unchanged."
+  exit 1
+fi
+
 status=0
 "${run_psql[@]}" --single-transaction --output=/dev/null \
   --file="$work/clear.sql" --file="$work/dump.sql" \

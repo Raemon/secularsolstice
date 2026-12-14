@@ -15,6 +15,13 @@ migration_checksum() {
 
 cd "$(dirname "$0")/../../db/migrations"
 
+# A COMMIT inside a migration would end the restore's transaction early, so a later failure couldn't
+# be rolled back.
+if grep -niE '(^|;)[[:space:]]*(begin|start transaction|commit|end|rollback|abort)([[:space:]]+(work|transaction))?[[:space:]]*;' ./*.sql >&2; then
+  echo "::error::The migrations above control their own transaction, so they can't run inside a restore. The database is unchanged." >&2
+  exit 1
+fi
+
 echo "SET search_path = public;"
 
 for file in *.sql; do

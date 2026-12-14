@@ -66,7 +66,8 @@ jobs:
         run: |
           SAFETY_FILE="pre-restore-$(date +%Y-%m-%d-%H%M%S).sql"
           echo "Creating safety backup: ${SAFETY_FILE}.gz"
-          pg_dump "$DATABASE_URL" --no-owner --no-acl --no-comments > "$SAFETY_FILE"
+          # Connect directly: pg_dump empties search_path, which Neon's pooler could pass on to the site.
+          pg_dump "${DATABASE_URL/-pooler./.}" --no-owner --no-acl --no-comments > "$SAFETY_FILE"
           gzip "$SAFETY_FILE"
           scripts/db-restore/verify-dump.sh "${SAFETY_FILE}.gz"
 
