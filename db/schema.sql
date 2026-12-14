@@ -18,12 +18,15 @@ create table if not exists comments (
   created_at timestamptz not null default now(),
   privacy text not null default 'public'::text,
   user_id uuid,
+  program_id uuid,
   constraint comments_pkey PRIMARY KEY (id),
+  constraint comments_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL,
   constraint comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint comments_version_id_fkey FOREIGN KEY (version_id) REFERENCES song_versions(id) ON DELETE CASCADE
 );
 
 CREATE INDEX if not exists comments_created_at_idx on comments USING btree (created_at);
+CREATE INDEX if not exists comments_program_id_idx on comments USING btree (program_id);
 CREATE INDEX if not exists comments_privacy_idx on comments USING btree (privacy);
 CREATE INDEX if not exists comments_user_id_idx on comments USING btree (user_id);
 CREATE INDEX if not exists comments_version_id_idx on comments USING btree (version_id);

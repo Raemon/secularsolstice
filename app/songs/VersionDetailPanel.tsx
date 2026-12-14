@@ -6,7 +6,6 @@ import CreateVersionForm from './CreateVersionForm';
 import VersionHeader, { VersionDate } from './VersionHeader';
 import SongInfoHeader from './SongInfoHeader';
 import GithubIOLink from './GithubIOLink';
-import PastVersionUsage from './PastVersionUsage';
 import SongChangelogList from '../changelog/SongChangelogList';
 import Comments from './Comments';
 import type { SongVersion } from './types';
@@ -45,7 +44,6 @@ export type VersionDetailBodyProps = {
   tags?: string[];
   hideComments?: boolean;
   hideHistory?: boolean;
-  hidePastUsage?: boolean;
   onCreateVersionClick?: () => void;
   onCancelCreateVersion?: () => void;
   onFormChange?: (updates: Partial<VersionForm>) => void;
@@ -55,7 +53,7 @@ export type VersionDetailBodyProps = {
 
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
-export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, hidePastUsage = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
+export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
   const { loading, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
@@ -85,7 +83,6 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
       <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-1 gap-y-1 mt-12 mb-4 border-b border-white/20 group-has-[[data-player-bar]]/version:border-b-0 pb-1 sm:pb-3">
         <div className="sm:mr-auto w-full sm:w-auto">
           <VersionHeader version={version} hideDate />
-          {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
         </div>
         <div className="flex items-center w-full sm:w-auto">
           <VersionDate version={version} placement="bottom-end" className="order-last ml-auto sm:order-none sm:ml-0 sm:mr-4" />
@@ -136,7 +133,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
   );
 };
 
-const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, isLoadingVersion = false, songId, tags: initialTags = [], hideComments = false, hideHistory = false, hidePastUsage = false, onClose, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, onTitleChange}: {
+const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, isLoadingVersion = false, songId, tags: initialTags = [], hideComments = false, hideHistory = false, onClose, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, onTitleChange}: {
   songTitle: string;
   version: SongVersion & { songId?: string; nextVersionId?: string | null; originalVersionId?: string | null };
   previousVersions?: SongVersion[];
@@ -151,7 +148,6 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
   tags?: string[];
   hideComments?: boolean;
   hideHistory?: boolean;
-  hidePastUsage?: boolean;
   onClose?: () => void;
   onTogglePreviousVersions?: () => void;
   onVersionClick?: (version: SongVersion) => void;
@@ -192,7 +188,6 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
         tags={initialTags}
         hideComments={hideComments}
         hideHistory={hideHistory}
-        hidePastUsage={hidePastUsage}
         onCreateVersionClick={onCreateVersionClick}
         onCancelCreateVersion={onCancelCreateVersion}
         onFormChange={onFormChange}
