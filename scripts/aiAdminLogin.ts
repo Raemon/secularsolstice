@@ -2,10 +2,11 @@
 /**
  * AI Admin Login Script
  * 
- * Creates the AI test admin user, logs in, and returns the user info.
+ * Creates the AI test admin user with a new random password, logs in, and returns the user info.
+ * Refuses to create it in the production database; deleting works anywhere.
  * Usage: 
  *   npx tsx scripts/aiAdminLogin.ts [port]        - Create user & login
- *   npx tsx scripts/aiAdminLogin.ts delete [port] - Delete the user
+ *   npx tsx scripts/aiAdminLogin.ts delete        - Delete the user
  * 
  * Default port is 3000. Pass a port number as argument if your server is on a different port.
  * 
@@ -13,8 +14,11 @@
  */
 
 import path from 'path';
+import { randomBytes } from 'crypto';
 import dotenv from 'dotenv';
-import { AI_TEST_ADMIN_USERNAME, AI_TEST_ADMIN_PASSWORD } from './aiTestCredentials';
+import { assertNotProduction } from './assertNotProduction';
+
+const AI_TEST_ADMIN_USERNAME = 'ai-test-admin';
 
 dotenv.config({ path: path.resolve(process.cwd(), '.env') });
 
@@ -24,27 +28,23 @@ const query = async <T>(strings: TemplateStringsArray, ...values: unknown[]): Pr
   return result as T[];
 };
 
-const createUser = async () => {
+const createUser = async (password: string) => {
+  await assertNotProduction();
   const { hashPassword } = await import('../lib/authUtils');
   
   // Check if user already exists
-  const existing = await query<{ id: string; username: string; is_admin: boolean }>`
-    SELECT id, username, is_admin FROM users WHERE username = ${AI_TEST_ADMIN_USERNAME}
+  const existing = await query<{ id: string }>`
+    SELECT id FROM users WHERE username = ${AI_TEST_ADMIN_USERNAME}
   `;
   
   if (existing.length > 0) {
-    const user = existing[0];
-    if (!user.is_admin) {
-      await query`UPDATE users SET is_admin = true WHERE id = ${user.id}`;
-    }
-    // Update password to ensure it's current
-    const passwordHash = await hashPassword(AI_TEST_ADMIN_PASSWORD);
-    await query`UPDATE users SET password_hash = ${passwordHash} WHERE id = ${user.id}`;
-    return user.id;
+    const passwordHash = await hashPassword(password);
+    await query`UPDATE users SET is_admin = true, password_hash = ${passwordHash} WHERE id = ${existing[0].id}`;
+    return existing[0].id;
   }
   
   // Create new user
-  const passwordHash = await hashPassword(AI_TEST_ADMIN_PASSWORD);
+  const passwordHash = await hashPassword(password);
   const result = await query<{ id: string }>`
     INSERT INTO users (username, password_hash, is_admin, ever_set_username)
     VALUES (${AI_TEST_ADMIN_USERNAME}, ${passwordHash}, true, true)
@@ -68,15 +68,15 @@ const login = async (port: string) => {
   const baseUrl = `http://localhost:${port}`;
   
   try {
-    // Create user first
-    await createUser();
+    const password = randomBytes(18).toString('base64url');
+    await createUser(password);
     
     const response = await fetch(`${baseUrl}/api/admin/ai-login`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         username: AI_TEST_ADMIN_USERNAME,
-        password: AI_TEST_ADMIN_PASSWORD,
+        password,
       }),
     });
 
@@ -91,6 +91,7 @@ const login = async (port: string) => {
     console.log('\n---');
     console.log(`User ID: ${user.id}`);
     console.log(`Username: ${user.username}`);
+    console.log(`Password: ${password} (for signing in on ${baseUrl}; changes every run)`);
     console.log(`Is Admin: ${user.is_admin}`);
     const sessionCookie = response.headers.getSetCookie()[0]?.split(';')[0];
     console.log('\nUse this session cookie for admin API calls, e.g.:');
