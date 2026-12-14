@@ -7,6 +7,8 @@ import UsernameInput from './feedback/components/UsernameInput';
 import { useState, useRef, useEffect } from 'react';
 import DownloadAllSongsButton from './songs/DownloadAllSongsButton';
 import Tooltip from './components/Tooltip';
+import MobileAccountButton from './components/MobileAccountButton';
+import { useCloseOnOutsideClick } from './components/useCloseOnOutsideClick';
 
 type NavLink = { href: string; label: string; isActive: (pathname: string) => boolean };
 
@@ -31,17 +33,6 @@ const ADMIN_LINKS = [
   { href: '/votes', label: 'All Votes' },
   { href: '/users/all', label: 'All Users' },
 ];
-
-const useCloseOnOutsideClick = (open: boolean, ref: React.RefObject<HTMLElement | null>, close: () => void) => {
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open, ref, close]);
-};
 
 const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: boolean; children: (close: () => void) => React.ReactNode}) => {
   const [open, setOpen] = useState(false);
@@ -84,8 +75,8 @@ const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) =
 );
 
 const MobileMenuSection = ({title, children}: {title?: string; children: React.ReactNode}) => (
-  <div className="py-2 border-t border-gray-800 first:border-t-0">
-    {title && <div className="px-4 pt-1 pb-1 text-xs uppercase tracking-wider text-gray-500">{title}</div>}
+  <div className="py-2 border-t border-[#2e3760] first:border-t-0">
+    {title && <div className="px-4 pt-1 pb-1 text-xs uppercase tracking-wider text-gray-400">{title}</div>}
     {children}
   </div>
 );
@@ -93,8 +84,12 @@ const MobileMenuSection = ({title, children}: {title?: string; children: React.R
 const mobileLinkClass = (active: boolean) =>
   `block px-4 py-3 text-base ${active ? 'text-white bg-white/5' : 'text-gray-300 active:bg-white/10'}`;
 
-const MobileMenu = ({pathname, isAdmin, onNavigate}: {pathname: string; isAdmin: boolean; onNavigate: () => void}) => (
-  <div id="mobile-nav-menu" className="lg:hidden absolute left-0 right-0 top-full bg-[#11101b] border-y border-gray-700 shadow-2xl max-h-[calc(100dvh-3.5rem)] overflow-y-auto">
+const MobileMenu = ({open, pathname, isAdmin, onNavigate}: {open: boolean; pathname: string; isAdmin: boolean; onNavigate: () => void}) => (
+  <div
+    id="mobile-nav-menu"
+    aria-hidden={!open}
+    className={`lg:hidden absolute left-0 right-0 top-full bg-[#1c2340] border-y border-[#2e3760] shadow-2xl max-h-[calc(100dvh-3.5rem)] overflow-y-auto origin-top transition-[opacity,transform,visibility] duration-200 ease-out ${open ? 'opacity-100 translate-y-0 visible' : 'opacity-0 -translate-y-2 invisible pointer-events-none'}`}
+  >
     <MobileMenuSection>
       {MAIN_LINKS.map(link => (
         <Link key={link.href} href={link.href} onClick={onNavigate} className={`${mobileLinkClass(link.isActive(pathname))} font-georgia text-xl`}>{link.label}</Link>
@@ -113,11 +108,6 @@ const MobileMenu = ({pathname, isAdmin, onNavigate}: {pathname: string; isAdmin:
         ))}
       </MobileMenuSection>
     )}
-    <MobileMenuSection title="Account">
-      <div className="px-4 py-2">
-        <UsernameInput />
-      </div>
-    </MobileMenuSection>
   </div>
 );
 
@@ -151,6 +141,8 @@ const Header = () => {
     <header ref={headerRef} className="relative lg:absolute top-0 left-0 right-0 z-[100] print:hidden">
       <div className="flex lg:hidden items-center justify-between h-14 pl-4 pr-1">
         <Link href="/" className="font-georgia text-2xl text-nowrap">Secular Solstice</Link>
+        <div className="flex items-center gap-1">
+        <MobileAccountButton onOpen={closeMobile} />
         <Tooltip content={mobileOpen ? 'Close menu' : 'Menu'} placement="bottom-end">
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -162,8 +154,9 @@ const Header = () => {
             <MenuIcon open={mobileOpen} />
           </button>
         </Tooltip>
+        </div>
       </div>
-      {mobileOpen && <MobileMenu pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />}
+      <MobileMenu open={mobileOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />
 
       <div className="hidden lg:flex items-center justify-between px-4 pt-3 pb-2">
         {!isHomePage && <h1 className="font-georgia text-2xl text-nowrap"><Link href="/">Secular Solstice</Link></h1>}
