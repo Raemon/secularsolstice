@@ -2,16 +2,20 @@ import type { NextRequest } from 'next/server';
 import sql from '@/lib/db';
 import type { Actor } from './actor';
 
-// An AI that connects to the MCP server without a token gets its own non-admin, passwordless account, named for who it
-// says it is: "Claude (for Ray)" when it names the person it works for, else "Claude (203.0.113.7)" after its IP address.
-// Every edit it makes is signed with that name, as created_by and on the changelogs.
+// An AI that connects to the MCP server without a token gets its own non-admin, passwordless account: "Claude Code (for Ray)"
+// when it names the person it works for, else "Claude Code (203.0.113.7)" after its IP address. Every edit it makes is signed
+// with that name, as created_by and on the changelogs. The AI's half of the name comes from the connection (its settings, or
+// the client program's own name), never from the AI, so the model can't sign its edits as something else.
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_NAME = 40;
 
-/** Who the AI says it is, from the connection's settings and the identify tool. */
 export type AiIdentity = { aiName: string | null; ownerName: string | null; ip: string };
-export type AiSession = { id: string; clientName: string | null; aiName: string | null; ownerName: string | null };
+export type AiSession = { id: string; clientName: string | null; ownerName: string | null };
+
+const KNOWN_CLIENTS: Record<string, string> = { 'claude-code': 'Claude Code', 'claude-ai': 'Claude' };
+
+const displayClientName = (clientName: string | null) => (clientName && KNOWN_CLIENTS[clientName.toLowerCase()]) ?? clientName;
 
 /** One line of plain text, without the brackets a label uses, so no one can pass "Bob (for Alice)" as a name. */
 export const cleanName = (value: unknown): string | null => {
@@ -34,11 +38,12 @@ export const configuredIdentity = (request: NextRequest) => ({
   ownerName: cleanName(request.headers.get('x-ai-owner') ?? request.nextUrl.searchParams.get('owner')),
 });
 
-/** Settings first, as the person configured them; then what the AI said with identify; then the client's own name. */
+/** Settings first, as the person configured them. The AI name then falls back to the client's name from initialize; the owner
+ *  to what the AI said with identify. */
 export const resolveIdentity = (request: NextRequest, session: AiSession | null): AiIdentity => {
   const configured = configuredIdentity(request);
   return {
-    aiName: configured.aiName ?? session?.aiName ?? session?.clientName ?? null,
+    aiName: configured.aiName ?? displayClientName(session?.clientName ?? null),
     ownerName: configured.ownerName ?? session?.ownerName ?? null,
     ip: clientIp(request),
   };
@@ -59,15 +64,15 @@ export const findSession = async (id: string): Promise<AiSession | null> => {
   if (!UUID.test(id)) return null;
   const rows = await sql`
     UPDATE ai_mcp_sessions SET last_seen_at = now() WHERE id = ${id}
-    RETURNING id, client_name, ai_name, owner_name
-  ` as { id: string; client_name: string | null; ai_name: string | null; owner_name: string | null }[];
+    RETURNING id, client_name, owner_name
+  ` as { id: string; client_name: string | null; owner_name: string | null }[];
   if (rows.length === 0) return null;
   const row = rows[0];
-  return { id: row.id, clientName: row.client_name, aiName: row.ai_name, ownerName: row.owner_name };
+  return { id: row.id, clientName: row.client_name, ownerName: row.owner_name };
 };
 
-export const saveSessionIdentity = async (id: string, aiName: string | null, ownerName: string | null) => {
-  await sql`UPDATE ai_mcp_sessions SET ai_name = ${aiName}, owner_name = ${ownerName} WHERE id = ${id}`;
+export const saveSessionOwner = async (id: string, ownerName: string) => {
+  await sql`UPDATE ai_mcp_sessions SET owner_name = ${ownerName} WHERE id = ${id}`;
 };
 
 export const endSession = async (id: string) => {
@@ -83,5 +88,5 @@ export const ensureAiActor = async (identity: AiIdentity): Promise<Actor> => {
     const rows = await sql`SELECT id, username, is_ai FROM users WHERE username = ${username}` as { id: string; username: string; is_ai: boolean }[];
     if (rows[0]?.is_ai) return { userId: rows[0].id, username: rows[0].username, isAdmin: false, isAi: true };
   }
-  throw new Error(`The name "${label}" belongs to a person's account. Call identify with another name.`);
+  throw new Error(`The name "${label}" belongs to a person's account. Call identify with another person's name, or set X-AI-Name on the connection.`);
 };
