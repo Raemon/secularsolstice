@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import ChevronDropdown from '../components/ChevronDropdown';
+import ViewModeSelect from '../components/ViewModeSelect';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
@@ -152,11 +152,11 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
     return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
   }
 
-  const viewModeOptions = [
-    { value: 'svg', label: 'Sheet Music' },
-    { value: 'raw', label: 'Raw Lilypond' },
-    { value: 'lyrics', label: 'Lyrics Only' },
-    { value: 'lyrics-chords', label: 'Lyrics + Chords' },
+  const viewModeOptions: { id: ViewMode; label: string }[] = [
+    { id: 'svg', label: 'Sheet Music' },
+    { id: 'raw', label: 'Raw Lilypond' },
+    { id: 'lyrics', label: 'Lyrics Only' },
+    { id: 'lyrics-chords', label: 'Lyrics + Chords' },
   ];
 
   const renderContent = () => {
@@ -234,13 +234,8 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
 
   return (
     <div className="w-full">
-      <div className="flex items-center gap-2 mb-2">
-        <span className="text-gray-400 text-xs">View:</span>
-        <ChevronDropdown
-          value={viewMode}
-          options={viewModeOptions}
-          onChange={(value) => setViewMode(value as ViewMode)}
-        />
+      <div className="mb-2">
+        <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>
       {renderContent()}
     </div>
