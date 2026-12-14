@@ -49,9 +49,12 @@ export async function GET(request: NextRequest) {
 
     // Handle single songId request
     const result = await sql`
-      SELECT c.id, c.version_id, c.content, c.created_at, sv.label as version_label
+      SELECT c.id, c.version_id, c.program_id, c.content, c.created_at, sv.label as version_label,
+        p.created_at as program_created_at,
+        (SELECT pv.title FROM program_versions pv WHERE pv.program_id = c.program_id ORDER BY pv.created_at DESC LIMIT 1) as program_title
       FROM comments c
       JOIN song_versions sv ON c.version_id = sv.id
+      LEFT JOIN programs p ON p.id = c.program_id
       WHERE sv.song_id = ${songId} AND sv.archived = false
       ORDER BY c.created_at DESC
     `;
@@ -66,7 +69,7 @@ export async function GET(request: NextRequest) {
 export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
-    const { versionId, content } = body;
+    const { versionId, content, programId } = body;
     const userId = await getSessionUserId(request);
 
     if (!versionId || !content) {
@@ -81,9 +84,9 @@ export async function POST(request: NextRequest) {
     }
 
     const result = await sql`
-      INSERT INTO comments (version_id, content, created_by, user_id)
-      VALUES (${versionId}, ${content}, '', ${userId})
-      RETURNING id, version_id, content, user_id, created_at
+      INSERT INTO comments (version_id, program_id, content, created_by, user_id)
+      VALUES (${versionId}, ${programId ?? null}, ${content}, '', ${userId})
+      RETURNING id, version_id, program_id, content, user_id, created_at
     `;
 
     return NextResponse.json(result[0]);

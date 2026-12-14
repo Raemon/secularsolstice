@@ -7,16 +7,20 @@ import Tooltip from '../components/Tooltip';
 
 interface CommentBoxProps {
   currentVersionId: string;
+  programId?: string;
+  autoFocus?: boolean;
+  onCancel?: () => void;
   onCommentPosted: (comment: {
     id: string;
     version_id: string;
+    program_id?: string | null;
     content: string;
     user_id: string | null;
     created_at: string;
   }) => void;
 }
 
-const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
+const CommentBox = ({ currentVersionId, programId, autoFocus, onCancel, onCommentPosted }: CommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -39,6 +43,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         },
         body: JSON.stringify({
           versionId: currentVersionId,
+          programId,
           content: newComment.trim(),
         }),
       });
@@ -74,6 +79,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         requireSignIn(() => textareaRef.current?.focus());
       }}
       readOnly={needsSignIn}
+      autoFocus={autoFocus}
       placeholder="Add a comment..."
       className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
       rows={3}
@@ -84,7 +90,16 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
   return (
     <form onSubmit={handleSubmit} className="mb-4">
       {needsSignIn ? <Tooltip content="Log in to comment" placement="top-start" wrapperClassName="block w-full">{textarea}</Tooltip> : textarea}
-      <div className="flex justify-end mt-2">
+      <div className="flex justify-end gap-2 mt-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3 py-1.5 text-xs leading-tight text-gray-300 rounded-md hover:bg-white/10"
+          >
+            Cancel
+          </button>
+        )}
         <button
           type="submit"
           disabled={!newComment.trim() || isSubmitting}

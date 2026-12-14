@@ -606,7 +606,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 isCreatingVersion={isCreatingVersion}
                 newVersionForm={newVersionForm}
                 isSubmitting={isSubmitting}
-                hidePastUsage={true}
                 isArchiving={isArchiving}
                 error={panelError}
                 tags={versionMap[selectedVersion.id]?.tags || []}
