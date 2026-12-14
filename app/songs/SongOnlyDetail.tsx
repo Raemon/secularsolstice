@@ -12,7 +12,7 @@ import { useCreateVersion } from './useCreateVersion';
 import type { Song } from './types';
 
 const SongNotLoaded = ({ stillLoading }: { stillLoading: boolean }) => (
-  <div className="max-w-[52rem] mx-auto px-4 sm:px-8">
+  <div className="max-w-[680px] mx-auto px-4 sm:px-8">
     <p className="text-gray-400">{stillLoading ? 'Loading…' : 'Song not found.'}</p>
   </div>
 );
@@ -35,7 +35,7 @@ const NewVersion = ({ song }: { song: Song }) => {
       tags={song.tags}
       nav={<SongVersionsNav songId={song.id} versions={song.versions} isNewActive />}
     >
-      <div className="mt-10">
+      <div className="mt-16">
         <CreateVersionForm
           form={creation.form}
           onFormChange={creation.updateForm}
@@ -65,7 +65,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
   if (!version) {
     return (
       <SongPageLayout songId={song.id} title={song.title} tags={song.tags} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
-        <p className="mt-10 text-gray-400 text-sm">No versions yet.</p>
+        <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
       </SongPageLayout>
     );
   }

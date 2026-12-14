@@ -6,7 +6,7 @@ import VersionDetail from './VersionDetail';
 import { useSongs } from './SongsContext';
 
 const VersionSkeleton = () => (
-  <div className="max-w-[52rem] mx-auto px-4 sm:px-8 space-y-3">
+  <div className="max-w-[680px] mx-auto px-4 sm:px-8 space-y-3">
     <div className="h-10 w-64 bg-gray-800 animate-pulse rounded mb-12" />
     <div className="h-4 w-full bg-gray-800 animate-pulse rounded" />
     <div className="h-4 w-3/4 bg-gray-800 animate-pulse rounded" />
