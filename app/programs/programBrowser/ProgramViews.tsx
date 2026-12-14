@@ -1,6 +1,7 @@
 import { useUser } from "@/app/contexts/UserContext";
 import Tooltip from "@/app/components/Tooltip";
 import useSignInPrompt from "@/app/components/useSignInPrompt";
+import type { ReactNode } from "react";
 
 type ProgramViewsProps = {
   programId: string | null;
@@ -15,6 +16,7 @@ type ProgramViewsProps = {
   onCancelClick?: () => void;
   onAssistantClick?: () => void;
   onImportClick?: () => void;
+  trailingControls?: ReactNode;
 };
 
 const PencilIcon = () => (
@@ -29,7 +31,7 @@ const ClaudeSpark = () => (
   </svg>
 );
 
-const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, onImportClick}: ProgramViewsProps) => {
+const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, onImportClick, trailingControls}: ProgramViewsProps) => {
   const { isAdmin } = useUser();
   const editPrompt = useSignInPrompt();
   const claudePrompt = useSignInPrompt({ needsPassword: true });
@@ -93,6 +95,7 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
           </button>
         </Tooltip>
       ))}
+      {trailingControls && <div className="ml-auto flex items-center">{trailingControls}</div>}
       {editPrompt.signInModal}
       {claudePrompt.signInModal}
       {isLocked && (

@@ -133,9 +133,19 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
   );
 };
 
-const VersionContent = ({version, print}: {
+// A version's audio that can't be played inline (a page, or a file type the audio element can't play) is linked instead
+export const getAudioLinkUrl = (version: SongVersion): string | null => {
+  const audioUrl = version.audioUrl || '';
+  const normalizedAudioUrl = audioUrl.toLowerCase();
+  const isAudioFile = AUDIO_EXTENSIONS.some(ext => normalizedAudioUrl.endsWith(ext));
+  return audioUrl && !isAudioFile ? audioUrl : null;
+};
+
+// With hideAudioLink the caller renders the audio link itself (see getAudioLinkUrl)
+const VersionContent = ({version, print, hideAudioLink}: {
   version: SongVersion;
   print?: boolean;
+  hideAudioLink?: boolean;
 }) => {
   const hasAudio = Boolean(version.audioUrl);
   const hasSlidesMovie = Boolean(version.slidesMovieUrl);
@@ -149,7 +159,7 @@ const VersionContent = ({version, print}: {
   const movieUrl = version.slidesMovieUrl || '';
   const normalizedMovieUrl = movieUrl.toLowerCase();
   const isVideoFile = normalizedMovieUrl ? SUPPORTED_EXTENSIONS.video.some(ext => normalizedMovieUrl.endsWith(`.${ext}`)) : false;
-  const audioLinkUrl = hasAudio && !isAudioFile ? audioUrl : null;
+  const audioLinkUrl = hideAudioLink ? null : getAudioLinkUrl(version);
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
     return <p className="text-gray-400 text-xs">No stored content for this version.</p>;

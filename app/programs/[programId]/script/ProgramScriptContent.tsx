@@ -1,9 +1,10 @@
 'use client';
 import CaretDown from '@/app/components/CaretDown';
-import { toggleButtonClass } from '@/app/components/toolbarButtonClass';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import VersionContent from '@/app/songs/VersionContent';
+import VersionContent, { getAudioLinkUrl } from '@/app/songs/VersionContent';
+import AudioLink from '@/app/songs/AudioLink';
+import ScriptFilterMenu from './ScriptFilterMenu';
 import { TableOfContents } from './TableOfContents';
 import type { SongVersion } from '@/app/songs/types';
 import ProgramViews from '../../programBrowser/ProgramViews';
@@ -169,19 +170,16 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
         <h1 className="text-5xl font-semibold text-center">{programTitle}</h1>
       </div>
       <div ref={tocRef} className="w-full lg:w-auto lg:max-w-lg px-4 pt-4 pb-0 sm:px-8 lg:p-8 script-toc print-toc-container">
-        <div className="print:hidden">
-          <ProgramViews programId={programId} currentView="script" />
-        </div>
-        <div className="flex flex-wrap gap-2 mb-4 text-sm print:hidden mt-4">
-          <button onClick={() => setShowSongs(!showSongs)} aria-pressed={showSongs} className={toggleButtonClass(showSongs)}>
-            Songs
-          </button>
-          <button onClick={() => setShowSpeeches(!showSpeeches)} aria-pressed={showSpeeches} className={toggleButtonClass(showSpeeches)}>
-            Speeches
-          </button>
-          <button onClick={() => setShowActivities(!showActivities)} aria-pressed={showActivities} className={toggleButtonClass(showActivities)}>
-            Activities
-          </button>
+        <div className="print:hidden mb-4">
+          <ProgramViews
+            programId={programId}
+            currentView="script"
+            trailingControls={<ScriptFilterMenu options={[
+              { label: 'Songs', checked: showSongs, onChange: setShowSongs },
+              { label: 'Speeches', checked: showSpeeches, onChange: setShowSpeeches },
+              { label: 'Activities', checked: showActivities, onChange: setShowActivities },
+            ]} />}
+          />
         </div>
         <button
           onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
@@ -229,7 +227,8 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
 
           if (entry.type === 'version') {
             const { version } = entry;
-            
+            const audioLinkUrl = getAudioLinkUrl(version);
+
             return (
               <div 
                 key={`song-${version.id}`} 
@@ -237,17 +236,19 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
                 id={`song-${version.id}`}
               >
                 <div className="print-song-content">
-                  <h3 className="text-2xl sm:text-3xl mb-4 group">
-                    <Link href={`/programs/${programId}/${version.id}`} className="flex items-center gap-2">
-                      {version.songTitle} <span className="opacity-0 group-hover:opacity-100 ml-2 text-gray-400 print:hidden">
-                        <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
-                          <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
-                        </svg>
-                      </span>
-                    </Link>
-                  </h3>
-                  
-                  <VersionContent version={version} print={true} />
+                  <div className="flex items-center justify-between gap-4 mb-4">
+                    <h3 className="text-2xl sm:text-3xl group min-w-0">
+                      <Link href={`/programs/${programId}/${version.id}`} className="flex items-center gap-2">
+                        {version.songTitle} <span className="opacity-0 group-hover:opacity-100 ml-2 text-gray-400 print:hidden">
+                          <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" viewBox="0 0 16 16" fill="currentColor">
+                            <path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z" />
+                          </svg>
+                        </span>
+                      </Link>
+                    </h3>
+                    {audioLinkUrl && <div className="shrink-0 print:hidden"><AudioLink url={audioLinkUrl} showLabel labelText="Audio" /></div>}
+                  </div>
+                  <VersionContent version={version} print={true} hideAudioLink />
                 </div>
                 <div className="print-song-spacer"></div>
               </div>
