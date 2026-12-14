@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { getSessionUserId } from '@/lib/session';
-import { createComment, getSongComments } from '@/lib/commentsRepository';
+import { createComment, getSongComments, InvalidProgramError } from '@/lib/commentsRepository';
 
 export async function GET(request: NextRequest) {
   try {
@@ -74,6 +74,9 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json(await createComment({ versionId, programId, content, userId }));
   } catch (error) {
+    if (error instanceof InvalidProgramError) {
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    }
     console.error('Error creating comment:', error);
     return NextResponse.json({ error: 'Failed to create comment' }, { status: 500 });
   }
