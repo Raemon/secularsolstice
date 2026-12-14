@@ -100,6 +100,18 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
     }
   };
 
+  const handleRestored = (programData: Program) => {
+    setProgram(programData);
+    setTitle(programData.title);
+    setForeword(programData.printProgramForeword || '');
+    setEpitaph(programData.printProgramEpitaph || '');
+    setVideoUrl(programData.videoUrl || '');
+    setIsSubprogram(programData.isSubprogram);
+    setLocked(programData.locked);
+    setCreatedBy(programData.createdBy || '');
+    onProgramUpdated?.(programData);
+  };
+
   if (loading) {
     return (
       <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-4xl mx-auto">
@@ -176,7 +188,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
         )}
         <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
       </div>
-      <ProgramChangelogList programId={programId} />
+      <ProgramChangelogList programId={programId} canRestore={!program.locked || !!canToggleLock} onRestored={handleRestored} />
     </div>
   );
 };

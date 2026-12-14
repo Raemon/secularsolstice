@@ -86,7 +86,7 @@ const SettingChangeBadge = ({ change }: { change: SettingChange }) => {
 
 const PROGRAM_TYPE = { label: 'program', className: 'text-purple-400' };
 
-const ProgramChangelogItem = ({version, compact = false, showType = false}: {version: ProgramChangelogVersion; compact?: boolean; showType?: boolean}) => {
+const ProgramChangelogItem = ({version, compact = false, showType = false, isCurrent = false, restoreControl}: {version: ProgramChangelogVersion; compact?: boolean; showType?: boolean; isCurrent?: boolean; restoreControl?: React.ReactNode}) => {
   const changes = getSettingChanges(version);
   const isFirstVersion = version.previousTitle === null;
   // Show "updated" for versions with no detected field changes (e.g., element reordering)
@@ -103,6 +103,8 @@ const ProgramChangelogItem = ({version, compact = false, showType = false}: {ver
         {changes.slice(0, shownCount).map((change, i) => <SettingChangeBadge key={i} change={change} />)}
         {changes.length > shownCount && <span className="text-gray-400">+{changes.length - shownCount} more</span>}
       </div>
+      {isCurrent && <span className="shrink-0 ml-auto text-2xs text-gray-400">current</span>}
+      {restoreControl && <span className="shrink-0 ml-auto">{restoreControl}</span>}
     </ChangelogRow>
   );
 };

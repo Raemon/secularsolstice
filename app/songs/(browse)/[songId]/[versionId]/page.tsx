@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getVersionById, getPreviousVersionsChain } from '@/lib/songsRepository';
+import { getVersionById, getPreviousVersionsChain, getCurrentVersionForLabel } from '@/lib/songsRepository';
 import VersionDetail from '@/app/songs/VersionDetail';
 
 type VersionPageProps = {
@@ -15,7 +15,8 @@ const VersionPage = async ({ params }: VersionPageProps) => {
     getPreviousVersionsChain(versionId),
   ]);
   if (!version) notFound();
-  return <VersionDetail version={version} previousVersions={previousVersions} />;
+  const currentVersion = await getCurrentVersionForLabel(version.songId, version.label);
+  return <VersionDetail version={version} previousVersions={previousVersions} currentVersion={currentVersion} />;
 };
 
 export default VersionPage;

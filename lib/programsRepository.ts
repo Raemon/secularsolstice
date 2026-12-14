@@ -197,6 +197,22 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
   return mapProgramRow((rows as ProgramRow[])[0]);
 };
 
+export const restoreProgramVersion = async (programId: string, programVersionId: string, createdBy?: string | null): Promise<ProgramRecord> => {
+  const rows = await sql`
+    with latest_versions as (${latestProgramVersionCte()})
+    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked, created_by)
+    select old.program_id, old.title, old.element_ids, old.program_ids, false, old.is_subprogram, old.video_url, old.print_program_foreword, old.print_program_epitaph, lv.locked, ${createdBy ?? null}::text
+    from program_versions old
+    join latest_versions lv on lv.program_id = old.program_id
+    where old.id = ${programVersionId} and old.program_id = ${programId}
+    returning program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, locked
+  `;
+  if ((rows as ProgramRow[]).length === 0) {
+    throw new Error(`Program version ${programVersionId} not found for program ${programId}`);
+  }
+  return mapProgramRow((rows as ProgramRow[])[0]);
+};
+
 export const getProgramsContainingVersion = async (versionId: string): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()}),

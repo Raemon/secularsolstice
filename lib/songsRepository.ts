@@ -224,6 +224,19 @@ export const latestVersionPerLabelCte = () => sql`
   order by song_id, label, created_at desc
 `;
 
+export type CurrentVersionSummary = { id: string; createdAt: string; createdBy: string | null };
+
+export const getCurrentVersionForLabel = async (songId: string, label: string): Promise<CurrentVersionSummary | null> => {
+  const rows = await sql`
+    select id, created_at as "createdAt", created_by as "createdBy"
+    from song_versions
+    where song_id = ${songId} and label = ${label} and archived = false
+    order by created_at desc
+    limit 1
+  `;
+  return (rows[0] as CurrentVersionSummary | undefined) ?? null;
+};
+
 // Get the ID of the most recently created version for a song (from among latest-per-label versions)
 export const getLatestVersionIdForSong = async (songId: string): Promise<string | null> => {
   const rows = await sql`
