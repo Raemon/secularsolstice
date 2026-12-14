@@ -3,7 +3,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useParams, usePathname } from 'next/navigation';
 import SongsListPanel from './SongsListPanel';
-import PageTitle from '../components/PageTitle';
 
 // The song list stays mounted (hidden) while a song is open, so its search
 // and sort survive, and going back restores where you were scrolled to.
@@ -30,13 +29,10 @@ const SongsBrowserShell = ({ children }: { children: React.ReactNode }) => {
 
   return (
     <div className={`min-h-[calc(100vh-250px)] ${hasDetail ? 'pt-2 sm:pt-8' : ''} relative`}>
-      <div className={hasDetail ? 'hidden' : ''}>
-        <PageTitle>Songs &amp; Speeches</PageTitle>
-        <div className="flex justify-center">
-          <SongsListPanel hasDetail={hasDetail} />
-        </div>
-      </div>
       {children}
+      <div className={`flex justify-center ${hasDetail ? 'hidden' : ''}`}>
+        <SongsListPanel hasDetail={hasDetail} />
+      </div>
     </div>
   );
 };
