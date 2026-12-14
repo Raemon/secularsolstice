@@ -298,6 +298,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                       isSelected={selectedVersionId === elementId}
                       existingComment={existingComment}
                       onCommentPosted={handleCommentPosted(elementId)}
+                      programId={selectedProgramId ?? undefined}
                       userVotes={votes}
                       showComments={showCommentsByVersionId[elementId] !== false}
                     />
@@ -327,6 +328,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                           isSelected={selectedVersionId === elementId}
                           existingComment={existingComment}
                           onCommentPosted={handleCommentPosted(elementId)}
+                          programId={selectedProgramId ?? undefined}
                           userVotes={votes}
                           showComments={showCommentsByVersionId[elementId] !== false}
                         />

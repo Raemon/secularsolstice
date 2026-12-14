@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { getSessionUserId } from '@/lib/session';
+import { createComment, getSongComments } from '@/lib/commentsRepository';
 
 export async function GET(request: NextRequest) {
   try {
@@ -47,19 +48,7 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result);
     }
 
-    // Handle single songId request
-    const result = await sql`
-      SELECT c.id, c.version_id, c.program_id, c.content, c.created_at, sv.label as version_label,
-        p.created_at as program_created_at,
-        (SELECT pv.title FROM program_versions pv WHERE pv.program_id = c.program_id ORDER BY pv.created_at DESC LIMIT 1) as program_title
-      FROM comments c
-      JOIN song_versions sv ON c.version_id = sv.id
-      LEFT JOIN programs p ON p.id = c.program_id
-      WHERE sv.song_id = ${songId} AND sv.archived = false
-      ORDER BY c.created_at DESC
-    `;
-
-    return NextResponse.json(result);
+    return NextResponse.json(await getSongComments(songId!));
   } catch (error) {
     console.error('Error fetching comments:', error);
     return NextResponse.json({ error: 'Failed to fetch comments' }, { status: 500 });
@@ -83,13 +72,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
-    const result = await sql`
-      INSERT INTO comments (version_id, program_id, content, created_by, user_id)
-      VALUES (${versionId}, ${programId ?? null}, ${content}, '', ${userId})
-      RETURNING id, version_id, program_id, content, user_id, created_at
-    `;
-
-    return NextResponse.json(result[0]);
+    return NextResponse.json(await createComment({ versionId, programId, content, userId }));
   } catch (error) {
     console.error('Error creating comment:', error);
     return NextResponse.json({ error: 'Failed to create comment' }, { status: 500 });

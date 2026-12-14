@@ -1,23 +1,11 @@
-export interface SongComment {
-  id: string;
-  version_id: string;
-  program_id?: string | null;
-  program_title?: string | null;
-  program_created_at?: string | null;
-  content: string;
-  created_at: string;
-  version_label?: string;
-}
+import type { CommentProgram, SongCommentRecord } from '@/lib/commentsRepository';
 
-export interface ProgramSummary {
-  id: string;
-  title: string;
-  createdAt: string;
-}
+export type SongComment = SongCommentRecord;
 
 export interface ProgramCommentGroup {
-  program: ProgramSummary;
+  program: CommentProgram;
   comments: SongComment[];
+  usesCurrentVersion: boolean;
 }
 
 const time = (date: string) => new Date(date).getTime();
@@ -29,29 +17,22 @@ const time = (date: string) => new Date(date).getTime();
  */
 export const groupCommentsByProgram = (
   comments: SongComment[],
-  programsUsingCurrentVersion: ProgramSummary[],
+  programsUsingCurrentVersion: CommentProgram[],
 ): { groups: ProgramCommentGroup[]; ungrouped: SongComment[] } => {
   const groupsById = new Map<string, ProgramCommentGroup>(
-    programsUsingCurrentVersion.map(program => [program.id, { program, comments: [] }]),
+    programsUsingCurrentVersion.map(program => [program.id, { program, comments: [], usesCurrentVersion: true }]),
   );
 
   const ungrouped: SongComment[] = [];
   for (const comment of comments) {
-    if (!comment.program_id) {
+    if (!comment.program) {
       ungrouped.push(comment);
       continue;
     }
-    let group = groupsById.get(comment.program_id);
+    let group = groupsById.get(comment.program.id);
     if (!group) {
-      group = {
-        program: {
-          id: comment.program_id,
-          title: comment.program_title ?? 'Untitled program',
-          createdAt: comment.program_created_at ?? comment.created_at,
-        },
-        comments: [],
-      };
-      groupsById.set(comment.program_id, group);
+      group = { program: comment.program, comments: [], usesCurrentVersion: false };
+      groupsById.set(comment.program.id, group);
     }
     group.comments.push(comment);
   }

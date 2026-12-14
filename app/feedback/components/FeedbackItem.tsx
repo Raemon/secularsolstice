@@ -43,6 +43,7 @@ type FeedbackItemProps = {
   content?: string;
   showComments?: boolean;
   onToggleComments?: () => void;
+  programId?: string;
 };
 
 export const gridCols = '230px 244px 152px 1fr'
@@ -55,7 +56,7 @@ export const FeedbackColumnHeaders = () => (
   </div>
 );
 
-const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, onCommentPosted, userVotes, content, showComments, onToggleComments }: FeedbackItemProps) => {
+const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, onCommentPosted, userVotes, content, showComments, onToggleComments, programId }: FeedbackItemProps) => {
   const isSpeech = version?.tags?.includes('speech');
   const isSong = version?.tags?.includes('song');
   const [selected, setSelected] = useState(false);
@@ -81,7 +82,7 @@ const FeedbackItem = ({ version, index, onClick, isSelected, existingComment, on
           <div className={`items-center gap-2 ${isSpeech ? 'hidden md:flex' : 'flex'}`}>
             {!isSpeech && <VoteWidget versionId={version?.id} songId={version?.songId} category="singability" hideVotes preloadedUserVote={singabilityVote}/>}
           </div>
-          {showComments ? <InlineCommentBox versionId={version?.id} existingComment={inlineExistingComment} onCommentPosted={inlineOnCommentPosted} /> : <div className="w-full" />}
+          {showComments ? <InlineCommentBox versionId={version?.id} programId={programId} existingComment={inlineExistingComment} onCommentPosted={inlineOnCommentPosted} /> : <div className="w-full" />}
         </div>
       {selected && (
           <div className="flex-1 max-w-xl mt-2 mb-8 md:mt-4">
