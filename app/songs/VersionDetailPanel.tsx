@@ -74,8 +74,8 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
   const editButton = <EditButton disabled={isSubmitting || isArchiving || !canEdit} onClick={onCreateVersionClick ?? (() => {})} />;
 
   return (
-    <>
-      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 mt-16 mb-4 border-b border-gray-500 pb-1 sm:pb-2">
+    <div className="group/version">
+      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 mt-16 mb-4 border-b border-gray-500 group-has-[[data-player-bar]]/version:border-b-0 pb-1 sm:pb-2">
         <div className="lg:mr-auto w-full lg:w-auto">
           <VersionHeader version={version} />
           {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
@@ -86,7 +86,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           rel="noopener noreferrer"
           className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
-          Print View
+          Print
         </a>
         <a
           href={`/songs/${songId}/${version.id}/slides`}
@@ -94,7 +94,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           rel="noopener noreferrer"
           className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
         >
-          Slides View
+          Slides
         </a>
         <GithubIOLink songTitle={songTitle} tags={tags} version={version} previousVersions={previousVersions} />
         {canEdit || loading ? editButton : (
@@ -115,7 +115,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           <SongChangelogList songId={songId} filename={version.label} compact />
         </div>
       )}
-    </>
+    </div>
   );
 };
 
