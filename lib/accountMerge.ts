@@ -4,7 +4,7 @@ type AccountRow = { id: string; username: string | null; is_guest: boolean };
 
 const getAccount = async (userId: string) => {
   const rows = await sql`
-    SELECT id, username, (password_hash IS NULL AND google_sub IS NULL AND ever_set_username = false) AS is_guest
+    SELECT id, username, (password_hash IS NULL AND google_sub IS NULL AND ever_set_username = false AND is_admin = false AND is_ai = false) AS is_guest
     FROM users WHERE id = ${userId}
   `;
   return rows[0] as AccountRow | undefined;
@@ -51,7 +51,7 @@ export const claimGuestWithGoogle = async (guestId: string, google: { sub: strin
     sql`
       UPDATE users
       SET google_sub = ${google.sub}, email = ${google.email}, username = ${username}, ever_set_username = true
-      WHERE id = ${guestId}
+      WHERE id = ${guestId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false
       RETURNING id
     `,
   ]);

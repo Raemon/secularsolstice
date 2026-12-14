@@ -78,12 +78,10 @@ const InlineCommentBox = ({ versionId, existingComment, onCommentPosted }: Inlin
             ? {
                 commentId: existingComment.id,
                 content: newComment.trim(),
-                userId: userId,
               }
             : {
                 versionId: versionId,
                 content: newComment.trim(),
-                userId: userId,
               }
         ),
       });

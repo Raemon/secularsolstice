@@ -110,7 +110,7 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'call_api',
-    description: `Call any route of the site's API as the current user, for anything the other tools don't cover. userId, requestingUserId and (on POST) createdBy are filled in for you. Routes:\n${apiRouteList()}`,
+    description: `Call any route of the site's API as the current user, for anything the other tools don't cover. You are logged in as that user, and (on POST) createdBy is filled in for you. Routes:\n${apiRouteList()}`,
     input_schema: {
       type: 'object',
       properties: { method: { type: 'string', enum: ['GET', 'POST', 'PATCH', 'PUT', 'DELETE'] }, path: { ...STRING, description: 'e.g. /api/songs/<id>' }, query: { type: 'object', additionalProperties: { type: 'string' } }, body: { type: 'object' } },

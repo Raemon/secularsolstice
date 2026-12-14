@@ -32,7 +32,8 @@ jobs:
           TIMESTAMP=$(date +%Y-%m-%d-%H%M%S)
           FILENAME="db-backup-${TIMESTAMP}.sql"
           echo "Creating backup: ${FILENAME}"
-          pg_dump "$DATABASE_URL" --no-owner --no-acl --no-comments > "${FILENAME}"
+          # Connect directly: pg_dump empties search_path, which Neon's pooler could pass on to the site.
+          pg_dump "${DATABASE_URL/-pooler./.}" --no-owner --no-acl --no-comments > "${FILENAME}"
           gzip "${FILENAME}"
           echo "BACKUP_FILE=${FILENAME}.gz" >> $GITHUB_ENV
 

@@ -5,8 +5,7 @@ import { latestProgramVersionCte } from '@/lib/programsRepository';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const requestingUserId = searchParams.get('requestingUserId');
-  const adminError = await requireAdmin(requestingUserId);
+  const adminError = await requireAdmin(request);
   if (adminError) return adminError;
 
   try {

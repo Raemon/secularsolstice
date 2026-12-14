@@ -4,6 +4,7 @@ import "./globals.css";
 import ConditionalHeader from "./ConditionalHeader";
 import { UserProvider } from "./contexts/UserContext";
 import LocalDbIndicator from "./components/LocalDbIndicator";
+import MobileBottomNav from "./components/MobileBottomNav";
 import WebGPUPolyfill from "./WebGPUPolyfill";
 
 const geistSans = Geist({
@@ -43,6 +44,7 @@ export default function RootLayout({
         <UserProvider>
           <ConditionalHeader />
           {children}
+          <MobileBottomNav />
           <LocalDbIndicator />
         </UserProvider>
       </body>

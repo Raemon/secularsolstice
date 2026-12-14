@@ -34,6 +34,9 @@ const UserContext = createContext<UserContextType>({
   togglePerformedProgram: async () => {},
 });
 
+/** Where browsers kept the user's id before there were session cookies; only guests still need it, once. */
+const LEGACY_USER_ID_KEY = 'userId';
+
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userName, setUserNameState] = useState('');
@@ -45,22 +48,22 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const fetchExistingUser = async () => {
       try {
-        const userId = localStorage.getItem('userId');
-        if (userId) {
-          const response = await fetch(`/api/users?userId=${userId}`);
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-            setUserNameState(userData.username || '');
-          } else {
-            localStorage.removeItem('userId');
-          }
+        const response = await fetch('/api/users/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ legacyGuestId: localStorage.getItem(LEGACY_USER_ID_KEY) }),
+        });
+        if (response.ok) {
+          const { user: userData } = await response.json();
+          localStorage.removeItem(LEGACY_USER_ID_KEY);
+          setUser(userData);
+          setUserNameState(userData?.username || '');
+          setInitialized(true);
         }
       } catch (error) {
         console.error('Error fetching user:', error);
       } finally {
         setLoading(false);
-        setInitialized(true);
       }
     };
     fetchExistingUser();
@@ -92,7 +95,6 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         if (response.ok) {
           const newUser = await response.json();
           setUser(newUser);
-          localStorage.setItem('userId', newUser.id);
           setUserNameState(newUser.username || '');
           if (newUser.username) {
             localStorage.setItem('userName', newUser.username);
@@ -113,14 +115,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const setUserFromAuth = (newUser: User) => {
     setUser(newUser);
     setUserNameState(newUser.username || '');
-    localStorage.setItem('userId', newUser.id);
     if (newUser.username) {
       localStorage.setItem('userName', newUser.username);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('userId');
+  const logout = async () => {
+    const response = await fetch('/api/users/session', { method: 'DELETE' });
+    if (!response.ok) return;
     localStorage.removeItem('userName');
     setUser(null);
     setUserNameState('');
@@ -139,7 +141,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       const response = await fetch('/api/users', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, performedProgramIds: newIds }),
+        body: JSON.stringify({ performedProgramIds: newIds }),
       });
 
       if (response.ok) {

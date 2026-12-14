@@ -6,7 +6,7 @@ import SignInModal from '../feedback/components/SignInModal';
 import type { User } from '../user/types';
 
 const useSignInPrompt = () => {
-  const { canEdit, user, setUserFromAuth } = useUser();
+  const { canEdit, setUserFromAuth } = useUser();
   const [isOpen, setIsOpen] = useState(false);
   const afterSignIn = useRef<(() => void) | null>(null);
 
@@ -31,7 +31,6 @@ const useSignInPrompt = () => {
       visible={isOpen}
       onClose={() => { setIsOpen(false); afterSignIn.current = null; }}
       onSuccess={handleSuccess}
-      currentUserId={user?.id || null}
     />
   );
 
