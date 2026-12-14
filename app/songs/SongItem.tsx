@@ -70,7 +70,7 @@ const CompactSongItem = ({song, isSelected, searchTerm}: {song: Song; isSelected
       data-song-id={song.id}
       className="group flex items-baseline gap-3 bg-black/30 border-b border-white/10 pl-3 sm:pl-4 pr-3 sm:pr-4 py-1.5 hover:bg-white/5 transition-colors"
     >
-      <span className={`flex-1 min-w-0 truncate font-georgia text-base leading-snug ${isSelected ? 'text-primary' : 'group-hover:text-gray-300'}`}>
+      <span className={`flex-1 min-w-0 truncate font-georgia text-lg leading-[1.3] ${isSelected ? 'text-primary' : 'group-hover:text-gray-300'}`}>
         <HighlightMatch text={song.title} searchTerm={searchTerm} />
       </span>
       <span className="shrink min-w-0 max-w-[50%] truncate text-right text-xs text-gray-400">
