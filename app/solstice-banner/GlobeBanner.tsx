@@ -232,6 +232,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
           onClick={(event) => handleMarkerClick(event, undefined)}
           style={{ width: '100%', height: '100%' }}
           markerStyle={(dataSource === 'programs' ? 'beams' : 'pins') as MarkerStyle}
+          lockTilt={isHero}
         />
         
         {/* LessWrong event popup */}
@@ -247,7 +248,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
         )}
         
         {/* Programs popup */}
-        {dataSource === 'programs' && selectedId && popupCoords && selectedGroup && (
+        {dataSource === 'programs' && !isHero && selectedId && popupCoords && selectedGroup && (
           <ProgramsPopup
             programs={selectedGroup.programs}
             city={selectedGroup.city}
