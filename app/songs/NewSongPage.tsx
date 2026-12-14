@@ -8,7 +8,6 @@ import { useSongs } from './SongsContext';
 import { emptyVersionForm, type VersionForm } from './versionForm';
 import { postNewVersion } from './useCreateVersion';
 import { useUser } from '../contexts/UserContext';
-import { buildReadmeContent } from '../hooks/useCreateSong';
 import Tooltip from '../components/Tooltip';
 
 export type NewSongKind = 'song' | 'speech';
@@ -16,21 +15,18 @@ export type NewSongKind = 'song' | 'speech';
 const kindNoun = (kind: NewSongKind) => (kind === 'speech' ? 'Speech' : 'Song');
 const defaultExtension = (kind: NewSongKind) => (kind === 'speech' ? 'md' : 'cho');
 
-const subtleInputClass = 'w-full bg-transparent border-0 border-b border-transparent hover:border-gray-700 focus:border-gray-400 outline-none py-1 text-gray-300 placeholder:text-gray-500';
+const README_LABEL = 'README.md';
 
-const createSong = async ({ title, kind, createdBy, readme }: { title: string; kind: NewSongKind; createdBy: string; readme: string }) => {
+const createSong = async ({ title, kind, createdBy }: { title: string; kind: NewSongKind; createdBy: string }) => {
   const response = await fetch('/api/songs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, createdBy, tags: [kind], readme: readme || null }),
+    body: JSON.stringify({ title, createdBy, tags: [kind] }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) throw new Error(data.details || data.error || `Failed to create ${kind}`);
   return data.song as { id: string };
 };
-
-const hasVersionContent = (form: VersionForm) =>
-  Boolean(form.label.trim() || form.content.trim() || form.slideCredits || form.programCredits || form.audioUrl || form.slidesMovieUrl || form.blobUrl);
 
 const BackArrow = ({ onClick }: { onClick: () => void }) => (
   <Tooltip content="All songs" placement="bottom-start" wrapperClassName="hidden sm:inline">
@@ -48,8 +44,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
   const { userName } = useUser();
   const { refetch } = useSongs();
   const [title, setTitle] = useState('');
-  const [readmeAuthor, setReadmeAuthor] = useState('');
-  const [readmeTagline, setReadmeTagline] = useState('');
+  const [readme, setReadme] = useState('');
   const [form, setForm] = useState<VersionForm>(emptyVersionForm);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -69,13 +64,11 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
     setIsSubmitting(true);
     setError(null);
     try {
-      const readme = buildReadmeContent({ readmeAuthor, readmeTagline, readmeNotes: '' });
-      const song = await createSong({ title: trimmedTitle, kind, createdBy: userName, readme });
-      const version = hasVersionContent(form)
-        ? await postNewVersion({ songId: song.id, form: { ...form, label: form.label.trim() || labelPlaceholder }, previousVersionId: null, userName })
-        : null;
+      const song = await createSong({ title: trimmedTitle, kind, createdBy: userName });
+      await postNewVersion({ songId: song.id, form: { ...emptyVersionForm, label: README_LABEL, content: readme.trim() }, previousVersionId: null, userName });
+      const version = await postNewVersion({ songId: song.id, form: { ...form, label: form.label.trim() || labelPlaceholder }, previousVersionId: null, userName });
       await refetch();
-      router.push(version ? `/songs/${song.id}/${version.id}` : `/songs/${song.id}`);
+      router.push(`/songs/${song.id}/${version.id}`);
     } catch (err) {
       setError(err instanceof Error ? err.message : `Failed to create ${kind}`);
       setIsSubmitting(false);
@@ -97,11 +90,18 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
             className="flex-1 min-w-0 bg-transparent font-georgia text-[2.8125rem] sm:text-[3.375rem] leading-tight text-white border-0 outline-none placeholder:text-gray-600"
           />
         </div>
-        <div className="mt-2 grid sm:grid-cols-2 gap-x-6 text-sm">
-          <input type="text" value={readmeAuthor} onChange={(e) => setReadmeAuthor(e.target.value)} placeholder="Originally written by…" aria-label="Author" className={`${subtleInputClass} italic`} />
-          <input type="text" value={readmeTagline} onChange={(e) => setReadmeTagline(e.target.value)} placeholder="One-line description" aria-label="Description" className={subtleInputClass} />
-        </div>
-        <div className="mt-16">
+        <section className="mt-12">
+          <div className="font-mono text-sm text-gray-400 py-1 border-b border-gray-800">{README_LABEL}</div>
+          <textarea
+            value={readme}
+            onChange={(e) => setReadme(e.target.value)}
+            placeholder="Written by..."
+            aria-label="README"
+            rows={4}
+            className="w-full mt-3 bg-transparent font-mono text-chart leading-6 outline-none resize-y placeholder:text-gray-500"
+          />
+        </section>
+        <div className="mt-12">
           <CreateVersionForm
             form={form}
             onFormChange={updateForm}
