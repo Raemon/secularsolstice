@@ -3,6 +3,7 @@ import sql from '@/lib/db';
 import { generateUsername } from '@/lib/usernameGenerator';
 import { GUEST_CREDENTIALS, getSessionUserId, startSession } from '@/lib/session';
 import { getPublicUserById } from '@/lib/usersRepository';
+import { isReservedUsername } from '@/lib/reservedUsernames';
 
 export async function GET(request: NextRequest) {
   try {
@@ -27,6 +28,9 @@ export async function POST(request: NextRequest) {
   try {
     const body = await request.json();
     const { username } = body;
+    if (isReservedUsername(username)) {
+      return NextResponse.json({ error: 'Username already exists' }, { status: 409 });
+    }
 
     // Generate a random username if none provided
     let usernameValue = username || generateUsername();
@@ -73,6 +77,10 @@ export async function PATCH(request: NextRequest) {
     
     if (!userId) {
       return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
+    }
+
+    if (isReservedUsername(username)) {
+      return NextResponse.json({ error: 'Username already exists' }, { status: 409 });
     }
 
     let result;
