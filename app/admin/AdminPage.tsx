@@ -42,7 +42,7 @@ const AdminPage = () => {
     if (!userId || !isAdmin) return;
     const fetchAdmins = async () => {
       try {
-        const response = await fetch(`/api/admin/users?requestingUserId=${userId}`);
+        const response = await fetch(`/api/admin/users`);
         if (!response.ok) throw new Error('Failed to fetch admins');
         const data = await response.json();
         setAdmins(data);
@@ -59,7 +59,7 @@ const AdminPage = () => {
   const fetchAllUsers = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await fetch(`/api/admin/users/all?requestingUserId=${userId}`);
+      const response = await fetch(`/api/admin/users/all`);
       if (!response.ok) throw new Error('Failed to fetch users');
       const data = await response.json();
       setAllUsers(data);
@@ -78,7 +78,7 @@ const AdminPage = () => {
       const response = await fetch('/api/admin/users', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: targetUserId, requestingUserId: userId }),
+        body: JSON.stringify({ userId: targetUserId }),
       });
       if (!response.ok) {
         const data = await response.json();
@@ -104,7 +104,7 @@ const AdminPage = () => {
       const response = await fetch('/api/admin/users', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: targetUserId, requestingUserId: userId }),
+        body: JSON.stringify({ userId: targetUserId }),
       });
       if (!response.ok) throw new Error('Failed to remove admin');
       setAdmins(prev => prev.filter(a => a.id !== targetUserId));

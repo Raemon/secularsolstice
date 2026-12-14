@@ -18,11 +18,11 @@ npx tsx scripts/aiAdminLogin.ts delete
 
 Or use curl directly:
 ```bash
-curl -X POST http://localhost:PORT/api/admin/ai-login \
+curl -c cookies.txt -X POST http://localhost:PORT/api/admin/ai-login \
   -H "Content-Type: application/json" \
   -d '{"username": "ai-test-admin", "password": "aiTestAdmin2026!"}'
 ```
-Both return the user object with `id`, `username`, `is_admin`, etc.
+Both start a session and return the user object with `id`, `username`, `is_admin`, etc.
 
 ### Browser-Based Testing
 1. Navigate to the site (check terminal for port - often 3000 or 3002)
@@ -31,10 +31,9 @@ Both return the user object with `id`, `username`, `is_admin`, etc.
 4. Navigate to `/admin` to access admin dashboard
 
 ### Testing Admin API Endpoints
-Most admin API endpoints require a `requestingUserId` query param. After logging in:
+Admin API endpoints identify you by the signed `session` cookie (see `lib/session.ts`; the server needs `SESSION_SECRET`). After logging in with the curl command above:
 ```bash
-# Get the user ID from login response, then:
-curl "http://localhost:PORT/api/admin/users?requestingUserId=USER_ID_HERE"
+curl -b cookies.txt http://localhost:PORT/api/admin/users
 ```
 
 ### Key Admin Pages

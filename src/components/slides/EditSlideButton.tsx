@@ -7,7 +7,7 @@ import SignInModal from '../../../app/feedback/components/SignInModal';
 import { useUser } from '../../../app/contexts/UserContext';
 
 const EditSlideButton = ({ onClick, disabledReason }: { onClick: () => void; disabledReason?: string }) => {
-  const { canEdit, user, setUserFromAuth, loading } = useUser();
+  const { canEdit, setUserFromAuth, loading } = useUser();
   const [showSignIn, setShowSignIn] = useState(false);
   const needsLogin = !disabledReason && !loading && !canEdit;
 
@@ -31,7 +31,6 @@ const EditSlideButton = ({ onClick, disabledReason }: { onClick: () => void; dis
             setUserFromAuth(signedInUser);
             onClick();
           }}
-          currentUserId={user?.id || null}
         />
         </div>,
         document.body,

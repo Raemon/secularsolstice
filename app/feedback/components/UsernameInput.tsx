@@ -30,7 +30,6 @@ const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
         visible={showModal}
         onClose={() => setShowModal(false)}
         onSuccess={setUserFromAuth}
-        currentUserId={user?.id || null}
         initialMode={modalMode}
       />
     </div>

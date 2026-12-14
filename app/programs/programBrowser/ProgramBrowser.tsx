@@ -33,7 +33,7 @@ type ProgramBrowserProps = {
 const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
   const pathname = usePathname();
   const router = useRouter();
-  const { userName, canEdit, canUseClaude, isAdmin, userId, loading: isLoadingUser } = useUser();
+  const { userName, canEdit, canUseClaude, isAdmin, loading: isLoadingUser } = useUser();
   const [programs, setPrograms] = useState<Program[]>([]);
   const [versions, setVersions] = useState<VersionOption[]>([]);
   const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
@@ -161,7 +161,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       const response = await fetch(`/api/programs/${programId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds, programIds, userId }),
+        body: JSON.stringify({ elementIds, programIds }),
       });
       const data = await response.json().catch(() => ({}));
       if (!response.ok) {
@@ -175,7 +175,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     const queued = (structureSaveQueue.current[programId] ?? Promise.resolve()).catch(() => undefined).then(run);
     structureSaveQueue.current[programId] = queued;
     return queued;
-  }, [userId]);
+  }, []);
 
   const saveElementIds = useCallback(async (programId: string, update: (savedElementIds: string[]) => string[]) => {
     try {
