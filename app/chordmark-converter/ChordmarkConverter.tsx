@@ -76,7 +76,6 @@ const ChordmarkConverter = () => {
         <ChordmarkEditor
           value={inputText}
           onChange={setInputText}
-          showSyntaxHelp={true}
           autosaveKey="converter"
         />
       ) : (
