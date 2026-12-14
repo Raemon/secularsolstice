@@ -132,24 +132,21 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
       }}
       placeholder="Add tag"
       disabled={isUpdatingTags}
-      className="text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
+      className="w-24 text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
     />
   );
 
   return (
-    <div className="flex items-center gap-2 mb-4">
-      <div className="flex flex-wrap gap-2">
-        {tags.map(tag => (
-          <span key={tag} className="text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
-            {tag}
-            {!loading && (needsSignIn ? (
-              <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
-            ) : removeButton(tag))}
-          </span>
-        ))}
-      </div>
+    <div className="flex flex-wrap items-center gap-2 mb-4">
+      {tags.map(tag => (
+        <span key={tag} className="text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
+          {tag}
+          {!loading && (needsSignIn ? (
+            <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
+          ) : removeButton(tag))}
+        </span>
+      ))}
       {!loading && (
-        <div className="flex gap-2 relative">
         <div className="relative">
           {needsSignIn ? <Tooltip content="Log in to add tags" placement="bottom">{tagInput}</Tooltip> : tagInput}
           {showDropdown && filteredSuggestions.length > 0 && (
@@ -168,7 +165,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
             </div>
           )}
         </div>
-      </div>)}
+      )}
       {signInModal}
     </div>
   );
