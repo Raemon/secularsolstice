@@ -13,7 +13,7 @@ type ProgramEditPanelProps = {
 };
 
 const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditPanelProps) => {
-  const { isAdmin, userName, userId } = useUser();
+  const { isAdmin, userName } = useUser();
   const [program, setProgram] = useState<Program | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -63,7 +63,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
     try {
       let body: Record<string, unknown>;
       if (program?.locked && canToggleLock) {
-        body = { locked, userId };
+        body = { locked };
       } else {
         body = {
           title,
@@ -71,7 +71,6 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
           printProgramEpitaph: epitaph || null,
           videoUrl: videoUrl || null,
           isSubprogram,
-          userId,
         };
         if (canToggleLock) body.locked = locked;
         if (isAdmin) body.createdBy = createdBy || null;

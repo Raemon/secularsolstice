@@ -13,7 +13,7 @@ type ImportResults = { speechResults: ImportResult[]; songResults: ImportResult[
 type ImportType = 'songs' | 'speeches' | 'activities' | 'programs' | 'resync';
 
 const ImportSecularSolstice = () => {
-  const { userId, isAdmin, loading: userLoading } = useUser();
+  const { isAdmin, loading: userLoading } = useUser();
   const [isRunning, setIsRunning] = useState(false);
   const [status, setStatus] = useState('');
   const [result, setResult] = useState<ImportResults | null>(null);
@@ -33,7 +33,7 @@ const ImportSecularSolstice = () => {
     const startedAt = performance.now();
     try {
       const typesParam = types ? `&types=${types.join(',')}` : '';
-      const response = await fetch(`/api/admin/import-secular-solstice?dryRun=${dryRun ? 'true' : 'false'}&stream=true&requestingUserId=${userId}${typesParam}`, { method: 'POST' });
+      const response = await fetch(`/api/admin/import-secular-solstice?dryRun=${dryRun ? 'true' : 'false'}&stream=true${typesParam}`, { method: 'POST' });
       if (!response.body) {
         setStatus('No response body');
         return;

@@ -36,7 +36,7 @@ const DbBackupsPage = () => {
   const fetchBackups = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await fetch(`/api/db-backup?requestingUserId=${userId}`);
+      const response = await fetch(`/api/db-backup`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.details || data.error || 'Failed to fetch backups');
       setBackups(data.backups);
@@ -51,7 +51,7 @@ const DbBackupsPage = () => {
   const fetchStats = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await fetch(`/api/admin/stats?requestingUserId=${userId}`);
+      const response = await fetch(`/api/admin/stats`);
       if (!response.ok) throw new Error('Failed to fetch stats');
       const data = await response.json();
       setStats(data);
@@ -71,7 +71,7 @@ const DbBackupsPage = () => {
     if (!userId) return;
     setDownloadingFile(filename);
     try {
-      const response = await fetch(`/api/db-backup/${encodeURIComponent(filename)}?requestingUserId=${userId}`);
+      const response = await fetch(`/api/db-backup/${encodeURIComponent(filename)}`);
       if (!response.ok) throw new Error('Failed to download backup');
       const blob = await response.blob();
       const downloadUrl = URL.createObjectURL(blob);
@@ -97,7 +97,7 @@ const DbBackupsPage = () => {
     setRestoringFile(filename);
     setStatus(null);
     try {
-      const response = await fetch(`/api/trigger-restore?requestingUserId=${userId}`, {
+      const response = await fetch(`/api/trigger-restore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ filename }),
