@@ -7,6 +7,8 @@ import UsernameInput from './feedback/components/UsernameInput';
 import { useState, useRef, useEffect } from 'react';
 import DownloadAllSongsButton from './songs/DownloadAllSongsButton';
 import Tooltip from './components/Tooltip';
+import MobileAccountButton from './components/MobileAccountButton';
+import { useCloseOnOutsideClick } from './components/useCloseOnOutsideClick';
 
 type NavLink = { href: string; label: string; isActive: (pathname: string) => boolean };
 
@@ -31,17 +33,6 @@ const ADMIN_LINKS = [
   { href: '/votes', label: 'All Votes' },
   { href: '/users/all', label: 'All Users' },
 ];
-
-const useCloseOnOutsideClick = (open: boolean, ref: React.RefObject<HTMLElement | null>, close: () => void) => {
-  useEffect(() => {
-    if (!open) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (ref.current && !ref.current.contains(event.target as Node)) close();
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [open, ref, close]);
-};
 
 const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: boolean; children: (close: () => void) => React.ReactNode}) => {
   const [open, setOpen] = useState(false);
@@ -117,11 +108,6 @@ const MobileMenu = ({open, pathname, isAdmin, onNavigate}: {open: boolean; pathn
         ))}
       </MobileMenuSection>
     )}
-    <MobileMenuSection title="Account">
-      <div className="px-4 py-2">
-        <UsernameInput />
-      </div>
-    </MobileMenuSection>
   </div>
 );
 
@@ -155,6 +141,8 @@ const Header = () => {
     <header ref={headerRef} className="relative lg:absolute top-0 left-0 right-0 z-[100] print:hidden">
       <div className="flex lg:hidden items-center justify-between h-14 pl-4 pr-1">
         <Link href="/" className="font-georgia text-2xl text-nowrap">Secular Solstice</Link>
+        <div className="flex items-center gap-1">
+        <MobileAccountButton onOpen={closeMobile} />
         <Tooltip content={mobileOpen ? 'Close menu' : 'Menu'} placement="bottom-end">
           <button
             onClick={() => setMobileOpen(!mobileOpen)}
@@ -166,6 +154,7 @@ const Header = () => {
             <MenuIcon open={mobileOpen} />
           </button>
         </Tooltip>
+        </div>
       </div>
       <MobileMenu open={mobileOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMobile} />
 
