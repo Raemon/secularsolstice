@@ -1,18 +1,23 @@
 'use client';
 
-import { useState, useMemo } from 'react';
-import { useRouter } from 'next/navigation';
-import VersionDetailPanel from './VersionDetailPanel';
+import { useState, useMemo, useEffect, useRef } from 'react';
+import { useRouter, useSearchParams, usePathname } from 'next/navigation';
+import { VersionDetailBody } from './VersionDetailPanel';
+import SongPageLayout from './SongPageLayout';
+import SongVersionsNav from './SongVersionsNav';
+import { useUser } from '../contexts/UserContext';
 import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
 import { useCreateVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 
-// Detail panel for a single version. The version (with content) is fetched
-// server-side per route; the persistent song list does not remount around it.
+// A song's page with one version selected. `?edit=1` opens it in the editor.
 const VersionDetail = ({ version, previousVersions }: { version: SongVersion; previousVersions: SongVersion[] }) => {
   const router = useRouter();
+  const pathname = usePathname();
+  const wantsEdit = useSearchParams().get('edit') !== null;
   const { songs, refetch } = useSongs();
+  const { canEdit, loading: userLoading } = useUser();
   const [isArchiving, setIsArchiving] = useState(false);
 
   // Resolve the owning song from the persistent list for tags. Title and id
@@ -25,12 +30,6 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   const songId = selectedSong?.id ?? version.songId;
   const tags = selectedSong?.tags ?? [];
   const creation = useCreateVersion(songId);
-
-  const handleClose = () => router.push('/songs');
-
-  const handleVersionClick = (v: SongVersion) => {
-    if (songId) router.push(`/songs/${songId}/${v.id}`);
-  };
 
   const handleCreateVersionClick = async () => {
     // The current version's content is lazy-loaded; fetch it so the new
@@ -45,6 +44,24 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
       }
     }
     creation.start(versionToForm(version, content || ''));
+  };
+
+  const startedEditFromUrl = useRef(false);
+  useEffect(() => {
+    if (!wantsEdit || userLoading || !canEdit || startedEditFromUrl.current) return;
+    startedEditFromUrl.current = true;
+    handleCreateVersionClick();
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [wantsEdit, userLoading, canEdit]);
+
+  const handleCancel = () => {
+    creation.cancel();
+    if (wantsEdit) router.replace(pathname);
+  };
+
+  const handleEditFromNav = (v: SongVersion) => {
+    if (v.id === version.id) handleCreateVersionClick();
+    else router.push(`/songs/${songId}/${v.id}?edit=1`);
   };
 
   const handleArchiveVersion = async () => {
@@ -69,12 +86,17 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   };
 
   return (
-    <div className="flex-1 min-w-0 xl:h-[100vh] xl:sticky xl:top-0 xl:overflow-y-auto">
-      <VersionDetailPanel
+    <SongPageLayout
+      songId={songId}
+      title={songTitle}
+      tags={tags}
+      disableClose={creation.isCreating}
+      nav={<SongVersionsNav songId={songId} versions={selectedSong?.versions ?? [version]} activeVersion={version} onEdit={handleEditFromNav} />}
+    >
+      <VersionDetailBody
         songTitle={songTitle}
         version={version}
         previousVersions={previousVersions}
-        isExpandedPreviousVersions={false}
         isCreatingVersion={creation.isCreating}
         newVersionForm={creation.form}
         isSubmitting={creation.isSubmitting}
@@ -82,16 +104,13 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
         error={creation.error}
         songId={songId}
         tags={tags}
-        onClose={handleClose}
-        onTogglePreviousVersions={() => {}}
-        onVersionClick={handleVersionClick}
         onCreateVersionClick={handleCreateVersionClick}
-        onCancelCreateVersion={creation.cancel}
+        onCancelCreateVersion={handleCancel}
         onFormChange={creation.updateForm}
         onSubmitVersion={() => creation.submit(version.id || null)}
         onArchiveVersion={handleArchiveVersion}
       />
-    </div>
+    </SongPageLayout>
   );
 };
 

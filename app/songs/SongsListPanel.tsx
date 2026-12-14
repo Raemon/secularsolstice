@@ -12,20 +12,19 @@ import CreateSongButton from '../components/CreateSongButton';
 
 const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
 
-// Persistent left-hand song list. Mounted once; selection is derived from
-// the URL params, so navigation never re-fetches or remounts it.
+// The /songs list. Stays mounted (hidden) while a song is open; selection is
+// derived from the URL params, so navigation never re-fetches or remounts it.
 const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const router = useRouter();
   const params = useParams<{ songId?: string; versionId?: string }>();
   const selectedSongId = params?.songId;
   const selectedVersionId = params?.versionId;
 
-  const { songs, loading, loadingMore, error, refetch, listDimmed } = useSongs();
+  const { songs, loading, loadingMore, error, refetch } = useSongs();
   const [localError, setLocalError] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState<ListSortOption>('recently-updated');
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const listContainerRef = useRef<HTMLDivElement>(null);
 
   const filteredSongs = useMemo(() => {
     const searchLower = searchTerm.toLowerCase();
@@ -53,34 +52,14 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     });
   }, [songs, searchTerm, sortOption]);
 
-  // Scroll the selected song/version into view when selection changes.
-  useEffect(() => {
-    if (loading || songs.length === 0 || !listContainerRef.current) return;
-    const container = listContainerRef.current;
-    let element: Element | null = null;
-    if (selectedVersionId) {
-      element = container.querySelector(`[data-version-id="${selectedVersionId}"]`);
-    } else if (selectedSongId) {
-      element = container.querySelector(`[data-song-id="${selectedSongId}"]`);
-    }
-    if (element) {
-      // Only scroll off-screen selections (deep links); re-centering an
-      // item the user just clicked would yank the scroll position.
-      const rect = element.getBoundingClientRect();
-      const isVisible = rect.top >= 0 && rect.bottom <= window.innerHeight;
-      if (!isVisible) {
-        element.scrollIntoView({ block: 'center', behavior: 'instant' });
-      }
-    }
-  }, [loading, songs.length, selectedSongId, selectedVersionId]);
-
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
         e.preventDefault();
         searchInputRef.current?.focus();
       }
-      if (e.key === 'Escape' && hasDetail) {
+      const isTyping = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '') || (document.activeElement as HTMLElement | null)?.isContentEditable;
+      if (e.key === 'Escape' && hasDetail && !isTyping) {
         router.push('/songs');
       }
     };
@@ -98,12 +77,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   }
 
   return (
-    <div
-      ref={listContainerRef}
-      className={`sm:px-4 shrink-0 max-w-[650px] min-w-0 ${hasDetail
-        ? `hidden xl:block w-[650px] ${listDimmed ? 'opacity-50 pointer-events-none' : 'opacity-50 hover:opacity-100'}`
-        : 'flex-1 w-full'}`}
-    >
+    <div className="sm:px-4 max-w-[650px] min-w-0 flex-1 w-full">
       <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
         <SortDropdown value={sortOption} onChange={setSortOption} />
