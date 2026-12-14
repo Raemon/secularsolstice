@@ -74,7 +74,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
                 </svg>
               </div>
             )}
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               {renderItem(item, index)}
             </div>
           </div>
@@ -86,7 +86,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
       <div
         onDragOver={(e) => handleDragOver(e, items.length)}
         onDrop={(e) => handleDrop(e, items.length)}
-        className="h-8"
+        className="h-5"
       />
     </div>
   );

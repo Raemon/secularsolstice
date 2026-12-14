@@ -9,11 +9,7 @@ type ProgramViewsProps = {
   canEdit?: boolean;
   isLocked?: boolean;
   isEditing?: boolean;
-  hasPendingChanges?: boolean;
-  isSaving?: boolean;
   onEditClick?: () => void;
-  onSaveClick?: () => void;
-  onCancelClick?: () => void;
   onAssistantClick?: () => void;
   onImportClick?: () => void;
   trailingControls?: ReactNode;
@@ -31,7 +27,7 @@ const ClaudeSpark = () => (
   </svg>
 );
 
-const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, hasPendingChanges, isSaving, onEditClick, onSaveClick, onCancelClick, onAssistantClick, onImportClick, trailingControls}: ProgramViewsProps) => {
+const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, onEditClick, onAssistantClick, onImportClick, trailingControls}: ProgramViewsProps) => {
   const { isAdmin } = useUser();
   const editPrompt = useSignInPrompt();
   const claudePrompt = useSignInPrompt({ needsPassword: true });
@@ -48,17 +44,9 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
         Script
       </a>
       {currentView === 'overview' ? (
-        needsSignIn && showEditControls ? (
-          <Tooltip content="Log in to edit" placement="bottom">
-            <button onClick={startEditing} className={linkClass('overview')}>Editor</button>
-          </Tooltip>
-        ) : (
-          <button onClick={showEditControls && !isEditing ? startEditing : undefined} className={linkClass('overview')}>
-            Editor
-          </button>
-        )
+        <span className={linkClass('overview')}>Editor</span>
       ) : (
-        <a href={`/programs/${programId}/edit`} className={linkClass('overview')}>
+        <a href={`/programs/${programId}`} className={linkClass('overview')}>
           Editor
         </a>
       )}
@@ -83,18 +71,13 @@ const ProgramViews = ({programId, currentView, canEdit, isLocked, isEditing, has
           )}
         </div>
       )}
-      {showEditControls && (isEditing ? (
-        <div className={`${onImportClick || onAssistantClick ? '' : 'ml-auto '}flex items-center gap-2`}>
-          <button onClick={onCancelClick} disabled={isSaving} className="text-sm text-gray-400 hover:text-white disabled:opacity-50">Cancel</button>
-          <button onClick={onSaveClick} disabled={isSaving} className={`text-xs leading-tight rounded-md px-3 py-1.5 ${hasPendingChanges ? 'bg-blue-600 text-white hover:bg-blue-500' : 'bg-gray-600 text-gray-300'} disabled:opacity-50`}>{isSaving ? 'Saving...' : 'Save'}</button>
-        </div>
-      ) : (
-        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
-          <button onClick={startEditing} className="text-sm p-2 -m-2 lg:p-0 lg:m-0 opacity-50 hover:opacity-100" aria-label="Edit">
+      {showEditControls && (
+        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit program details'} placement="bottom-end" wrapperClassName={onImportClick || onAssistantClick ? '' : 'ml-auto'}>
+          <button onClick={startEditing} className={`text-sm p-2 -m-2 lg:p-0 lg:m-0 hover:opacity-100 ${isEditing ? 'opacity-100 text-primary' : 'opacity-50'}`} aria-label="Edit program details" aria-pressed={isEditing}>
             <PencilIcon />
           </button>
         </Tooltip>
-      ))}
+      )}
       {trailingControls && <div className="ml-auto flex items-center">{trailingControls}</div>}
       {editPrompt.signInModal}
       {claudePrompt.signInModal}
