@@ -194,6 +194,11 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
       {/* Overlay that fades in on scroll */}
       <div className="absolute top-0 right-0 w-screen h-full bg-black opacity-0 z-10 pointer-events-none" />
       
+      {isHero && <>
+        <div className="absolute inset-x-0 top-0 h-[22%] z-[2] pointer-events-none bg-gradient-to-b from-black via-black/60 to-transparent" />
+        <div className="absolute inset-x-0 bottom-0 h-[28%] z-[2] pointer-events-none bg-gradient-to-t from-black via-black/60 to-transparent" />
+      </>}
+
       {/* Gradient overlay */}
       {!isHero && <div 
         className="absolute top-0 right-0 h-full z-[1] pointer-events-none transition-opacity duration-300"
