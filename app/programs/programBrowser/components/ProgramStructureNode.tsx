@@ -62,6 +62,17 @@ const ProgramStructureNode = ({
 
   const dragDisabled = !canEdit || !isEditing || isLocked;
 
+  const addElementControls = (
+    <AddElementControls
+      programId={current.id}
+      versions={versions}
+      onAddElement={onAddElement}
+      onSongCreated={onSongCreated}
+      topLevelProgramTitle={topLevelProgramTitle}
+      disabled={dragDisabled}
+    />
+  );
+
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       {depth > 0 ? (
@@ -83,15 +94,18 @@ const ProgramStructureNode = ({
             </Tooltip>
           )}
         </div>
-      ) : onCreateSubprogram && !dragDisabled && (
-        <div className="my-2">
-          <button
-            type="button"
-            onClick={() => { void onCreateSubprogram(current.id); }}
-            className="text-sm italic py-1 text-gray-400 hover:text-white transition-colors"
-          >
-            Add Section
-          </button>
+      ) : !dragDisabled && (
+        <div className="flex flex-wrap items-center gap-x-6">
+          {onCreateSubprogram && (
+            <button
+              type="button"
+              onClick={() => { void onCreateSubprogram(current.id); }}
+              className="text-sm italic py-1 mt-1 text-gray-400 hover:text-white transition-colors"
+            >
+              Add Section
+            </button>
+          )}
+          {addElementControls}
         </div>
       )}
       <div className="mt-2 flex flex-col">
@@ -124,14 +138,7 @@ const ProgramStructureNode = ({
           keyExtractor={(elementId: string) => `${elementId}-${current.id}`}
           disabled={dragDisabled}
         />
-        <AddElementControls
-          programId={current.id}
-          versions={versions}
-          onAddElement={onAddElement}
-          onSongCreated={onSongCreated}
-          topLevelProgramTitle={topLevelProgramTitle}
-          disabled={dragDisabled}
-        />
+        {depth > 0 && addElementControls}
       </div>
       {current.programIds.length > 0 && (
         <div className="mt-6">
