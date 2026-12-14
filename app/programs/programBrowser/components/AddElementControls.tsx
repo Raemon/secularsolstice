@@ -17,6 +17,8 @@ export type AddElementControlsProps = {
   disabled?: boolean;
 };
 
+const quietButtonClass = 'text-xs text-gray-400 hover:text-white whitespace-nowrap';
+
 const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, onCreateSubprogram, topLevelProgramTitle, disabled }: AddElementControlsProps) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
@@ -85,14 +87,16 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
   };
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="flex flex-wrap items-center gap-x-4 gap-y-1">
       <CreateSongButton
+        buttonClassName={quietButtonClass}
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.cho` : undefined}
         onSongCreated={handleNewVersionCreated}
       />
       <CreateSongButton
         defaultTags={['speech']}
         buttonText="+ Speech"
+        buttonClassName={quietButtonClass}
         versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.md` : undefined}
         onSongCreated={handleNewVersionCreated}
       />
@@ -100,22 +104,22 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
         <button
           type="button"
           onClick={() => { void onCreateSubprogram(programId); }}
-          className="text-xs px-2 py-1 border border-gray-500 rounded-md text-white whitespace-nowrap"
+          className={quietButtonClass}
         >
           + Subprogram
         </button>
       )}
       <div ref={containerRef} className="flex flex-col gap-1 relative">
         <div className="relative flex items-center">
-          <svg className="absolute left-1 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg className="absolute left-0 w-3 h-3 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
           </svg>
           <input
             value={searchTerm}
             onChange={(event) => setSearchTerm(event.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Search"
-            className="text-sm pl-6 pr-2 py-1 outline-none border-none bg-transparent"
+            placeholder="Add existing…"
+            className="text-xs pl-4 pr-2 py-1 w-32 outline-none border-none bg-transparent placeholder:text-gray-400 focus:placeholder:text-gray-600"
           />
         </div>
         {searchTerm && filteredVersions.length > 0 && (
