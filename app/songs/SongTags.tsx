@@ -150,7 +150,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
         <div className="relative">
           {needsSignIn ? <Tooltip content="Log in to add tags" placement="bottom">{tagInput}</Tooltip> : tagInput}
           {showDropdown && filteredSuggestions.length > 0 && (
-            <div ref={dropdownRef} className={`absolute top-full left-0 mt-1 min-w-[140px] ${menuPanelClass}`}>
+            <div ref={dropdownRef} className={`absolute top-full left-0 mt-1 min-w-full ${menuPanelClass}`}>
               {filteredSuggestions.map((tag, index) => (
                 <div
                   key={tag}

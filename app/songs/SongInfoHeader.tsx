@@ -6,12 +6,13 @@ import SongTitle from './SongTitle';
 import { useUser } from '../contexts/UserContext';
 import Tooltip from '../components/Tooltip';
 
-const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false, onArchive}: {
+const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false, hideCloseOnMobile = false, onArchive}: {
   songId?: string;
   title: string;
   tags?: string[];
   onClose: () => void;
   disableClose?: boolean;
+  hideCloseOnMobile?: boolean;
   onArchive?: () => void;
 }) => {
   const { canEdit } = useUser();
@@ -36,12 +37,12 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
   };
   return (
     <>
-      <h2 className="font-georgia sm:-ml-8 text-3xl sm:text-4xl mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-3 text-balance break-words">
-        <Tooltip content="All songs" placement="bottom-start" wrapperClassName="hidden sm:inline">
+      <h2 className="font-georgia sm:-ml-8 text-3xl sm:text-4xl mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
+        <Tooltip content="All songs" placement="bottom-start" wrapperClassName={hideCloseOnMobile ? 'hidden sm:inline' : ''}>
         <button
           onClick={() => !disableClose && onClose()}
           aria-label="Back to all songs"
-          className="shrink-0 text-gray-400 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-gray-400"
+          className="shrink-0 p-2 -ml-2 sm:ml-0 sm:p-0 text-gray-400 hover:text-gray-200 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:text-gray-400"
           disabled={disableClose}
         >
           <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
