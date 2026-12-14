@@ -49,6 +49,8 @@ export type SongVersion = {
   blobUrl: string | null;
 };
 
+export type CurrentVersionSummary = { id: string; createdAt: string; createdBy: string | null };
+
 export type Song = {
   id: string;
   title: string;

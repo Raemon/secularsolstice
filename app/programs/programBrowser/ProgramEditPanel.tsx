@@ -27,6 +27,17 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
   const [createdBy, setCreatedBy] = useState('');
   const [saving, setSaving] = useState(false);
 
+  const applyProgram = (programData: Program) => {
+    setProgram(programData);
+    setTitle(programData.title);
+    setForeword(programData.printProgramForeword || '');
+    setEpitaph(programData.printProgramEpitaph || '');
+    setVideoUrl(programData.videoUrl || '');
+    setIsSubprogram(programData.isSubprogram);
+    setLocked(programData.locked);
+    setCreatedBy(programData.createdBy || '');
+  };
+
   useEffect(() => {
     const loadProgram = async () => {
       setLoading(true);
@@ -36,15 +47,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
           throw new Error('Failed to load program');
         }
         const data = await response.json();
-        const programData = data.program;
-        setProgram(programData);
-        setTitle(programData.title);
-        setForeword(programData.printProgramForeword || '');
-        setEpitaph(programData.printProgramEpitaph || '');
-        setVideoUrl(programData.videoUrl || '');
-        setIsSubprogram(programData.isSubprogram);
-        setLocked(programData.locked);
-        setCreatedBy(programData.createdBy || '');
+        applyProgram(data.program);
         setError(null);
       } catch (err) {
         console.error('Failed to load program:', err);
@@ -101,14 +104,8 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
   };
 
   const handleRestored = (programData: Program) => {
-    setProgram(programData);
-    setTitle(programData.title);
-    setForeword(programData.printProgramForeword || '');
-    setEpitaph(programData.printProgramEpitaph || '');
-    setVideoUrl(programData.videoUrl || '');
-    setIsSubprogram(programData.isSubprogram);
-    setLocked(programData.locked);
-    setCreatedBy(programData.createdBy || '');
+    applyProgram(programData);
+    setError(null);
     onProgramUpdated?.(programData);
   };
 
@@ -188,7 +185,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
         )}
         <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
       </div>
-      <ProgramChangelogList programId={programId} canRestore={!program.locked || !!canToggleLock} onRestored={handleRestored} />
+      <ProgramChangelogList programId={programId} canRestore={!program.locked} onRestored={handleRestored} />
     </div>
   );
 };

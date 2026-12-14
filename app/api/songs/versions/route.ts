@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createVersionWithLineage, updateVersionRenderedContent } from '@/lib/songsRepository';
+import { createVersionWithLineage, updateVersionRenderedContent, resolveCurrentParentId } from '@/lib/songsRepository';
 import { processVersionLilypondIfNeeded } from '@/lib/lilypondRenderer';
 
 export async function POST(request: Request) {
@@ -25,7 +25,7 @@ export async function POST(request: Request) {
       playMovieAudio: playMovieAudio ?? false,
       bpm: bpm ?? null,
       transpose: transpose ?? null,
-      previousVersionId: previousVersionId ?? null,
+      previousVersionId: previousVersionId ? await resolveCurrentParentId(previousVersionId) : null,
       createdBy: createdBy.trim(),
       slideCredits: slideCredits ?? null,
       programCredits: programCredits ?? null,

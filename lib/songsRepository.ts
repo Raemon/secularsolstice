@@ -1,5 +1,6 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
+import type { CurrentVersionSummary } from '@/app/songs/types';
 
 export type RenderedContent = {
   htmlFull?: string;
@@ -223,8 +224,6 @@ export const latestVersionPerLabelCte = () => sql`
   where archived = false
   order by song_id, label, created_at desc
 `;
-
-export type CurrentVersionSummary = { id: string; createdAt: string; createdBy: string | null };
 
 export const getCurrentVersionForLabel = async (songId: string, label: string): Promise<CurrentVersionSummary | null> => {
   const rows = await sql`
@@ -550,6 +549,42 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
     return (rows as SongVersionResult[])[0];
   }
   return newVersion;
+};
+
+// Saves always continue the newest version of a file, even if the client started from an older or stale one.
+export const resolveCurrentParentId = async (previousVersionId: string): Promise<string> => {
+  const previous = await getVersionByIdWithoutContent(previousVersionId);
+  if (!previous) return previousVersionId;
+  const current = await getCurrentVersionForLabel(previous.songId, previous.label);
+  return current?.id ?? previousVersionId;
+};
+
+// Copies an old version forward as the newest version of its file; nothing is overwritten.
+export const restoreVersion = async (versionId: string, createdBy: string): Promise<SongVersionRecord> => {
+  const old = await getVersionById(versionId);
+  if (!old) throw new Error(`Version ${versionId} not found`);
+  const current = await getCurrentVersionForLabel(old.songId, old.label);
+  if (!current || current.id === old.id) throw new Error('This is already the current version');
+  const restored = await createVersionWithLineage({
+    songId: old.songId,
+    label: old.label,
+    content: old.content,
+    audioUrl: old.audioUrl,
+    slidesMovieUrl: old.slidesMovieUrl,
+    slideMovieStart: old.slideMovieStart,
+    playMovieAudio: old.playMovieAudio,
+    bpm: old.bpm,
+    transpose: old.transpose,
+    previousVersionId: current.id,
+    createdBy,
+    slideCredits: old.slideCredits,
+    programCredits: old.programCredits,
+    blobUrl: old.blobUrl,
+  });
+  if (old.renderedContent && Object.keys(old.renderedContent).length > 0) {
+    return updateVersionRenderedContent(restored.id, old.renderedContent);
+  }
+  return restored;
 };
 
 export const updateVersion = async (versionId: string, updates: { label?: string; content?: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; }): Promise<SongVersionRecord> => {

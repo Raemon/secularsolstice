@@ -6,13 +6,12 @@ import { VersionDetailBody } from './VersionDetailPanel';
 import SongPageLayout from './SongPageLayout';
 import SongVersionsNav from './SongVersionsNav';
 import { useUser } from '../contexts/UserContext';
-import type { SongVersion } from './types';
+import type { SongVersion, CurrentVersionSummary } from './types';
 import { useSongs } from './SongsContext';
-import { useCreateVersion, postNewVersion, validateNewVersion } from './useCreateVersion';
+import { useCreateVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 import OlderVersionBanner from './OlderVersionBanner';
 import useSignInPrompt from '../components/useSignInPrompt';
-import type { CurrentVersionSummary } from '@/lib/songsRepository';
 
 // A song's page with one version selected. `?edit=1` opens it in the editor.
 const VersionDetail = ({ version, previousVersions, currentVersion = null }: { version: SongVersion; previousVersions: SongVersion[]; currentVersion?: CurrentVersionSummary | null }) => {
@@ -20,13 +19,11 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
   const pathname = usePathname();
   const wantsEdit = useSearchParams().get('edit') !== null;
   const { songs, refetch } = useSongs();
-  const { canEdit, loading: userLoading, userName } = useUser();
+  const { canEdit, loading: userLoading } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [isArchiving, setIsArchiving] = useState(false);
   const [isRestoring, setIsRestoring] = useState(false);
   const isOlderVersion = !!currentVersion && currentVersion.id !== version.id;
-  // Saving from an older version continues the current version's history rather than branching off.
-  const parentVersionId = isOlderVersion ? currentVersion.id : version.id;
 
   // Resolve the owning song from the persistent list for tags. Title and id
   // fall back to the server-fetched version so an off-seed song still works.
@@ -73,16 +70,14 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
   };
 
   const restoreThisVersion = async () => {
-    if (!currentVersion) return;
-    const form = versionToForm(version, version.content ?? '');
-    const validationError = validateNewVersion(form, userName);
-    if (validationError) { creation.setError(validationError); return; }
     setIsRestoring(true);
     creation.setError(null);
     try {
-      const restored = await postNewVersion({ songId, form, previousVersionId: currentVersion.id, userName });
+      const response = await fetch(`/api/songs/versions/${version.id}/restore`, { method: 'POST' });
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || 'Failed to restore version');
       await refetch();
-      router.push(`/songs/${songId}/${restored.id}`);
+      router.push(`/songs/${songId}/${data.version.id}`);
     } catch (err) {
       console.error('Error restoring version:', err);
       creation.setError(err instanceof Error ? err.message : 'Failed to restore version');
@@ -133,8 +128,13 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
         onCreateVersionClick={handleCreateVersionClick}
         onCancelCreateVersion={handleCancel}
         onFormChange={creation.updateForm}
-        onSubmitVersion={() => creation.submit(parentVersionId || null)}
+        onSubmitVersion={() => creation.submit(version.id || null)}
         onArchiveVersion={handleArchiveVersion}
+        editNotice={isOlderVersion && (
+          <div role="status" className="mb-4 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+            You&apos;re editing an older version. Saving makes this text the current <span className="font-mono">{version.label}</span>; the current version stays in History.
+          </div>
+        )}
         notice={isOlderVersion && (
           <OlderVersionBanner
             version={version}

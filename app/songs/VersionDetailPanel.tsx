@@ -50,17 +50,19 @@ export type VersionDetailBodyProps = {
   onSubmitVersion?: () => void;
   onArchiveVersion?: () => void;
   notice?: React.ReactNode;
+  editNotice?: React.ReactNode;
 };
 
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
-export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, notice}: VersionDetailBodyProps) => {
+export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, notice, editNotice}: VersionDetailBodyProps) => {
   const { loading, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (isCreatingVersion && newVersionForm) {
     return (
       <div className="mt-16">
+        {editNotice}
         <CreateVersionForm
           form={newVersionForm}
           onFormChange={onFormChange ?? (() => {})}

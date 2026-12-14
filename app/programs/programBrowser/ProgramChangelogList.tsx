@@ -4,6 +4,7 @@ import { useState } from 'react';
 import useProgramChangelogProgressiveLoad, { type ProgramChangelogVersion } from '../../hooks/useProgramChangelogProgressiveLoad';
 import ProgramChangelogItem from '../../changelog/ProgramChangelogItem';
 import Tooltip from '../../components/Tooltip';
+import ConfirmModal from '../../components/ConfirmModal';
 import useSignInPrompt from '../../components/useSignInPrompt';
 import type { Program } from '../types';
 
@@ -31,10 +32,11 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
   const { versions, loading: changelogLoading, loadingMore, error: changelogError, hasMore, loadMore, refetch } = useProgramChangelogProgressiveLoad({ programId });
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [restoringId, setRestoringId] = useState<string | null>(null);
+  const [pendingRestore, setPendingRestore] = useState<ProgramChangelogVersion | null>(null);
   const [restoreError, setRestoreError] = useState<string | null>(null);
 
   const restore = async (version: ProgramChangelogVersion) => {
-    if (!window.confirm(`Restore ${describeVersion(version)}?\n\nThis adds a new version with that title, songs and details. The current version stays in the changelog, so you can undo this by restoring it.`)) return;
+    setPendingRestore(null);
     setRestoringId(version.id);
     setRestoreError(null);
     try {
@@ -80,7 +82,7 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
                   disabled={restoringId !== null}
                   isRestoring={restoringId === version.id}
                   needsSignIn={needsSignIn}
-                  onClick={() => requireSignIn(() => restore(version))}
+                  onClick={() => requireSignIn(() => setPendingRestore(version))}
                 />
               )}
             />
@@ -90,6 +92,14 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
             <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
           )}
         </div>
+      )}
+      {pendingRestore && (
+        <ConfirmModal
+          message={<>Restore {describeVersion(pendingRestore)}?<p className="mt-2 text-sm text-gray-400">This adds a new version with that title, songs and details. The current version stays in the changelog, so you can undo this by restoring it.</p></>}
+          confirmLabel="Restore"
+          onConfirm={() => restore(pendingRestore)}
+          onCancel={() => setPendingRestore(null)}
+        />
       )}
       {signInModal}
     </div>

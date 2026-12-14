@@ -1,10 +1,8 @@
 'use client';
 
 import Link from 'next/link';
-import type { CurrentVersionSummary } from '@/lib/songsRepository';
-import type { SongVersion } from './types';
+import type { SongVersion, CurrentVersionSummary } from './types';
 import Tooltip from '../components/Tooltip';
-import { formatRelativeTimestamp } from '@/lib/dateUtils';
 
 const OlderVersionBanner = ({version, currentVersion, songId, isRestoring, needsSignIn, onRestore}: {
   version: SongVersion;
@@ -18,7 +16,7 @@ const OlderVersionBanner = ({version, currentVersion, songId, isRestoring, needs
     <span className="min-w-0 flex-1">
       You&apos;re viewing an older version of <span className="font-mono">{version.label}</span>
       {' '}from {new Date(version.createdAt).toLocaleDateString()}{version.createdBy ? ` by ${version.createdBy}` : ''}.
-      {' '}The current version is from {formatRelativeTimestamp(currentVersion.createdAt)} ago{currentVersion.createdBy ? ` by ${currentVersion.createdBy}` : ''}.
+      {' '}The current version is from {new Date(currentVersion.createdAt).toLocaleDateString()}{currentVersion.createdBy ? ` by ${currentVersion.createdBy}` : ''}.
     </span>
     <span className="flex items-center gap-3 shrink-0 text-xs">
       <Link href={`/changelog/${version.id}/${currentVersion.id}`} className="text-amber-200 hover:text-white underline">Compare with current</Link>
