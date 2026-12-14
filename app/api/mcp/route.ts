@@ -1,5 +1,6 @@
 import { NextRequest } from 'next/server';
 import { resolveActor, type Actor } from '@/lib/assistant/actor';
+import { readToken } from '@/lib/session';
 import {
   cleanName, endSession, ensureAiActor, findSession, labelFor, resolveIdentity, saveSessionIdentity, sessionIdOf, startSession,
   type AiSession,
@@ -8,7 +9,7 @@ import { ACCOUNT_ONLY_TOOLS, REFERENCE, TOOL_DEFINITIONS, WRITE_TOOLS, runTool, 
 import { DEFAULT_INSTRUCTIONS } from '@/app/programs/assistant/protocol';
 
 // The program assistant's tools as an MCP server (Streamable HTTP, JSON responses), for Claude Code, Claude Desktop or any
-// MCP client. With "Authorization: Bearer <token>" (the user's id, as the chat panel's "Connect over MCP" shows it) it acts
+// MCP client. With "Authorization: Bearer <token>" (from the chat panel's "Connect over MCP") it acts
 // as that user. Without one, any AI may connect: it gets its own account, named for the AI and the person it works for, or
 // its IP address (see lib/assistant/aiIdentity), and every change it makes is signed with that name.
 
@@ -130,7 +131,7 @@ export async function POST(request: NextRequest) {
   const headers = new Headers();
   const token = tokenOf(request);
   if (token) {
-    const actor = await resolveActor(token);
+    const actor = await resolveActor((await readToken(token, 'mcp'))?.id);
     if ('error' in actor) {
       return Response.json(failure(null, -32001, `${actor.error} Use your token from the Claude panel's "Connect over MCP", or connect without a token as an AI.`), { status: 401, headers: { 'WWW-Authenticate': 'Bearer' } });
     }

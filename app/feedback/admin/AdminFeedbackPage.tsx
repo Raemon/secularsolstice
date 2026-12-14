@@ -60,7 +60,7 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
     if (!userId || !isAdmin || !programId) return;
     setIsLoading(true);
     try {
-      const response = await fetch(`/api/programs/admin-feedback?programId=${programId}&requestingUserId=${userId}`);
+      const response = await fetch(`/api/programs/admin-feedback?programId=${programId}`);
       if (!response.ok) {
         const data = await response.json();
         throw new Error(data.error || 'Failed to fetch feedback');

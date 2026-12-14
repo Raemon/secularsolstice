@@ -1,15 +1,10 @@
 import { NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
 
-export async function requireAdmin(requestingUserId: string | null): Promise<NextResponse | null> {
-  if (!requestingUserId) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-  }
-  const user = await sql`SELECT is_admin FROM users WHERE id = ${requestingUserId}`;
-  if (user.length === 0 || !user[0].is_admin) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
-  }
+/** Null if the request's session belongs to an admin, otherwise the error response to return. */
+export async function requireAdmin(request: Request): Promise<NextResponse | null> {
+  const user = await getSessionUser(request);
+  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!user.isAdmin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
   return null;
 }
-
-

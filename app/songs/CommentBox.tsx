@@ -36,7 +36,6 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         body: JSON.stringify({
           versionId: currentVersionId,
           content: newComment.trim(),
-          userId: userId,
         }),
       });
 

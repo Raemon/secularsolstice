@@ -13,7 +13,6 @@ export type AuthBody = {
   username: string;
   password: string;
   email?: string;
-  currentUserId?: string;
   mode?: 'login' | 'register';
 };
 

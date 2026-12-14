@@ -153,6 +153,8 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   const [entries, setEntries] = useState<Entry[]>([]);
   const [busy, setBusy] = useState(false);
   const [draft, setDraft] = useState('');
+  const [mcpToken, setMcpToken] = useState('');
+  const [mcpTokenError, setMcpTokenError] = useState('');
   // The panel only renders in the browser (the page shows "Loading" until its data arrives), so storage can be read
   // here, before an import's first message is sent.
   const [model, setModel] = useState<AskModel>(() => ASK_MODELS.find(m => m.id === stored(MODEL_KEY))?.id ?? ASK_MODELS[0].id);
@@ -210,7 +212,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
         const show = () => setLast({ kind: 'claude', text: shown, thinking: thought || undefined, live: true });
         add({ kind: 'claude', text: '', live: true });
         const done = await turn(
-          { userId, model, effort, searchModel, instructions, messages: history.current },
+          { model, effort, searchModel, instructions, messages: history.current },
           {
             thinking: delta => { thought += delta; show(); },
             text: delta => { shown += delta; show(); },
@@ -284,6 +286,13 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
     void converse(text);
   };
 
+  const showMcpToken = async () => {
+    const response = await fetch('/api/mcp/token', { method: 'POST' });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) setMcpToken(data.token);
+    else setMcpTokenError(data.error || 'Could not make a token.');
+  };
+
   const startOver = () => {
     if (busy) return;
     history.current = [];
@@ -291,7 +300,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
   };
 
   const mcpUrl = `${origin}/api/mcp`;
-  const mcpCommand = userId ? `claude mcp add --transport http solstice ${mcpUrl} --header "Authorization: Bearer ${userId}"` : '';
+  const mcpCommand = `claude mcp add --transport http solstice ${mcpUrl} --header "Authorization: Bearer ${mcpToken}"`;
 
   return (
     <section className="flex h-full min-h-0 flex-col border-l border-gray-700 bg-[#0c0b14] text-[14px] leading-[1.5] text-gray-100" aria-label="Claude">
@@ -329,10 +338,17 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
       <details className="border-b border-gray-700 text-[12px] text-gray-400">
         <summary className="cursor-pointer px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[.06em]">Connect over MCP</summary>
         <div className="space-y-2 px-3.5 pb-3">
-          <p>The same tools, for Claude Code, Claude Desktop or any MCP client, acting as {user?.username ?? 'you'}. The token is your login: keep it private.</p>
+          <p>The same tools, for Claude Code, Claude Desktop or any MCP client, acting as {user?.username ?? 'you'}. The token is your login for a year, or until you change your password: keep it private.</p>
           <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}</span></div>
-          <div className="font-mono text-[11px] text-gray-300">Header: <span className="select-all break-all">Authorization: Bearer {userId}</span></div>
-          <div className="font-mono text-[11px] text-gray-300">Claude Code: <span className="select-all break-all">{mcpCommand}</span></div>
+          {mcpToken ? (
+            <>
+              <div className="font-mono text-[11px] text-gray-300">Header: <span className="select-all break-all">Authorization: Bearer {mcpToken}</span></div>
+              <div className="font-mono text-[11px] text-gray-300">Claude Code: <span className="select-all break-all">{mcpCommand}</span></div>
+            </>
+          ) : (
+            <button type="button" className={SMALL_BUTTON} disabled={!userId} onClick={showMcpToken}>Show token</button>
+          )}
+          {mcpTokenError && <p className="text-red-400">{mcpTokenError}</p>}
           <p>Or connect any AI with no token: it gets its own account, and everything it changes is signed with its name and the name of the person it works for (or its IP address).</p>
           <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}?ai=Claude&amp;owner={encodeURIComponent(user?.username ?? 'your name')}</span></div>
         </div>

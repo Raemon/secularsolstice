@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { latestProgramVersionCte } from '@/lib/programsRepository';
+import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
     const programId = searchParams.get('programId');
-    const userId = searchParams.get('userId');
+    const userId = await getSessionUserId(request);
 
     if (!programId) {
       return NextResponse.json({ error: 'programId is required' }, { status: 400 });
     }
 
     if (!userId) {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     // Get the program and its element IDs (including from sub-programs)
