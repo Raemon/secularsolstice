@@ -25,7 +25,7 @@ export type NewVersionFields = {
 const emptyVersionFields = (label = ''): NewVersionFields => ({ label, content: '', slideCredits: '', programCredits: '', readmeAuthor: '', readmeTagline: '', readmeNotes: '' });
 
 // Matches the existing README.md convention: "*By Author*", "## tagline", then notes.
-export const buildReadmeContent = ({ readmeAuthor, readmeTagline, readmeNotes }: Pick<NewVersionFields, 'readmeAuthor' | 'readmeTagline' | 'readmeNotes'>): string => {
+export const buildReadmeContent = ({ readmeAuthor, readmeTagline, readmeNotes }: NewVersionFields): string => {
   const author = readmeAuthor.trim().replace(/^(originally\s+written\s+)?by\s+/i, '');
   const tagline = readmeTagline.trim();
   const notes = readmeNotes.trim();
