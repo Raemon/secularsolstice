@@ -61,7 +61,7 @@ const ProgramStructureNode = ({
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       <div className="flex items-center justify-between gap-2">
         {depth > 0 && (
-          <Link href={`/programs/${current.id}`} className="text-xl font-georgia hover:underline">
+          <Link href={`/programs/${current.id}`} className="text-2xl font-georgia hover:underline">
             {current.title}
           </Link>
         )}
@@ -121,7 +121,7 @@ const ProgramStructureNode = ({
             const childProgram = programMap[childId];
             if (!childProgram) {
               return (
-                <div key={`${childId}-missing`} className="text-xs text-gray-500">
+                <div key={`${childId}-missing`} className="text-xs text-gray-400">
                   Program {childId} unavailable.
                 </div>
               );

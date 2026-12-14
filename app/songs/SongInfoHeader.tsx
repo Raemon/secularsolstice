@@ -55,7 +55,7 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
           <button
             onClick={handleArchive}
             disabled={isArchiving}
-            className="text-gray-500 hover:text-red-500 text-xs disabled:opacity-50"
+            className="text-gray-400 hover:text-red-500 text-xs disabled:opacity-50"
             title="Archive song"
           >
             {isArchiving ? '...' : 'archive'}

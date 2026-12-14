@@ -147,7 +147,7 @@ const ProgramElementsSection = ({selectedProgram, versions, versionMap, selected
       <div key={`${programId}-${depth}`} className="flex flex-col gap-1" style={{marginLeft: depth * 16}}>
         <div className="text-xs text-gray-400">{program.title}</div>
         {program.elementIds.length === 0 && program.programIds.length === 0 && (
-          <div className="text-xs text-gray-500">No elements</div>
+          <div className="text-xs text-gray-400">No elements</div>
         )}
         {program.elementIds.map((elementId, index) => {
           const version = versionMap[elementId];
@@ -245,7 +245,7 @@ const ProgramElementsSection = ({selectedProgram, versions, versionMap, selected
                       type="button"
                       key={program.id}
                       onClick={() => handleSelectProgram(program.id)}
-                      className={`text-left text-sm px-2 py-1 hover:bg-black/80 ${index === programSelectedIndex ? 'bg-blue-100' : ''}`}
+                      className={`text-left text-sm px-2 py-1 hover:bg-black/80 ${index === programSelectedIndex ? 'bg-white/20' : ''}`}
                     >
                       <span className="font-semibold">{program.title}</span>
                     </button>

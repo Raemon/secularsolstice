@@ -25,7 +25,7 @@ const ProgramSelector = ({programs, selectedProgramId, onSelect, onProgramCreate
   return (
     <div className="flex items-center gap-1">
       {selectedProgram && (
-        <div className="text-4xl mb-1" style={{fontFamily: 'Georgia, serif'}}>
+        <div className="text-3xl sm:text-4xl leading-tight font-georgia text-balance">
           {selectedProgram.title}
         </div>
       )}

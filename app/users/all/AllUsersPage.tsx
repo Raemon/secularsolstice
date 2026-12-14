@@ -89,20 +89,20 @@ const AllUsersPage = () => {
           onChange={(e) => setSearchQuery(e.target.value)}
           className="px-2 py-1 bg-gray-800 text-gray-200 placeholder-gray-500 outline-none flex-1 max-w-xs"
         />
-        {searchQuery && <span className="text-gray-500 text-sm">{filteredUsers.length} match{filteredUsers.length !== 1 ? 'es' : ''}</span>}
+        {searchQuery && <span className="text-gray-400 text-sm">{filteredUsers.length} match{filteredUsers.length !== 1 ? 'es' : ''}</span>}
       </div>
       <div className="space-y-2">
         {filteredUsers.map((user) => (
           <div key={user.id} className="border border-gray-700 p-3 bg-gray-900 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-gray-300">{user.username || <span className="text-gray-500 italic">No username</span>}</span>
+              <span className="text-gray-300">{user.username || <span className="text-gray-400 italic">No username</span>}</span>
               {user.is_admin && <span className="text-xs text-yellow-400">admin</span>}
-              {!user.ever_set_username && user.username && <span className="text-xs text-gray-500">(auto)</span>}
+              {!user.ever_set_username && user.username && <span className="text-xs text-gray-400">(auto)</span>}
             </div>
             <div className="flex items-center gap-4 text-sm">
-              <span className="text-gray-500">{user.vote_count} votes</span>
-              <span className="text-gray-500">{user.comment_count} comments</span>
-              <span className="text-xs text-gray-500">{formatDate(user.created_at)}</span>
+              <span className="text-gray-400">{user.vote_count} votes</span>
+              <span className="text-gray-400">{user.comment_count} comments</span>
+              <span className="text-2xs text-gray-400">{formatDate(user.created_at)}</span>
             </div>
           </div>
         ))}

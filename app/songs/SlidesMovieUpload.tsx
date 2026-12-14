@@ -74,7 +74,7 @@ const SlidesMovieUpload = ({slidesMovieUrl, playMovieAudio, onFormChange, songId
         </div>
       </div>
       {movieUploadError && <p className="text-red-600 text-xs">{movieUploadError}</p>}
-      <label className={`flex items-center gap-1.5 mt-1 text-xs ${slidesMovieUrl ? 'text-gray-300' : 'text-gray-600'}`}>
+      <label className={`flex items-center gap-1.5 mt-1 text-xs ${slidesMovieUrl ? 'text-gray-300' : 'text-gray-400'}`}>
         <input
           type="checkbox"
           checked={playMovieAudio}

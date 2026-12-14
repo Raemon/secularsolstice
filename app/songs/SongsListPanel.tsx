@@ -7,7 +7,7 @@ import SearchInput from './SearchInput';
 import SongItem from './SongItem';
 import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
-import SortDropdown, { type ListSortOption } from '../components/SortDropdown';
+import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import CreateSongButton from '../components/CreateSongButton';
 
 const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
@@ -78,9 +78,9 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
 
   return (
     <div className="sm:px-4 max-w-[650px] min-w-0 flex-1 w-full">
-      <div className="flex flex-wrap gap-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 z-10">
+      <div className="flex flex-wrap gap-y-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 gap-x-3 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
-        <SortDropdown value={sortOption} onChange={setSortOption} />
+        <SortDropdown choices={LIST_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
         <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['song']} buttonText="New Song" />
         <CreateSongButton onSongCreated={refetch} onError={setLocalError} defaultTags={['speech']} buttonText="New Speech" />
       </div>
@@ -93,7 +93,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
           searchTerm={searchTerm}
         />
       ))}
-      {loadingMore && <span className="text-xs text-gray-500 block px-3 py-2">loading...</span>}
+      {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
     </div>
   );
 };

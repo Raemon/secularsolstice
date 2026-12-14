@@ -13,7 +13,7 @@ export const CHORDMARK_STYLES = `
   }
   .styled-chordmark .cmSong p {
     margin: 0;
-    line-height: 16px;
+    line-height: var(--chart-line-height);
   }
   .styled-chordmark .cmSong .cmLine,
   .styled-chordmark .cmSong .cmChordLine,
@@ -22,7 +22,7 @@ export const CHORDMARK_STYLES = `
   .styled-chordmark .cmSong .cmSectionLabel,
   .styled-chordmark .cmSong .cmEmptyLine {
     display: block;
-    line-height: 16px;
+    line-height: var(--chart-line-height);
   }
   .styled-chordmark .cmSong .cmChordLyricPair {
     display: inline-flex;
@@ -73,7 +73,7 @@ export const CHORDMARK_STYLES = `
     top: 0;
     left: calc(-1 * var(--cm-gutter-width));
     width: var(--cm-gutter-width);
-    height: 16px;
+    height: var(--chart-line-height);
     display: flex;
     align-items: center;
     justify-content: center;

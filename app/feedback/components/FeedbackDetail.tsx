@@ -7,12 +7,12 @@ import { CHORDMARK_STYLES } from '../../chordmark-converter/ChordmarkRenderer';
 import { detectFileType } from '../../../lib/lyricsExtractor';
 
 const FEEDBACK_LYRICS_STYLES = `
-  .feedback-lyrics .styled-chordmark { font-size: 13px; }
+  .feedback-lyrics .styled-chordmark { font-size: var(--text-chart); }
   .feedback-lyrics .styled-chordmark .cmSong p,
   .feedback-lyrics .styled-chordmark .cmSong .cmLine,
   .feedback-lyrics .styled-chordmark .cmSong .cmLyricLine,
   .feedback-lyrics .styled-chordmark .cmSong .cmSectionLabel,
-  .feedback-lyrics .styled-chordmark .cmSong .cmEmptyLine { line-height: 19px; }
+  .feedback-lyrics .styled-chordmark .cmSong .cmEmptyLine { line-height: var(--chart-line-height); }
 `;
 
 type VersionOption = {
@@ -86,7 +86,7 @@ const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailPr
               <div className="styled-chordmark lyrics-wrap" dangerouslySetInnerHTML={{ __html: lyricsHtml }} />
             </div>
           ) : (
-            <div className="whitespace-pre-wrap font-mono text-[13px] leading-[19px]">
+            <div className="whitespace-pre-wrap font-mono text-chart">
               {content || 'No content available'}
             </div>
           )}

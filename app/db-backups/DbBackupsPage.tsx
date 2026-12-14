@@ -159,7 +159,7 @@ const DbBackupsPage = () => {
         {isLoading ? (
           <div className="text-gray-400">Loading backups...</div>
         ) : backups.length === 0 ? (
-          <div className="text-gray-500">No backups found. Run the GitHub Action to create your first backup.</div>
+          <div className="text-gray-400">No backups found. Run the GitHub Action to create your first backup.</div>
         ) : (
           <div className="space-y-2">
             {backups.map((backup) => (
@@ -167,8 +167,8 @@ const DbBackupsPage = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <span className="text-gray-200">{backup.filename}</span>
-                    <span className="text-gray-500 text-sm ml-3">{formatFileSize(backup.size)}</span>
-                    <span className="text-gray-500 text-sm ml-3">{formatDate(backup.lastModified)}</span>
+                    <span className="text-gray-400 text-sm ml-3">{formatFileSize(backup.size)}</span>
+                    <span className="text-gray-400 text-2xs ml-3">{formatDate(backup.lastModified)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button

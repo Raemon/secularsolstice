@@ -19,7 +19,7 @@ type HomePageProps = {
   aboutContent?: string;
 };
 
-const newButtonClass = 'text-sm leading-tight px-3 py-2 md:py-1.5 border border-gray-600 rounded-md text-gray-300 hover:text-white hover:border-gray-400 whitespace-nowrap';
+const newButtonClass = 'text-xs leading-tight px-3 py-2 md:py-1.5 border border-white/25 rounded-md text-gray-200 hover:text-white hover:border-white/50 whitespace-nowrap';
 
 const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutContent = '' }: HomePageProps) => {
   const isMobile = useIsMobile();
@@ -78,7 +78,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
             <div>
-              <div className="flex items-center justify-between gap-3 mb-2 pb-2 px-3">
+              <div className="flex items-center justify-between gap-3 mb-3 px-3 sm:px-4">
                 <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl">Songs/Speeches</Link>
                 <CreateSongButton
                   buttonText="+ New"
@@ -90,7 +90,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
               <RecentSongs initialSongs={initialSongs} />
             </div>
             <div>
-              <div className="flex items-center justify-between gap-3 mb-2 pb-2 px-3">
+              <div className="flex items-center justify-between gap-3 mb-3 px-3 sm:px-4">
                 <Link href="/programs" className="font-georgia text-white hover:text-white/80 text-3xl">Programs</Link>
                 <NewProgramButton buttonText="+ New" className={newButtonClass} />
               </div>
@@ -102,9 +102,9 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
       </div>
     </div>
     {!isMobile && <GlobeBanner dataSource={globeDataSource} />}
-    <div className="hidden lg:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-600">
-      <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-50'} text-[10px] mr-2`}>PROGRAMS</button>
-      <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-70'} text-[10px]`}>EVENTS</button>
+    <div className="hidden lg:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
+      <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-75'} text-2xs tracking-wider mr-3`}>PROGRAMS</button>
+      <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-75'} text-2xs tracking-wider`}>EVENTS</button>
     </div>
   </>
   );

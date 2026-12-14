@@ -10,7 +10,7 @@ const PerformerCheckbox = ({programId}:{programId: string}) => {
   const isPerformer = user.performed_program_ids?.includes(programId) || false;
   
   return (
-    <label className="flex items-center gap-2 cursor-pointer text-[14px] text-gray-300 py-1">
+    <label className="flex items-center gap-2 cursor-pointer text-sm text-gray-300 py-1">
       <input
         type="checkbox"
         checked={isPerformer}

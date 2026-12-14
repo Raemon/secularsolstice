@@ -10,6 +10,7 @@ import TransposeControls from './TransposeControls';
 import { extractChordEvents } from './chordUtils';
 import ChordmarkContent from './ChordmarkContent';
 import { CHORDMARK_STYLES } from './chordmarkStyles';
+import ViewModeSelect from '../components/ViewModeSelect';
 
 export { CHORDMARK_STYLES } from './chordmarkStyles';
 
@@ -214,19 +215,6 @@ const VIEW_MODES: {id: ChordmarkViewMode, label: string}[] = [
   { id: 'raw', label: 'Raw' },
 ];
 
-const ChordmarkViewModeSelect = ({mode, onModeChange}: {mode: ChordmarkViewMode, onModeChange: (mode: ChordmarkViewMode) => void}) => (
-  <select
-    value={mode}
-    onChange={(e) => onModeChange(e.target.value as ChordmarkViewMode)}
-    aria-label="View"
-    className="print:hidden cursor-pointer rounded-sm border-0 bg-white/5 py-1 pl-2 pr-1 text-xs text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40 [color-scheme:dark] [field-sizing:content]"
-  >
-    {VIEW_MODES.map(viewMode => (
-      <option key={viewMode.id} value={viewMode.id}>{viewMode.label}</option>
-    ))}
-  </select>
-);
-
 const ChordmarkRenderer = ({
   content,
   defaultMode = 'lyrics+chords',
@@ -237,6 +225,7 @@ const ChordmarkRenderer = ({
   renderedContent = null,
   playerTrailingControls,
   withoutPlayer,
+  leadingViewControls,
 }: {
   content: string;
   defaultMode?: ChordmarkViewMode;
@@ -249,6 +238,8 @@ const ChordmarkRenderer = ({
   playerTrailingControls?: ReactNode;
   /** Shown instead when there is no player bar (print mode, or a song with no chords). */
   withoutPlayer?: ReactNode;
+  /** Shown before the view dropdown, when chordmark is itself one view of something else. */
+  leadingViewControls?: ReactNode;
 }) => {
   const [mode, setMode] = useState<ChordmarkViewMode>(() => {
     if (typeof window === 'undefined') return defaultMode;
@@ -358,7 +349,10 @@ const ChordmarkRenderer = ({
         <div className="mb-2 p-1 bg-red-100 text-red-800 text-xs">{error}</div>
       )}
       <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-        <ChordmarkViewModeSelect mode={mode} onModeChange={setMode} />
+        <div className="flex flex-wrap items-center gap-2">
+          {leadingViewControls}
+          <ViewModeSelect value={mode} options={VIEW_MODES} onChange={setMode} />
+        </div>
         {!hasPlayerBar && transposeControls}
       </div>
       <div

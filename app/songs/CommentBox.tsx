@@ -56,7 +56,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
 
   if (!userName) {
     return (
-      <p className="text-gray-400 text-sm mb-4 italic">Sign in (top right) to post comments</p>
+      <p className="text-gray-400 text-xs mb-4 italic">Sign in (top right) to post comments</p>
     );
   }
 
@@ -66,7 +66,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         value={newComment}
         onChange={(e) => setNewComment(e.target.value)}
         placeholder="Add a comment..."
-        className="w-full bg-gray-600 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
+        className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
         rows={3}
         disabled={isSubmitting}
       />
@@ -74,7 +74,7 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         <button
           type="submit"
           disabled={!newComment.trim() || isSubmitting}
-          className="px-4 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className="px-3 py-1.5 text-xs leading-tight bg-blue-600 text-white rounded-md hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
         >
           {isSubmitting ? 'Posting...' : 'Post Comment'}
         </button>

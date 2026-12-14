@@ -18,11 +18,11 @@ export type CreateVersionFormProps = {
   songId?: string;
 };
 
-const fieldInputClass = 'w-full placeholder:text-gray-600 bg-transparent border-0 border-b border-gray-700 focus:border-gray-400 outline-none px-0 py-1 text-sm';
+const fieldInputClass = 'w-full placeholder:text-gray-400 bg-transparent border-0 border-b border-gray-700 focus:border-gray-400 outline-none px-0 py-1 text-sm';
 
 const Field = ({label, children}: {label: string; children: React.ReactNode}) => (
   <label className="block">
-    <span className="text-xs text-gray-500">{label}</span>
+    <span className="text-xs text-gray-400">{label}</span>
     {children}
   </label>
 );
@@ -84,7 +84,7 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           autoFocus={!form.label}
           aria-label="Filename"
           placeholder="filename.md"
-          className="flex-1 min-w-[12rem] bg-transparent font-mono text-[14px] py-1 border-0 border-b border-gray-700 hover:border-gray-500 focus:border-gray-300 outline-none"
+          className="flex-1 min-w-[12rem] bg-transparent font-mono text-sm py-1 border-0 border-b border-gray-700 hover:border-gray-500 focus:border-gray-300 outline-none"
         />
         <button
           type="button"
@@ -127,7 +127,7 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           onChange={(e) => onFormChange({ content: e.target.value })}
           aria-label="Content"
           placeholder="Write here…"
-          className="w-full min-h-[60vh] bg-transparent font-mono text-[13px] leading-6 outline-none resize-y"
+          className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
         />
       )}
     </div>

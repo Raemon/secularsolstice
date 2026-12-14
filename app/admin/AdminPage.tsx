@@ -166,7 +166,7 @@ const AdminPage = () => {
                 </div>
               ))}
             </div>
-            <button onClick={() => { setShowUserSearch(false); setSearchQuery(''); }} className="text-xs text-gray-500 hover:text-gray-400">Cancel</button>
+            <button onClick={() => { setShowUserSearch(false); setSearchQuery(''); }} className="text-xs text-gray-400 hover:text-white">Cancel</button>
           </div>
         ) : (
           <button onClick={() => setShowUserSearch(true)} className="text-sm text-blue-400 hover:text-blue-300">+ Add Admin</button>

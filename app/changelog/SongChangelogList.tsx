@@ -12,12 +12,12 @@ const SongChangelogList = ({songId, filename, compact = false}: {songId?: string
 
   return (
     <div className={compact ? "max-w-full" : "p-4 max-w-5xl mx-auto"}>
-      {!compact && <h1 className="text-xl font-mono mb-4 text-gray-200">Changelog</h1>}
-      <div className="space-y-1 max-w-full">
+      {!compact && <h1 className="text-3xl font-georgia mb-4 text-gray-100">Changelog</h1>}
+      <div className="max-w-full">
         {versions.map((version) => <SongChangelogItem key={version.id} version={version} compact={compact} />)}
-        {loadingMore && <span className="text-xs text-gray-500">loading...</span>}
+        {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
         {!compact && hasMore && !loadingMore && (
-          <button onClick={loadMore} className="text-xs text-gray-500 hover:text-gray-300 mt-2">load more...</button>
+          <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
         )}
       </div>
     </div>

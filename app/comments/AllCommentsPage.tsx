@@ -74,9 +74,9 @@ const AllCommentsPage = () => {
                 <a href={`/songs/${comment.song_id}/${comment.version_id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium">
                   {comment.song_title}
                 </a>
-                <span className="text-gray-500 text-sm ml-2">({comment.version_label})</span>
+                <span className="text-gray-400 text-sm ml-2">({comment.version_label})</span>
               </div>
-              <div className="text-xs text-gray-500">{formatDate(comment.created_at)}</div>
+              <div className="text-2xs text-gray-400">{formatDate(comment.created_at)}</div>
             </div>
             <div className="text-sm text-gray-300 mb-2">{comment.content}</div>
           </div>

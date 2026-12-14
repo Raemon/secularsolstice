@@ -128,10 +128,10 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
                   void onAddElement(programId, version.id);
                   setSearchTerm('');
                 }}
-                className={`flex justify-between items-center text-left text-sm px-2 py-1 hover:bg-white/20 ${index === selectedIndex ? 'bg-blue-100' : ''}`}
+                className={`flex justify-between items-center text-left text-sm px-2 py-1 hover:bg-white/20 ${index === selectedIndex ? 'bg-white/20' : ''}`}
               >
                 <span><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
-                <span className="text-gray-400 ml-2">{formatRelativeTimestamp(version.createdAt)}</span>
+                <span className="text-2xs text-gray-400 ml-2">{formatRelativeTimestamp(version.createdAt)}</span>
               </button>
             ))}
           </div>
