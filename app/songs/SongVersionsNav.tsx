@@ -29,7 +29,7 @@ const PencilIcon = () => (
 );
 
 const rowClass = (isActive: boolean) =>
-  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-[var(--primary)] text-primary' : 'border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-400'}`;
+  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-gray-700 text-gray-400 hover:text-gray-200 hover:border-gray-400'}`;
 
 const VersionRow = ({songId, version, isActive, onEdit}: {
   songId: string;
@@ -91,7 +91,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
 
   return (
     <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
-      <ul className="flex flex-col">
+      <ul className="flex flex-col w-fit max-w-full">
         {rows.map(version => (
           <VersionRow
             key={version.id}
