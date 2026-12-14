@@ -12,7 +12,6 @@ export type ProgramStructurePanelProps = {
   selectedVersionId?: string;
   onVersionClick: (versionId: string) => void | Promise<void>;
   onReorderElements: (programId: string, reorderedElementIds: string[]) => void | Promise<void>;
-  onReorderSubprograms: (programId: string, reorderedProgramIds: string[]) => void | Promise<void>;
   onChangeVersion: (programId: string, oldId: string, newId: string) => void | Promise<void>;
   onAddElement: (programId: string, versionId: string) => void | Promise<void>;
   onRemoveElement: (programId: string, elementId: string) => void | Promise<void>;
@@ -20,6 +19,7 @@ export type ProgramStructurePanelProps = {
   isEditing?: boolean;
   onSongCreated?: () => void | Promise<void>;
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
+  onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
   isProgramLocked?: (programId: string) => boolean;
 };
 
@@ -31,7 +31,6 @@ const ProgramStructurePanel = ({
   selectedVersionId,
   onVersionClick,
   onReorderElements,
-  onReorderSubprograms,
   onChangeVersion,
   onAddElement,
   onRemoveElement,
@@ -39,6 +38,7 @@ const ProgramStructurePanel = ({
   isEditing,
   onSongCreated,
   onCreateSubprogram,
+  onRemoveSubprogram,
   isProgramLocked,
 }: ProgramStructurePanelProps): ReactElement => {
   if (!program) {
@@ -65,7 +65,6 @@ const ProgramStructurePanel = ({
         selectedVersionId={selectedVersionId}
         onElementClick={handleElementClick}
         onReorderElements={onReorderElements}
-        onReorderSubprograms={onReorderSubprograms}
         onChangeVersion={onChangeVersion}
         onAddElement={onAddElement}
         onRemoveElement={onRemoveElement}
@@ -73,6 +72,7 @@ const ProgramStructurePanel = ({
         isEditing={isEditing}
         onSongCreated={onSongCreated}
         onCreateSubprogram={onCreateSubprogram}
+        onRemoveSubprogram={onRemoveSubprogram}
         topLevelProgramTitle={program.title}
         isProgramLocked={isProgramLocked}
       />

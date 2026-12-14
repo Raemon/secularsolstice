@@ -143,33 +143,39 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
         </button>
       )}
       {optionCount > 0 && (
-        <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] max-h-80 overflow-y-auto py-1 rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60">
-          {filteredVersions.map((version, index) => (
-            <button
-              type="button"
-              key={version.id}
-              onMouseDown={(event) => event.preventDefault()}
-              onClick={() => chooseOption(index)}
-              className={optionClass(index)}
-            >
-              <span className="min-w-0 truncate"><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
-              <span className="text-2xs text-gray-400 shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
-            </button>
-          ))}
-          {createOptions.map((option, offset) => {
-            const index = filteredVersions.length + offset;
-            return (
-              <button
-                type="button"
-                key={option.kind}
-                onMouseDown={(event) => event.preventDefault()}
-                onClick={() => chooseOption(index)}
-                className={`${optionClass(index)} ${offset === 0 && filteredVersions.length > 0 ? 'border-t border-white/10 mt-1 pt-2' : ''}`}
-              >
-                <span className="min-w-0 truncate text-gray-300">+ {option.label} <span className="text-gray-400">&ldquo;{searchTerm.trim()}&rdquo;</span></span>
-              </button>
-            );
-          })}
+        <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60 overflow-hidden">
+          {filteredVersions.length > 0 && (
+            <div className="flex flex-col max-h-72 overflow-y-auto py-1">
+              {filteredVersions.map((version, index) => (
+                <button
+                  type="button"
+                  key={version.id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseOption(index)}
+                  className={optionClass(index)}
+                >
+                  <span className="min-w-0 truncate"><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
+                  <span className="text-2xs text-gray-400 shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={`flex flex-col py-1 ${filteredVersions.length > 0 ? 'border-t border-white/10' : ''}`}>
+            {createOptions.map((option, offset) => {
+              const index = filteredVersions.length + offset;
+              return (
+                <button
+                  type="button"
+                  key={option.kind}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseOption(index)}
+                  className={optionClass(index)}
+                >
+                  <span className="min-w-0 truncate text-gray-300">+ {option.label} <span className="text-gray-400">&ldquo;{searchTerm.trim()}&rdquo;</span></span>
+                </button>
+              );
+            })}
+          </div>
         </div>
       )}
       {signInModal}

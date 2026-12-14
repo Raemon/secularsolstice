@@ -3,9 +3,9 @@
 import { type ReactElement } from 'react';
 import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
-import DragAndDropList, { DragHandleIcon } from '../../components/DragAndDropList';
+import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
-import { toolbarButtonClass } from '../../../components/toolbarButtonClass';
+import Tooltip from '../../../components/Tooltip';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -19,7 +19,6 @@ export type ProgramStructureNodeProps = {
   selectedVersionId?: string;
   onElementClick: (versionId: string) => void;
   onReorderElements: (programId: string, reorderedElementIds: string[]) => void | Promise<void>;
-  onReorderSubprograms: (programId: string, reorderedProgramIds: string[]) => void | Promise<void>;
   onChangeVersion: (programId: string, oldId: string, newId: string) => void | Promise<void>;
   onAddElement: (programId: string, versionId: string) => void | Promise<void>;
   onRemoveElement: (programId: string, elementId: string) => void | Promise<void>;
@@ -27,10 +26,11 @@ export type ProgramStructureNodeProps = {
   isEditing?: boolean;
   onSongCreated?: (data?: { song?: SongRecord; version?: SongVersionRecord }) => Promise<void> | void;
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
+  onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
+  onRemove?: () => void;
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
-  isDraggable?: boolean;
 };
 
 const ProgramStructureNode = ({
@@ -42,10 +42,8 @@ const ProgramStructureNode = ({
   versions,
   selectedVersionId,
   parentIsLocked,
-  isDraggable,
   onElementClick,
   onReorderElements,
-  onReorderSubprograms,
   onChangeVersion,
   onAddElement,
   onRemoveElement,
@@ -53,6 +51,8 @@ const ProgramStructureNode = ({
   isEditing,
   onSongCreated,
   onCreateSubprogram,
+  onRemoveSubprogram,
+  onRemove,
   topLevelProgramTitle,
   isProgramLocked,
 }: ProgramStructureNodeProps): ReactElement => {
@@ -65,18 +65,30 @@ const ProgramStructureNode = ({
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       {depth > 0 ? (
-        <div className="flex items-center gap-2">
-          {isDraggable && <DragHandleIcon />}
+        <div className="flex items-center gap-2 group/section">
           <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-4xl font-georgia hover:underline">
             {current.title}
           </Link>
+          {onRemove && (
+            <Tooltip content="Remove section" placement="bottom" wrapperClassName="ml-auto">
+              <button
+                type="button"
+                onClick={(event) => { event.stopPropagation(); onRemove(); }}
+                draggable={false}
+                aria-label={`Remove section ${current.title}`}
+                className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                X
+              </button>
+            </Tooltip>
+          )}
         </div>
       ) : onCreateSubprogram && !dragDisabled && (
         <div className="my-2">
           <button
             type="button"
             onClick={() => { void onCreateSubprogram(current.id); }}
-            className={toolbarButtonClass}
+            className="text-sm italic py-1 text-gray-400 hover:text-white transition-colors"
           >
             Add Section
           </button>
@@ -123,58 +135,53 @@ const ProgramStructureNode = ({
       </div>
       {current.programIds.length > 0 && (
         <div className="mt-6">
-          <DragAndDropList
-            items={current.programIds}
-            onReorder={(reorderedProgramIds) => {
-              void onReorderSubprograms(current.id, reorderedProgramIds);
-            }}
-            keyExtractor={(childId: string) => `${childId}-${current.id}`}
-            disabled={dragDisabled}
-            hideHandle
-            renderItem={(childId: string): ReactElement => {
-              if (nextTrail.has(childId)) {
-                return (
-                  <div className="text-xs text-red-400 pb-8">
-                    Circular reference detected for {childId}
-                  </div>
-                );
-              }
-              const childProgram = programMap[childId];
-              if (!childProgram) {
-                return (
-                  <div className="text-xs text-gray-400 pb-8">
-                    Program {childId} unavailable.
-                  </div>
-                );
-              }
+          {current.programIds.map((childId: string): ReactElement => {
+            if (nextTrail.has(childId)) {
               return (
-                <div className="pb-8">
-                  <ProgramStructureNode
-                    current={childProgram}
-                    depth={depth + 1}
-                    trail={nextTrail}
-                    programMap={programMap}
-                    versionMap={versionMap}
-                    versions={versions}
-                    parentIsLocked={isLocked}
-                    isDraggable={!dragDisabled}
-                    selectedVersionId={selectedVersionId}
-                    onElementClick={onElementClick}
-                    onReorderElements={onReorderElements}
-                    onReorderSubprograms={onReorderSubprograms}
-                    onChangeVersion={onChangeVersion}
-                    onAddElement={onAddElement}
-                    onRemoveElement={onRemoveElement}
-                    canEdit={canEdit}
-                    isEditing={isEditing}
-                    onSongCreated={onSongCreated}
-                    topLevelProgramTitle={topLevelProgramTitle}
-                    isProgramLocked={isProgramLocked}
-                  />
+                <div key={childId} className="text-xs text-red-400 pb-8">
+                  Circular reference detected for {childId}
                 </div>
               );
-            }}
-          />
+            }
+            const childProgram = programMap[childId];
+            if (!childProgram) {
+              return (
+                <div key={childId} className="text-xs text-gray-400 pb-8">
+                  Program {childId} unavailable.
+                </div>
+              );
+            }
+            return (
+              <div key={childId} className="pb-8">
+                <ProgramStructureNode
+                  current={childProgram}
+                  depth={depth + 1}
+                  trail={nextTrail}
+                  programMap={programMap}
+                  versionMap={versionMap}
+                  versions={versions}
+                  parentIsLocked={isLocked}
+                  selectedVersionId={selectedVersionId}
+                  onElementClick={onElementClick}
+                  onReorderElements={onReorderElements}
+                  onChangeVersion={onChangeVersion}
+                  onAddElement={onAddElement}
+                  onRemoveElement={onRemoveElement}
+                  canEdit={canEdit}
+                  isEditing={isEditing}
+                  onSongCreated={onSongCreated}
+                  onRemoveSubprogram={onRemoveSubprogram}
+                  onRemove={onRemoveSubprogram && !dragDisabled ? () => {
+                    if (window.confirm(`Remove section "${childProgram.title}" from this program?`)) {
+                      void onRemoveSubprogram(current.id, childId);
+                    }
+                  } : undefined}
+                  topLevelProgramTitle={topLevelProgramTitle}
+                  isProgramLocked={isProgramLocked}
+                />
+              </div>
+            );
+          })}
         </div>
       )}
     </div>
