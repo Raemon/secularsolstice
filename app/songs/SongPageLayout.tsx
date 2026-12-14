@@ -22,6 +22,7 @@ const SongPageLayout = ({songId, title, tags, nav, disableClose = false, childre
           tags={tags}
           onClose={() => router.push('/songs')}
           disableClose={disableClose}
+          hideCloseOnMobile
         />
         <div className="mt-8">{nav}</div>
         {children}
