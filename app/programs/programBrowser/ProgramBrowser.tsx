@@ -337,16 +337,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     await saveElementIds(programId, () => reorderedElementIds);
   }, [saveElementIds]);
 
-  const handleReorderSubprograms = useCallback(async (programId: string, reorderedProgramIds: string[]) => {
-    try {
-      await saveProgramStructure(programId, (saved) => ({ elementIds: saved.elementIds, programIds: reorderedProgramIds }));
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to reorder sections:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to reorder sections');
-    }
-  }, [saveProgramStructure]);
-
   const handleChangeVersion = useCallback(async (programId: string, oldId: string, newId: string) => {
     await saveElementIds(programId, (ids) => ids.map((id) => id === oldId ? newId : id));
   }, [saveElementIds]);
@@ -394,6 +384,19 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       setDataError(err instanceof Error ? err.message : 'Failed to create subprogram');
     }
   }, [programMap, userName, saveProgramStructure]);
+
+  const handleRemoveSubprogram = useCallback(async (programId: string, subprogramId: string) => {
+    try {
+      await saveProgramStructure(programId, (saved) => ({
+        elementIds: saved.elementIds,
+        programIds: saved.programIds.filter((id) => id !== subprogramId),
+      }));
+      setDataError(null);
+    } catch (err) {
+      console.error('Failed to remove section:', err);
+      setDataError(err instanceof Error ? err.message : 'Failed to remove section');
+    }
+  }, [saveProgramStructure]);
 
   const containsVersion = useCallback(
     (program: Program | null, targetVersionId: string, visited: Set<string>): boolean => {
@@ -527,7 +530,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               selectedVersionId={loadingVersionId ?? selectedVersion?.id}
               onVersionClick={(versionId) => openVersion(versionId)}
               onReorderElements={handleReorderElements}
-              onReorderSubprograms={handleReorderSubprograms}
               onChangeVersion={(programId, oldId, newId) => requireSignIn(() => void handleChangeVersion(programId, oldId, newId))}
               onAddElement={handleAddElement}
               onRemoveElement={handleRemoveElement}
@@ -535,6 +537,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               isEditing={canEdit}
               onSongCreated={() => loadVersionOptions()}
               onCreateSubprogram={handleCreateSubprogram}
+              onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
             />
           </div>  
