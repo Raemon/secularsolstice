@@ -62,7 +62,27 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
   );
 };
 
-const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, maxVersions, sortReadmeFirst = true, searchTerm}: {
+const CompactSongItem = ({song, isSelected, searchTerm}: {song: Song; isSelected: boolean; searchTerm?: string}) => {
+  const tagsMinusSong = song.tags.filter(tag => tag !== 'song');
+  return (
+    <Link
+      href={`/songs/${song.id}`}
+      data-song-id={song.id}
+      className="group flex items-baseline gap-3 bg-black/30 border-b border-white/10 pl-3 sm:pl-4 pr-3 sm:pr-4 py-1.5 hover:bg-white/5 transition-colors"
+    >
+      <span className={`flex-1 min-w-0 truncate font-georgia text-base leading-snug ${isSelected ? 'text-primary' : 'group-hover:text-gray-300'}`}>
+        <HighlightMatch text={song.title} searchTerm={searchTerm} />
+      </span>
+      <span className="shrink min-w-0 max-w-[50%] truncate text-right text-xs text-gray-400">
+        {tagsMinusSong.map((tag, i) => (
+          <span key={tag}>{i > 0 && ', '}<HighlightMatch text={tag} searchTerm={searchTerm} /></span>
+        ))}
+      </span>
+    </Link>
+  );
+};
+
+const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, maxVersions, sortReadmeFirst = true, searchTerm, compact = false}: {
   song: Song;
   selectedSongId?: string;
   selectedVersionId?: string;
@@ -70,7 +90,9 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
   maxVersions?: number;
   sortReadmeFirst?: boolean;
   searchTerm?: string;
+  compact?: boolean;
 }) => {
+  if (compact) return <CompactSongItem song={song} isSelected={selectedSongId === song.id} searchTerm={searchTerm} />;
   const tagsMinusSong = song.tags.filter(tag => tag !== 'song');
   const isSongSelected = selectedSongId === song.id && !selectedVersionId;
 

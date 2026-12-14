@@ -9,6 +9,7 @@ import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
+import ListDensityToggle, { type ListDensity } from './ListDensityToggle';
 
 const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
 
@@ -23,7 +24,13 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const { songs, loading, loadingMore, error } = useSongs();
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState<ListSortOption>('recently-updated');
+  const [density, setDensity] = useState<ListDensity>('compact');
   const searchInputRef = useRef<HTMLInputElement>(null);
+
+  const changeSearchTerm = (value: string) => {
+    if (!searchTerm.trim() && value.trim()) setDensity('expanded');
+    setSearchTerm(value);
+  };
 
   const filteredSongs = useMemo(() => {
     const searchLower = searchTerm.toLowerCase();
@@ -77,7 +84,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   return (
     <div className="sm:px-4 max-w-[650px] min-w-0 flex-1 w-full">
       <div className="flex flex-wrap gap-y-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 gap-x-3 z-10">
-        <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+        <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={changeSearchTerm} />
+        <ListDensityToggle density={density} onChange={setDensity} />
         <SortDropdown choices={LIST_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
         <NewSongMenu />
       </div>
@@ -88,6 +96,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
           selectedSongId={selectedSongId}
           selectedVersionId={selectedVersionId}
           searchTerm={searchTerm}
+          compact={density === 'compact'}
         />
       ))}
       {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
