@@ -1,12 +1,13 @@
 'use client';
 
 import { useState, useMemo, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
-import { parseSong, renderSong } from 'chord-mark';
-import { extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators } from './utils';
+import { parseSong } from 'chord-mark';
+import { extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators, renderSongWithoutMutating } from './utils';
 import ChordmarkPlayer from './ChordmarkPlayer';
 import { useLineHighlighting } from './useLineHighlighting';
 import { generateSlidesFromChordmark } from '../../src/components/slides/slideGenerators';
 import TransposeControls from './TransposeControls';
+import { extractChordEvents } from './chordUtils';
 import ChordmarkContent from './ChordmarkContent';
 import { CHORDMARK_STYLES } from './chordmarkStyles';
 
@@ -186,11 +187,11 @@ export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | 
     }
 
     try {
-      let htmlFull = renderSong(songForRendering, { chartType: 'all', accidentalsType: 'auto', transposeValue });
+      let htmlFull = renderSongWithoutMutating(songForRendering, { chartType: 'all', accidentalsType: 'auto', transposeValue });
       let htmlChordsOnly = songForChordsWithMeta 
-        ? renderSong(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue })
-        : renderSong(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue });
-      let htmlLyricsOnly = renderSong(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto', transposeValue });
+        ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue })
+        : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue });
+      let htmlLyricsOnly = renderSongWithoutMutating(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto', transposeValue });
 
       htmlFull = decorateRenderedHtml(htmlFull, chordLines);
       htmlChordsOnly = decorateRenderedHtml(htmlChordsOnly, chordLines);
@@ -204,30 +205,27 @@ export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | 
   }, [songForRendering, songForChordsWithMeta, chordLines, transposeValue]);
 };
 
-const ChordmarkTabs = ({mode, onModeChange}: {mode: ChordmarkViewMode, onModeChange: (mode: ChordmarkViewMode) => void}) => {
-  const tabs: {id: ChordmarkViewMode, label: string}[] = [
-    { id: 'lyrics+chords', label: 'Lyrics + Chords' },
-    { id: 'lyrics', label: 'Lyrics' },
-    { id: 'chords', label: 'Chords' },
-    { id: 'one-line', label: 'Side-by-Side' },
-    { id: 'slides', label: 'Slides' },
-    { id: 'raw', label: 'Raw' },
-  ];
+const VIEW_MODES: {id: ChordmarkViewMode, label: string}[] = [
+  { id: 'lyrics+chords', label: 'Lyrics + Chords' },
+  { id: 'lyrics', label: 'Lyrics' },
+  { id: 'chords', label: 'Chords' },
+  { id: 'one-line', label: 'Side-by-Side' },
+  { id: 'slides', label: 'Slides' },
+  { id: 'raw', label: 'Raw' },
+];
 
-  return (
-    <div className="flex gap-1 flex-wrap monospace -ml-2">
-      {tabs.map(tab => (
-        <button
-          key={tab.id}
-          onClick={() => onModeChange(tab.id)}
-          className={`px-2 py-1.5 sm:py-0.5 text-xs ${mode === tab.id ? 'font-medium' : 'text-gray-500'}`}
-        >
-          {tab.label}
-        </button>
-      ))}
-    </div>
-  );
-};
+const ChordmarkViewModeSelect = ({mode, onModeChange}: {mode: ChordmarkViewMode, onModeChange: (mode: ChordmarkViewMode) => void}) => (
+  <select
+    value={mode}
+    onChange={(e) => onModeChange(e.target.value as ChordmarkViewMode)}
+    aria-label="View"
+    className="print:hidden cursor-pointer rounded-sm border-0 bg-white/5 py-1 pl-2 pr-1 text-xs text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40 [color-scheme:dark] [field-sizing:content]"
+  >
+    {VIEW_MODES.map(viewMode => (
+      <option key={viewMode.id} value={viewMode.id}>{viewMode.label}</option>
+    ))}
+  </select>
+);
 
 const ChordmarkRenderer = ({
   content,
@@ -255,7 +253,7 @@ const ChordmarkRenderer = ({
   const [mode, setMode] = useState<ChordmarkViewMode>(() => {
     if (typeof window === 'undefined') return defaultMode;
     const saved = localStorage.getItem('chordmark-view-mode');
-    if (saved && ['lyrics+chords', 'lyrics', 'chords', 'one-line', 'slides', 'raw'].includes(saved)) {
+    if (saved && VIEW_MODES.some(viewMode => viewMode.id === saved)) {
       return saved as ChordmarkViewMode;
     }
     return defaultMode;
@@ -314,6 +312,7 @@ const ChordmarkRenderer = ({
   const [playerStartLine, setPlayerStartLine] = useState(0);
   const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
   const isSideBySide = mode === 'one-line';
+  const hasPlayerBar = useMemo(() => !print && extractChordEvents(parsedSong.song).length > 0, [print, parsedSong.song]);
 
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -335,6 +334,8 @@ const ChordmarkRenderer = ({
   const lineToHighlight = activeLineIndex ?? currentLineIndex;
   useLineHighlighting(contentRef, lineToHighlight);
 
+  const transposeControls = <TransposeControls value={transposeSteps} onChange={setTransposeSteps} />;
+
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
@@ -349,6 +350,7 @@ const ChordmarkRenderer = ({
         onAutoPlayComplete={() => setShouldAutoPlay(false)}
         onPlay={revealLineGutter}
         transposeSteps={transposeSteps}
+        extraControls={transposeControls}
         trailingControls={playerTrailingControls}
         withoutChords={withoutPlayer}
       />}
@@ -356,8 +358,8 @@ const ChordmarkRenderer = ({
         <div className="mb-2 p-1 bg-red-100 text-red-800 text-xs">{error}</div>
       )}
       <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
-        <ChordmarkTabs mode={mode} onModeChange={setMode} />
-        <TransposeControls value={transposeSteps} onChange={setTransposeSteps} />
+        <ChordmarkViewModeSelect mode={mode} onModeChange={setMode} />
+        {!hasPlayerBar && transposeControls}
       </div>
       <div
         ref={contentRef}

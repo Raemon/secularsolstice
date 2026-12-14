@@ -41,6 +41,15 @@ const uploadToBlob = async (buffer: Buffer, songId: string, fileName: string): P
   return blob.url;
 };
 
+// A stored file is out of date when upstream's copy is both newer and different
+const isStoredFileCurrent = async (stored: { blobUrl: string | null; createdAt: string }, buffer: Buffer, upstreamCreatedAt: string): Promise<boolean> => {
+  if (!stored.blobUrl) return false;
+  if (new Date(upstreamCreatedAt) <= new Date(stored.createdAt)) return true;
+  const response = await fetch(stored.blobUrl);
+  if (!response.ok) throw new Error(`Failed to download stored file to compare: ${response.status}`);
+  return buffer.equals(Buffer.from(await response.arrayBuffer()));
+};
+
 import { normalizeString, isHeaderStartingWithBy, convertHeaderToItalics } from './markdownUtils';
 
 const normalizeTitle = (name: string) => name.replace(/_/g, ' ').trim();
@@ -295,10 +304,17 @@ export const importSongDirectory = async (
     if (existingVersion?.existing) {
       const existingContent = existingVersion.existing.content;
       const newContent = file.isText ? getProcessedTextContent(file.buffer, file.relativePath, songTitle) : null;
-      // For text files, compare content; for binary, compare by blob existence
-      const contentMatches = file.isText
-        ? existingContent === newContent
-        : Boolean(existingVersion.existing.blobUrl); // Binary exists = assume unchanged
+      let contentMatches: boolean;
+      try {
+        contentMatches = file.isText
+          ? existingContent === newContent
+          : await isStoredFileCurrent(existingVersion.existing, file.buffer, createdAt);
+      } catch (error) {
+        const result = { title: songTitle, label, status: 'failed', error: error instanceof Error ? error.message : 'unknown error' };
+        results.push(result);
+        onResult?.(result);
+        continue;
+      }
       if (contentMatches) {
         const url = versionUrl(existingVersion.existing.songId, existingVersion.existing.id);
         const result = { title: songTitle, label, status: 'exists', url };
@@ -325,7 +341,7 @@ export const importSongDirectory = async (
       } else {
         let previousVersionId: string | null = null;
         try {
-          previousVersionId = await getLatestVersionIdForSong(songId!);
+          previousVersionId = existingVersion?.existing.id ?? await getLatestVersionIdForSong(songId!);
         } catch (error) {
           const result = { title: songTitle, label, status: 'failed', error: `Failed to get latest version: ${error instanceof Error ? error.message : 'unknown error'}` };
           results.push(result);

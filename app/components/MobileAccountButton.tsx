@@ -23,20 +23,16 @@ const SignInButton = () => {
   </>;
 };
 
-const UserMenu = ({onOpen}: {onOpen: () => void}) => {
+const UserMenu = () => {
   const { userName, logout } = useUser();
   const [open, setOpen] = useState(false);
   const ref = useRef<HTMLDivElement>(null);
   const close = () => setOpen(false);
   useCloseOnOutsideClick(open, ref, close);
-  const toggle = () => {
-    if (!open) onOpen();
-    setOpen(!open);
-  };
   return (
     <div className="relative" ref={ref}>
       <Tooltip content="Account" placement="bottom-end">
-        <button onClick={toggle} aria-label="Account menu" aria-expanded={open} aria-haspopup="menu" className="flex items-center justify-center w-12 h-12 text-gray-300 hover:text-white">
+        <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} aria-haspopup="menu" className="flex items-center justify-center w-12 h-12 text-gray-300 hover:text-white">
           <UserIcon />
         </button>
       </Tooltip>
@@ -50,11 +46,11 @@ const UserMenu = ({onOpen}: {onOpen: () => void}) => {
   );
 };
 
-const MobileAccountButton = ({onOpen}: {onOpen: () => void}) => {
+const MobileAccountButton = () => {
   const { user, loading } = useUser();
   if (loading) return null;
   const isGuest = !user || !user.ever_set_username;
-  return isGuest ? <SignInButton /> : <UserMenu onOpen={onOpen} />;
+  return isGuest ? <SignInButton /> : <UserMenu />;
 };
 
 export default MobileAccountButton;

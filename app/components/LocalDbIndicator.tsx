@@ -21,7 +21,7 @@ const LocalDbIndicator = () => {
   if (!isLocal || !dbId || pathname?.includes('/slides')) return null;
 
   return (
-    <div className="monospace text-xs text-gray-400 fixed bottom-2 left-2 z-50 print:hidden">
+    <div className="monospace text-xs text-gray-400 fixed bottom-20 lg:bottom-2 left-2 z-50 print:hidden">
       db: {dbId}
     </div>
   );
