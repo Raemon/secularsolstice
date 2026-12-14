@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, type KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, type FocusEvent, type KeyboardEvent } from 'react';
 import camelCase from 'lodash/camelCase';
 import type { VersionOption } from '../../types';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
@@ -25,11 +25,13 @@ export type AddElementControlsProps = {
 };
 
 const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, topLevelProgramTitle, disabled }: AddElementControlsProps) => {
+  const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [creatingKind, setCreatingKind] = useState<CreateKind | null>(null);
   const [newItemTitle, setNewItemTitle] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const { requireSignIn, signInModal } = useSignInPrompt();
 
   const filteredVersions = useMemo(() => {
@@ -52,19 +54,6 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     setSelectedIndex(-1);
   }, [searchTerm, filteredVersions]);
 
-  useEffect(() => {
-    if (!searchTerm) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setSearchTerm('');
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [searchTerm]);
-
   if (disabled) {
     return null;
   }
@@ -76,9 +65,20 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     await onSongCreated?.(data);
   };
 
+  const close = () => {
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!containerRef.current?.contains(event.relatedTarget as Node | null)) {
+      close();
+    }
+  };
+
   const startCreating = (kind: CreateKind) => {
     const title = searchTerm.trim();
-    setSearchTerm('');
+    close();
     requireSignIn(() => {
       setNewItemTitle(title);
       setCreatingKind(kind);
@@ -91,6 +91,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     if (index < filteredVersions.length) {
       void onAddElement(programId, filteredVersions[index].id);
       setSearchTerm('');
+      inputRef.current?.focus();
     } else {
       startCreating(createOptions[index - filteredVersions.length].kind);
     }
@@ -98,7 +99,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
 
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
     if (event.key === 'Escape') {
-      setSearchTerm('');
+      close();
       return;
     }
     if (!optionCount) {
@@ -120,26 +121,34 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
   const optionClass = (index: number) => `flex justify-between items-center gap-3 text-left text-sm px-3 py-1.5 hover:bg-white/10 ${index === selectedIndex ? 'bg-white/10' : ''}`;
 
   return (
-    <div ref={containerRef} className="relative shrink-0">
-      <div className="relative flex items-center">
-        <svg aria-hidden className="absolute left-0 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-        </svg>
+    <div ref={containerRef} onBlur={handleBlur} className="relative mt-1">
+      {isOpen ? (
         <input
+          ref={inputRef}
+          autoFocus
           value={searchTerm}
           onChange={(event) => setSearchTerm(event.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder="Add songs/speeches..."
+          placeholder="Search songs/speeches..."
           aria-label="Add songs or speeches"
-          className="w-48 sm:w-60 text-sm pl-5 pr-1 py-1.5 bg-transparent border-0 border-b border-white/25 hover:border-white/40 focus:border-white/60 transition-colors outline-none placeholder:text-gray-400"
+          className="w-full max-w-xs text-sm italic py-1 bg-transparent border-0 border-b border-white/25 focus:border-white/60 transition-colors outline-none placeholder:text-gray-500"
         />
-      </div>
+      ) : (
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="text-sm italic py-1 text-gray-400 hover:text-white transition-colors"
+        >
+          Add song/speech
+        </button>
+      )}
       {optionCount > 0 && (
-        <div className="absolute top-full right-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] max-h-80 overflow-y-auto py-1 rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60">
+        <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] max-h-80 overflow-y-auto py-1 rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60">
           {filteredVersions.map((version, index) => (
             <button
               type="button"
               key={version.id}
+              onMouseDown={(event) => event.preventDefault()}
               onClick={() => chooseOption(index)}
               className={optionClass(index)}
             >
@@ -153,6 +162,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
               <button
                 type="button"
                 key={option.kind}
+                onMouseDown={(event) => event.preventDefault()}
                 onClick={() => chooseOption(index)}
                 className={`${optionClass(index)} ${offset === 0 && filteredVersions.length > 0 ? 'border-t border-white/10 mt-1 pt-2' : ''}`}
               >
