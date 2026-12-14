@@ -35,11 +35,12 @@ const loadGoogleScript = () => {
 
 type GoogleSignInButtonProps = {
   mode: 'login' | 'register';
+  disabled?: boolean;
   onCredential: (credential: string) => void;
   onError: (message: string) => void;
 };
 
-const GoogleSignInButton = ({ mode, onCredential, onError }: GoogleSignInButtonProps) => {
+const GoogleSignInButton = ({ mode, disabled = false, onCredential, onError }: GoogleSignInButtonProps) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const onCredentialRef = useRef(onCredential);
   onCredentialRef.current = onCredential;
@@ -61,7 +62,7 @@ const GoogleSignInButton = ({ mode, onCredential, onError }: GoogleSignInButtonP
           size: 'large',
           shape: 'rectangular',
           text: mode === 'login' ? 'signin_with' : 'signup_with',
-          width: container.offsetWidth,
+          width: Math.min(400, Math.max(200, container.offsetWidth)),
         });
       })
       .catch((err: Error) => onError(err.message));
@@ -69,7 +70,7 @@ const GoogleSignInButton = ({ mode, onCredential, onError }: GoogleSignInButtonP
   }, [mode, onError]);
 
   if (!GOOGLE_CLIENT_ID) return null;
-  return <div ref={containerRef} className="w-full min-h-[40px]" />;
+  return <div ref={containerRef} aria-disabled={disabled} className={`w-full min-h-[40px] flex justify-center ${disabled ? 'pointer-events-none opacity-50' : ''}`} />;
 };
 
 export default GoogleSignInButton;
