@@ -45,12 +45,12 @@ const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
       {version.label}
     </Link>
     {onEdit && (
-      <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right">
+      <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right" wrapperClassName="hidden lg:inline">
         <button
           type="button"
           onClick={() => onEdit(version)}
           aria-label={`Edit ${version.label}`}
-          className="shrink-0 p-1 text-gray-400 hover:text-gray-200 opacity-100 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
+          className="shrink-0 p-1 text-gray-400 hover:text-gray-200 lg:opacity-0 lg:group-hover:opacity-100 focus:opacity-100"
         >
           <PencilIcon />
         </button>
