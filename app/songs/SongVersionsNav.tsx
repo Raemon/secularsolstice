@@ -106,8 +106,8 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
     : rows.find(v => v.label === activeVersion?.label)?.id;
 
   return (
-    <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
-      <h3 className={`${sectionHeadingClass} mb-2`}>Versions</h3>
+    <nav aria-labelledby="song-versions-heading" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
+      <h3 id="song-versions-heading" className={`${sectionHeadingClass} mb-2`}>Versions</h3>
       <ul className="flex flex-col w-fit max-w-full">
         {rows.map(version => (
           <VersionRow

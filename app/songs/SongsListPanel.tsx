@@ -28,8 +28,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const changeSearchTerm = (value: string) => {
+    if (!searchTerm.trim() && value.trim()) setDensity('expanded');
     setSearchTerm(value);
-    if (value.trim()) setDensity('expanded');
   };
 
   const filteredSongs = useMemo(() => {
