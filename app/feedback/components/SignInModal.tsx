@@ -87,7 +87,7 @@ const SignInModal = ({ visible, onClose, onSuccess, currentUserId, initialMode =
   };
 
   return (
-    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50" onClick={onClose}>
+    <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-[200]" onClick={onClose}>
       <div className="bg-gray-900 p-6 max-w-sm w-full mx-4" onClick={(e) => e.stopPropagation()}>
         <div className="flex gap-4 mb-4">
           <button type="button" onClick={() => setMode('login')} className={`text-lg font-semibold ${mode === 'login' ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`}>Sign In</button>
