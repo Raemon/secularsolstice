@@ -1,4 +1,5 @@
 import { SongVersion } from './types';
+import { headerActionClasses } from './headerActionClasses';
 
 const GithubIOLink = ({songTitle, tags = [], version, previousVersions = []}: {songTitle: string; tags?: string[]; version: SongVersion; previousVersions?: SongVersion[]}) => {
   const slug = songTitle ? encodeURIComponent(songTitle.trim().replace(/\s+/g, '_')) : null;
@@ -13,7 +14,7 @@ const GithubIOLink = ({songTitle, tags = [], version, previousVersions = []}: {s
       href={url}
       target="_blank"
       rel="noopener noreferrer"
-      className="text-blue-400 text-xs py-2 sm:py-0 hover:text-blue-600 underline"
+      className={headerActionClasses}
     >
       SecularSolstice.github.io
     </a>

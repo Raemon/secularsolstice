@@ -238,7 +238,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
             )}
           </div>
           <div className="text-sm text-center">
-            {singabilityAvg > 0 ? `${(singabilityAvg).toFixed(1)}/3` : <span className="text-gray-400 text-[11px]">
+            {singabilityAvg > 0 ? `${Number(singabilityAvg.toFixed(1))}/3` : <span className="text-gray-400 text-[11px]">
                 {!isSpeech && 'No votes'}
               </span>}
           </div>
