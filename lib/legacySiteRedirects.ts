@@ -66,13 +66,19 @@ const LEGACY_SLUGS = [
 
 const LEGACY_SLUG_PATTERN = LEGACY_SLUGS.join('|');
 
+const LEGACY_QUERY_KEYS = ['p', 'page_id', 'cat', 'feed', 's', 'attachment_id'];
+
 export const legacySiteRedirects: Redirect[] = [
   { source: `/:slug(${LEGACY_SLUG_PATTERN})`, destination: `${LEGACY_SITE_ORIGIN}/:slug/`, permanent: true },
   { source: `/:slug(${LEGACY_SLUG_PATTERN})/feed`, destination: `${LEGACY_SITE_ORIGIN}/:slug/feed/`, permanent: true },
+  { source: '/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug/feed', destination: `${LEGACY_SITE_ORIGIN}/:slug/feed/`, permanent: true },
   { source: '/:year(\\d{4})/:month(\\d{2})/:day(\\d{2})/:slug', destination: `${LEGACY_SITE_ORIGIN}/:slug/`, permanent: true },
-  { source: '/:section(wp-content|wp-includes|feed|comments|category|tag|author)/:path*', destination: `${LEGACY_SITE_ORIGIN}/:section/:path*`, permanent: true },
-  { source: '/', has: [{ type: 'query', key: 'p' }], destination: `${LEGACY_SITE_ORIGIN}/`, permanent: true },
-  { source: '/', has: [{ type: 'query', key: 'page_id' }], destination: `${LEGACY_SITE_ORIGIN}/`, permanent: true },
+  { source: '/:year(\\d{4})/:path*', destination: `${LEGACY_SITE_ORIGIN}/:year/:path*/`, permanent: true },
+  { source: '/:section(wp-content|wp-includes)/:path*', destination: `${LEGACY_SITE_ORIGIN}/:section/:path*`, permanent: true },
+  { source: '/:section(feed|category|tag|author|page)/:path*', destination: `${LEGACY_SITE_ORIGIN}/:section/:path*/`, permanent: true },
+  { source: '/comments/feed', destination: `${LEGACY_SITE_ORIGIN}/comments/feed/`, permanent: true },
+  { source: '/blog/feed', destination: `${LEGACY_SITE_ORIGIN}/feed/`, permanent: true },
+  ...LEGACY_QUERY_KEYS.map(key => ({ source: '/', has: [{ type: 'query' as const, key }], destination: `${LEGACY_SITE_ORIGIN}/`, permanent: true })),
   { source: '/home', destination: '/', permanent: true },
   { source: '/blog/page/:n', destination: '/blog', permanent: true },
 ];
