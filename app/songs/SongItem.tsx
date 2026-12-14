@@ -82,9 +82,12 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
 
   return (
     <div className="flex bg-black/30" data-song-id={song.id}>
-      <div className="group flex items-center w-1/2 min-w-0 justify-between pl-3 pr-2 py-1 text-lg font-medium border-b border-gray-800 font-georgia">
-        <Link href={`/songs/${song.id}`} className="flex flex-col min-w-0 break-words py-1">
-          <span className={isSongSelected ? 'text-primary' : 'hover:text-gray-300'}>
+      <Link
+        href={`/songs/${song.id}`}
+        className="group flex items-center w-1/2 min-w-0 justify-between pl-3 pr-2 py-1 text-lg font-medium border-b border-gray-800 font-georgia hover:bg-white/5 transition-colors"
+      >
+        <div className="flex flex-col min-w-0 break-words py-1">
+          <span className={isSongSelected ? 'text-primary' : 'group-hover:text-gray-300'}>
             <HighlightMatch text={song.title} searchTerm={searchTerm} />
           </span>
           {showTags && <span className="text-[11px] leading-4 mt-0.5 text-gray-400 font-mono">
@@ -92,8 +95,8 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
               <span key={tag}>{i > 0 && ', '}<HighlightMatch text={tag} searchTerm={searchTerm} /></span>
             ))}
           </span>}
-        </Link>
-      </div>
+        </div>
+      </Link>
       <div className="border-b py-1 border-gray-800 w-1/2 min-w-0 flex flex-col justify-center pr-1 sm:pr-2">
         {mostRecentVersions.length === 0 ? (
           <p className="px-2 py-1 text-xs text-gray-500">No versions stored yet.</p>
