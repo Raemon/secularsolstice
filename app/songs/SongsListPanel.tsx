@@ -85,9 +85,9 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     <div className="sm:px-4 max-w-[650px] min-w-0 flex-1 w-full">
       <div className="flex flex-wrap gap-y-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 gap-x-3 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={changeSearchTerm} />
-        <ListDensityToggle density={density} onChange={setDensity} />
         <SortDropdown choices={LIST_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
         <NewSongMenu />
+        <ListDensityToggle density={density} onChange={setDensity} />
       </div>
       {filteredSongs.map((song) => (
         <SongItem
