@@ -8,26 +8,20 @@ const TransposeControls = ({value, onChange}: {value: number; onChange: (value: 
     onChange(value + delta);
   };
 
+  const stepButtonClasses = 'px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 text-gray-400 hover:bg-white/10 hover:text-gray-100';
+
   return (
-    <div className='flex items-center print:hidden justify-center gap-1.5 text-xs text-gray-500 flex-wrap'>
+    <div className='flex items-center print:hidden gap-1.5 text-xs text-gray-500'>
       <span>Transpose</span>
-      <div className='flex items-center gap-1'>
+      <div className='flex items-center overflow-hidden rounded-sm bg-white/5'>
         <Tooltip content="Transpose down a half step" placement="bottom-end">
-          <button
-            onClick={() => handleChange(-1)}
-            className="rounded-sm px-3 py-1.5 sm:px-2 sm:py-0.5 bg-white/5 text-gray-100 hover:bg-white/10"
-            aria-label="Transpose down a half step"
-          >
-            -
+          <button onClick={() => handleChange(-1)} className={stepButtonClasses} aria-label="Transpose down a half step">
+            −
           </button>
         </Tooltip>
-        <span className="min-w-[1.5rem] text-center text-gray-100 tabular-nums">{displayValue}</span>
+        <span className="min-w-[1.75rem] text-center text-gray-100 tabular-nums">{displayValue}</span>
         <Tooltip content="Transpose up a half step" placement="bottom-end">
-          <button
-            onClick={() => handleChange(1)}
-            className="rounded-sm px-3 py-1.5 sm:px-2 sm:py-0.5 bg-white/5 text-gray-100 hover:bg-white/10"
-            aria-label="Transpose up a half step"
-          >
+          <button onClick={() => handleChange(1)} className={stepButtonClasses} aria-label="Transpose up a half step">
             +
           </button>
         </Tooltip>

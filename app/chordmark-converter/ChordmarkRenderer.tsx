@@ -219,7 +219,7 @@ const ChordmarkViewModeSelect = ({mode, onModeChange}: {mode: ChordmarkViewMode,
     value={mode}
     onChange={(e) => onModeChange(e.target.value as ChordmarkViewMode)}
     aria-label="View"
-    className="print:hidden cursor-pointer rounded-sm border-0 bg-white/5 px-2 py-1 text-xs text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40 [color-scheme:dark] [field-sizing:content]"
+    className="print:hidden cursor-pointer rounded-sm border-0 bg-white/5 py-1 pl-2 pr-1 text-xs text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40 [color-scheme:dark] [field-sizing:content]"
   >
     {VIEW_MODES.map(viewMode => (
       <option key={viewMode.id} value={viewMode.id}>{viewMode.label}</option>
