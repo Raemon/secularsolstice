@@ -1,6 +1,6 @@
 'use client';
 
-import SortDropdown from '../components/SortDropdown';
+import InlineSelect from '../components/InlineSelect';
 import CaretDown from '../components/CaretDown';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
@@ -17,7 +17,6 @@ import PlayableTextarea from './PlayableTextarea';
 interface ChordmarkEditorProps {
   value: string;
   onChange: (value: string) => void;
-  showSyntaxHelp?: boolean;
   bpm?: number;
   autosaveKey?: string;
   versionCreatedAt?: string;
@@ -59,7 +58,7 @@ type AutosaveSnapshot = {
   savedAt: string;
 };
 
-const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosaveKey, versionCreatedAt, initialTranspose = 0, onTransposeChange, initialPreviewMode = 'full' }: ChordmarkEditorProps) => {
+const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, initialTranspose = 0, onTransposeChange, initialPreviewMode = 'full' }: ChordmarkEditorProps) => {
   const [debouncedValue, setDebouncedValue] = useState(value);
   const [error, setError] = useState<string | null>(null);
   const [previewMode, setPreviewMode] = useState<PreviewMode>(initialPreviewMode);
@@ -236,7 +235,7 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
         />
 
       <div className="flex items-center justify-between">
-        <SortDropdown choices={PREVIEW_MODE_CHOICES} value={previewMode} onChange={setPreviewMode} ariaLabel="Preview mode" />
+        <InlineSelect choices={PREVIEW_MODE_CHOICES} value={previewMode} onChange={setPreviewMode} ariaLabel="Preview mode" />
         <button
           type="button"
           onClick={() => setShowTools(!showTools)}
@@ -250,7 +249,7 @@ const ChordmarkEditor = ({ value, onChange, showSyntaxHelp = false, bpm, autosav
         <div className="space-y-4 py-4 border-y border-white/10 text-xs">
           <TransposeControls value={transposeSteps} onChange={handleTransposeChange} />
           <ChordButtons />
-          {showSyntaxHelp && <SyntaxHelp />}
+          <SyntaxHelp />
         </div>
       )}
 

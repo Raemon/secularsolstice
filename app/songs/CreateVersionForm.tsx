@@ -121,7 +121,6 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
         <ChordmarkEditor
           value={form.content}
           onChange={(content) => onFormChange({ content })}
-          showSyntaxHelp={true}
           bpm={form.bpm || 90}
           autosaveKey={autosaveKey}
           versionCreatedAt={versionCreatedAt}
