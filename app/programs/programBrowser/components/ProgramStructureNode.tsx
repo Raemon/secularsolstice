@@ -5,6 +5,7 @@ import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
 import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
+import { toolbarButtonClass } from '../../../components/toolbarButtonClass';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -59,20 +60,25 @@ const ProgramStructureNode = ({
 
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
-      <div className="flex items-center justify-between gap-2">
-        {depth > 0 && (
+      <div className={`flex items-center gap-3 ${depth > 0 ? 'justify-between' : 'my-2'}`}>
+        {depth > 0 ? (
           <Link href={`/programs/${current.id}`} className="text-2xl font-georgia hover:underline">
             {current.title}
           </Link>
+        ) : onCreateSubprogram && !dragDisabled && (
+          <button
+            type="button"
+            onClick={() => { void onCreateSubprogram(current.id); }}
+            className={toolbarButtonClass}
+          >
+            Add Section
+          </button>
         )}
-      </div>
-      <div className="my-2">
         <AddElementControls
           programId={current.id}
           versions={versions}
           onAddElement={onAddElement}
           onSongCreated={onSongCreated}
-          onCreateSubprogram={onCreateSubprogram}
           topLevelProgramTitle={topLevelProgramTitle}
           disabled={dragDisabled}
         />
@@ -145,7 +151,6 @@ const ProgramStructureNode = ({
                 canEdit={canEdit}
                 isEditing={isEditing}
                 onSongCreated={onSongCreated}
-                onCreateSubprogram={onCreateSubprogram}
                 topLevelProgramTitle={topLevelProgramTitle}
                 isProgramLocked={isProgramLocked}
               />
