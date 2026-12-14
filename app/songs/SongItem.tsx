@@ -6,6 +6,9 @@ import MyTooltip from '@/app/components/Tooltip';
 import HighlightMatch from '@/app/components/HighlightMatch';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import { groupBy, map } from 'lodash';
+import useIsMobile from '@/app/hooks/useIsMobile';
+
+const MOBILE_MAX_LABEL_CHARS = 12;
 
 const formatDate = (dateStr: string) => {
   const date = new Date(dateStr);
@@ -13,7 +16,11 @@ const formatDate = (dateStr: string) => {
     ' ' + date.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 };
 
-const TruncatedFilename = ({label, className, searchTerm}: {label: string; className?: string; searchTerm?: string}) => {
+const TruncatedFilename = ({label: fullLabel, className, searchTerm}: {label: string; className?: string; searchTerm?: string}) => {
+  const isMobile = useIsMobile();
+  const label = isMobile && fullLabel.length > MOBILE_MAX_LABEL_CHARS
+    ? fullLabel.slice(0, MOBILE_MAX_LABEL_CHARS - 1) + '…'
+    : fullLabel;
   const lastDot = label.lastIndexOf('.');
   if (lastDot === -1) return <span className={`block truncate ${className}`}><HighlightMatch text={label} searchTerm={searchTerm} /></span>;
   const name = label.slice(0, lastDot);
