@@ -19,7 +19,7 @@ function validateInput(body: AuthBody) {
 }
 
 function stripPrivateFields(user: DbUser) {
-  const { password_hash: _, email: __, ...safeUser } = user;
+  const { password_hash: _, email: __, google_sub: ___, ...safeUser } = user;
   return safeUser;
 }
 
@@ -43,7 +43,7 @@ async function handleLogin(existingUser: DbUser[], password: string, email: stri
   if (passwordMatches) {
     await saveEmailIfMissing(existingUser[0], email);
     await mergeGuestInto(currentUserId, existingUser[0].id);
-    return startSession(NextResponse.json(stripPrivateFields(existingUser[0])), existingUser[0].id);
+    return startSession(NextResponse.json(stripPrivateFields(existingUser[0])), existingUser[0].id, existingUser[0]);
   }
   return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
 }
@@ -61,7 +61,7 @@ async function handleRegister(existingUser: DbUser[], username: string, password
       RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
     `;
     if (result.length > 0) {
-      return startSession(NextResponse.json(result[0]), result[0].id);
+      return startSession(NextResponse.json(result[0]), result[0].id, { password_hash: passwordHash, google_sub: null });
     }
   }
   const result = await sql`
@@ -69,7 +69,7 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     VALUES (${username}, ${passwordHash}, ${email ?? null}, true) 
     RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
   `;
-  return startSession(NextResponse.json(result[0]), result[0].id);
+  return startSession(NextResponse.json(result[0]), result[0].id, { password_hash: passwordHash, google_sub: null });
 }
 
 export async function POST(request: NextRequest) {
@@ -84,7 +84,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: validationError.error }, { status: validationError.status });
     }
 
-    const existingUser = await sql`SELECT id, username, password_hash, email, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
+    const existingUser = await sql`SELECT id, username, password_hash, google_sub, email, created_at, performed_program_ids, is_admin, ever_set_username FROM users WHERE username = ${username}` as DbUser[];
 
     if (mode === 'login') {
       return await handleLogin(existingUser, password, email, currentUserId);

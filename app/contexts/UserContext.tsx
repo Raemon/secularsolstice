@@ -58,12 +58,12 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
           localStorage.removeItem(LEGACY_USER_ID_KEY);
           setUser(userData);
           setUserNameState(userData?.username || '');
+          setInitialized(true);
         }
       } catch (error) {
         console.error('Error fetching user:', error);
       } finally {
         setLoading(false);
-        setInitialized(true);
       }
     };
     fetchExistingUser();

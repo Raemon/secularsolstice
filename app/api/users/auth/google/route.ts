@@ -74,10 +74,11 @@ export async function POST(request: NextRequest) {
 
     const userId = await resolveAccount(profile, await getSessionUserId(request));
     const rows = await sql`
-      SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password
+      SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, true AS has_password, password_hash
       FROM users WHERE id = ${userId}
     `;
-    return startSession(NextResponse.json(rows[0]), userId);
+    const { password_hash, ...user } = rows[0];
+    return startSession(NextResponse.json(user), userId, { password_hash, google_sub: profile.sub });
   } catch (error) {
     console.error('Error in Google auth:', error);
     return NextResponse.json({ error: 'Google sign-in failed' }, { status: 500 });

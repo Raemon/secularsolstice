@@ -20,6 +20,7 @@ export type DbUser = {
   id: string;
   username: string;
   password_hash: string | null;
+  google_sub: string | null;
   email: string | null;
   created_at: string;
   performed_program_ids: string[];

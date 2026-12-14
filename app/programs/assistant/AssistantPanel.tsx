@@ -338,7 +338,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
       <details className="border-b border-gray-700 text-[12px] text-gray-400">
         <summary className="cursor-pointer px-3.5 py-2 font-mono text-[11px] font-semibold uppercase tracking-[.06em]">Connect over MCP</summary>
         <div className="space-y-2 px-3.5 pb-3">
-          <p>The same tools, for Claude Code, Claude Desktop or any MCP client, acting as {user?.username ?? 'you'}. The token is your login for a year, or until you change your password: keep it private.</p>
+          <p>The same tools, for Claude Code, Claude Desktop or any MCP client, acting as {user?.username ?? 'you'}. The token is your login for a year, or until your password or Google sign-in changes: keep it private.</p>
           <div className="font-mono text-[11px] text-gray-300">URL: <span className="select-all break-all">{mcpUrl}</span></div>
           {mcpToken ? (
             <>

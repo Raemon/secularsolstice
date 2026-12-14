@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { endSession, getSessionUserId, startSession } from '@/lib/session';
+import { GUEST_CREDENTIALS, endSession, getSessionUser, startSession } from '@/lib/session';
 import { getGuestById, getPublicUserById } from '@/lib/usersRepository';
 
 /** Resumes the browser's session on page load, renewing its cookie. Browsers from before session cookies existed only kept
@@ -7,10 +7,10 @@ import { getGuestById, getPublicUserById } from '@/lib/usersRepository';
 export async function POST(request: NextRequest) {
   try {
     const { legacyGuestId } = await request.json().catch(() => ({}));
-    const sessionUserId = await getSessionUserId(request);
-    const user = (sessionUserId && await getPublicUserById(sessionUserId)) || (legacyGuestId && await getGuestById(legacyGuestId));
-    const response = NextResponse.json({ user: user || null });
-    return user ? startSession(response, user.id) : endSession(response);
+    const sessionUser = await getSessionUser(request);
+    const user = sessionUser ? await getPublicUserById(sessionUser.id) : await getGuestById(legacyGuestId);
+    const response = NextResponse.json({ user });
+    return user ? startSession(response, user.id, sessionUser?.credentials ?? GUEST_CREDENTIALS) : endSession(response);
   } catch (error) {
     console.error('Error resuming session:', error);
     return NextResponse.json({ error: 'Failed to resume session' }, { status: 500 });

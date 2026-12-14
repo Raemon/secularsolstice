@@ -13,9 +13,13 @@ const MIN_SECRET_LENGTH = 32;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type TokenPurpose = keyof typeof LIFETIME_SECONDS;
-type Account = { id: string; username: string | null; is_admin: boolean; password_hash: string | null; google_sub: string | null };
+export type Credentials = { password_hash: string | null; google_sub: string | null };
+type Account = Credentials & { id: string; username: string | null; is_admin: boolean };
 
-export type SessionUser = { id: string; username: string | null; isAdmin: boolean };
+/** `credentials` are for issuing further tokens; never send them to the browser. */
+export type SessionUser = { id: string; username: string | null; isAdmin: boolean; credentials: Credentials };
+
+export const GUEST_CREDENTIALS: Credentials = { password_hash: null, google_sub: null };
 
 const getSecret = () => {
   const secret = process.env.SESSION_SECRET;
@@ -30,15 +34,15 @@ const getAccount = async (userId: string): Promise<Account | undefined> => {
   return rows[0] as Account | undefined;
 };
 
-const sign = (payload: string, account: Account) =>
-  createHmac('sha256', getSecret()).update(JSON.stringify([payload, account.password_hash, account.google_sub])).digest();
+const sign = (payload: string, credentials: Credentials) =>
+  createHmac('sha256', getSecret()).update(JSON.stringify([payload, credentials.password_hash, credentials.google_sub])).digest();
 
-export const createToken = async (userId: string, purpose: TokenPurpose): Promise<string> => {
-  const account = await getAccount(userId);
-  if (!account) throw new Error('Cannot create a token for a user that does not exist');
+/** Pass the credentials the caller was checked against, not freshly read ones: if a guest's account gains a password
+ *  between that check and this call, the guest's token must not work for it. */
+export const createToken = (userId: string, purpose: TokenPurpose, credentials: Credentials): string => {
   const expiresAt = Math.floor(Date.now() / 1000) + LIFETIME_SECONDS[purpose];
-  const payload = `${purpose}.${account.id}.${expiresAt}`;
-  return `${payload}.${sign(payload, account).toString('base64url')}`;
+  const payload = `${purpose}.${userId}.${expiresAt}`;
+  return `${payload}.${sign(payload, credentials).toString('base64url')}`;
 };
 
 /** The user a token was issued to, or null if it is forged, expired, revoked or was issued for something else. */
@@ -52,7 +56,7 @@ export const readToken = async (token: string, purpose: TokenPurpose): Promise<S
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
   // A guest's session can be had with just the guest's id, so it never carries admin rights.
   const canLogIn = account.password_hash !== null || account.google_sub !== null;
-  return { id: account.id, username: account.username, isAdmin: account.is_admin && canLogIn };
+  return { id: account.id, username: account.username, isAdmin: account.is_admin && canLogIn, credentials: { password_hash: account.password_hash, google_sub: account.google_sub } };
 };
 
 /** The logged-in user, from the session cookie. */
@@ -67,8 +71,8 @@ export const getSessionUserId = async (request: Request): Promise<string | null>
 
 const cookieOptions = { httpOnly: true, sameSite: 'lax' as const, secure: process.env.NODE_ENV === 'production', path: '/' };
 
-export const startSession = async (response: NextResponse, userId: string): Promise<NextResponse> => {
-  response.cookies.set(SESSION_COOKIE, await createToken(userId, 'session'), { ...cookieOptions, maxAge: LIFETIME_SECONDS.session });
+export const startSession = (response: NextResponse, userId: string, credentials: Credentials): NextResponse => {
+  response.cookies.set(SESSION_COOKIE, createToken(userId, 'session', credentials), { ...cookieOptions, maxAge: LIFETIME_SECONDS.session });
   return response;
 };
 

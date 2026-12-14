@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { generateUsername } from '@/lib/usernameGenerator';
-import { getSessionUserId, startSession } from '@/lib/session';
+import { GUEST_CREDENTIALS, getSessionUserId, startSession } from '@/lib/session';
 import { getPublicUserById } from '@/lib/usersRepository';
 
 export async function GET(request: NextRequest) {
@@ -37,7 +37,7 @@ export async function POST(request: NextRequest) {
     while (attempts < maxAttempts) {
       try {
         const result = await sql`INSERT INTO users (username) VALUES (${usernameValue}) RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username`;
-        return startSession(NextResponse.json(result[0]), result[0].id);
+        return startSession(NextResponse.json(result[0]), result[0].id, GUEST_CREDENTIALS);
       } catch (insertError: any) {
         // Check if it's a duplicate key error
         if (insertError?.code === '23505' && insertError?.constraint === 'users_username_key') {
