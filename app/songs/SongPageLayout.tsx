@@ -15,7 +15,7 @@ const SongPageLayout = ({songId, title, tags, nav, disableClose = false, childre
   const router = useRouter();
   return (
     <div className="w-full px-4 sm:px-8 pb-24">
-      <main className="min-w-0 max-w-[52rem] mx-auto w-full">
+      <main className="min-w-0 max-w-[680px] mx-auto w-full">
         <SongInfoHeader
           songId={songId}
           title={title}
@@ -23,7 +23,7 @@ const SongPageLayout = ({songId, title, tags, nav, disableClose = false, childre
           onClose={() => router.push('/songs')}
           disableClose={disableClose}
         />
-        <div className="mt-6">{nav}</div>
+        <div className="mt-12">{nav}</div>
         {children}
       </main>
     </div>

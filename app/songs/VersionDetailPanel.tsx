@@ -54,7 +54,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
 
   if (isCreatingVersion && newVersionForm) {
     return (
-      <div className="mt-10">
+      <div className="mt-16">
         <CreateVersionForm
           form={newVersionForm}
           onFormChange={onFormChange ?? (() => {})}
@@ -75,7 +75,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
 
   return (
     <>
-      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 mt-10 mb-4 border-b border-gray-500 pb-1 sm:pb-2">
+      <div className="flex items-end flex-wrap justify-start sm:justify-end gap-x-4 gap-y-1 sm:gap-4 mt-16 mb-4 border-b border-gray-500 pb-1 sm:pb-2">
         <div className="lg:mr-auto w-full lg:w-auto">
           <VersionHeader version={version} />
           {!hidePastUsage && <PastVersionUsage versionId={version.id} />}
@@ -105,10 +105,12 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
       </div>
       <VersionContent version={version} />
       {!hideComments && songId && version.id && version.id !== 'new' && (
-        <Comments songId={songId} currentVersionId={version.id} />
+        <div className="mt-16">
+          <Comments songId={songId} currentVersionId={version.id} />
+        </div>
       )}
       {!hideHistory && songId && (
-        <div className="mt-4 pt-4 border-t border-gray-200 min-w-0 max-w-full overflow-hidden">
+        <div className="mt-16 pt-4 border-t border-gray-200 min-w-0 max-w-full overflow-hidden">
           <h3 className="text-xs text-gray-400 mb-2">History</h3>
           <SongChangelogList songId={songId} filename={version.label} compact />
         </div>
