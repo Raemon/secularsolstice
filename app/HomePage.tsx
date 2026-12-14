@@ -28,9 +28,10 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
 
   return (
     <>
-    <div className="md:bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
+    <div className="bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
+    {isMobile && <GlobeBanner dataSource={globeDataSource} layout="hero" />}
     <div className="max-lg:flex max-lg:flex-col">
-      <div className="max-lg:order-1 z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
+      <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
         <div className="max-w-xl pt-4 lg:pt-12 mx-auto ">
           <style>
             {`
@@ -56,23 +57,10 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
                 font-size: 1em;
               }
             }
-            @media (max-width: 1023px) {
-              .home-intro h1 {
-                display: none;
-              }
-              .home-intro {
-                font-size: 16px;
-                line-height: 1.35;
-              }
-              .home-intro p {
-                margin-top: 0.5em;
-                margin-bottom: 0.5em;
-              }
-            }
             `}
           </style>
           <div 
-            className="markdown-content home-intro lg:pb-[30px]"
+            className="markdown-content lg:pb-[30px]"
             dangerouslySetInnerHTML={{ __html: marked.parse(homeContent, { breaks: true }) as string }}
           />
         </div>

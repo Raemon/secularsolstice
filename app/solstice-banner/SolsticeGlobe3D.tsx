@@ -10,6 +10,16 @@ import dynamic from 'next/dynamic';
 
 const Globe = dynamic(() => import('react-globe.gl').then(mod => mod.default), { ssr: false });
 
+const TAP_RADIUS_PX = 36;
+const MAX_TAP_ARC_DEGREES = 30;
+
+const arcDegreesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const toRad = Math.PI / 180;
+  const cosArc = Math.sin(a.lat * toRad) * Math.sin(b.lat * toRad)
+    + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.cos((a.lng - b.lng) * toRad);
+  return Math.acos(Math.min(1, Math.max(-1, cosArc))) / toRad;
+};
+
 type GlobeMarkerData = {
   lat: number;
   lng: number;
@@ -67,6 +77,7 @@ export const SolsticeGlobe3D = ({
     if (controls) {
       controls.enableZoom = false;
     }
+    globeRef.current.renderer().domElement.style.touchAction = 'pan-y';
   }, [isGlobeReady]);
   
   const findMarkerElement = useCallback((element: HTMLElement | null, clientX?: number, clientY?: number): HTMLElement | null => {
@@ -220,6 +231,24 @@ export const SolsticeGlobe3D = ({
     }
   }, [onPointClick]);
 
+  const handleGlobeClick = useCallback((tapped: { lat: number; lng: number }, event: MouseEvent) => {
+    const globe = globeRef.current;
+    if (!globe || !onPointClick) return;
+    const canvasRect = globe.renderer().domElement.getBoundingClientRect();
+    const tapX = event.clientX - canvasRect.left;
+    const tapY = event.clientY - canvasRect.top;
+    let nearest: { point: SolsticeGlobePoint; distance: number } | null = null;
+    for (const point of pointsData) {
+      if (!point.eventId || arcDegreesBetween(point, tapped) > MAX_TAP_ARC_DEGREES) continue;
+      const screen = globe.getScreenCoords(point.lat, point.lng);
+      const distance = Math.hypot(screen.x - tapX, screen.y - tapY);
+      if (distance <= TAP_RADIUS_PX && (!nearest || distance < nearest.distance)) {
+        nearest = { point, distance };
+      }
+    }
+    if (nearest) onPointClick(nearest.point, { x: event.clientX, y: event.clientY });
+  }, [pointsData, onPointClick]);
+
   const hoveredIndexRef = useRef<number | null>(null);
   const lastMousePosRef = useRef<{ x: number; y: number }>({ x: 0, y: 0 });
 
@@ -335,6 +364,7 @@ export const SolsticeGlobe3D = ({
           objectAltitude={() => 0.01}
           objectFacesSurfaces={() => true}
           onObjectClick={handleObjectClick}
+          onGlobeClick={handleGlobeClick}
           onObjectHover={handleObjectHover}
           showAtmosphere={true}
           atmosphereColor="rgb(206, 233, 255)"
