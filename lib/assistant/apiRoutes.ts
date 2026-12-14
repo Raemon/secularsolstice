@@ -104,7 +104,7 @@ export const callApi = async (
   if (typeof handler !== 'function') return { status: 405, data: { error: `${path} has no ${method}. It takes: ${found.route.methods}` } };
 
   if (actor.isAi && path === '/api/users' && method !== 'GET') {
-    return { status: 403, data: { error: 'An AI account keeps the name its edits are signed with. Use identify to change it.' } };
+    return { status: 403, data: { error: 'An AI account keeps the name its edits are signed with. Use identify to change the person it works for.' } };
   }
 
   const url = new URL(`http://internal${path}`);
