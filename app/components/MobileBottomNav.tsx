@@ -10,30 +10,31 @@ import { MAIN_LINKS, POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLi
 
 const iconProps = {
   width: 26, height: 26, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
-  strokeWidth: 1.8, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
+  strokeWidth: 2, strokeLinecap: 'round' as const, strokeLinejoin: 'round' as const, 'aria-hidden': true,
 };
 
 const SongsIcon = () => (
   <svg {...iconProps}>
-    <path d="M9 18V5l12-2v13" />
-    <circle cx="6" cy="18" r="3" />
-    <circle cx="18" cy="16" r="3" />
+    <rect x="9" y="2" width="6" height="12" rx="3" />
+    <path d="M5 11a7 7 0 0 0 14 0" />
+    <line x1="12" y1="18" x2="12" y2="22" />
   </svg>
 );
 
 const ProgramsIcon = () => (
   <svg {...iconProps}>
-    <rect x="5" y="3" width="14" height="18" rx="2" />
-    <line x1="9" y1="8" x2="15" y2="8" />
-    <line x1="9" y1="12" x2="15" y2="12" />
-    <line x1="9" y1="16" x2="13" y2="16" />
+    <line x1="9" y1="6" x2="20" y2="6" />
+    <line x1="9" y1="12" x2="20" y2="12" />
+    <line x1="9" y1="18" x2="20" y2="18" />
+    <circle cx="4.5" cy="6" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="12" r="1" fill="currentColor" />
+    <circle cx="4.5" cy="18" r="1" fill="currentColor" />
   </svg>
 );
 
 const BlogIcon = () => (
   <svg {...iconProps}>
-    <path d="M12 20h9" />
-    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z" />
+    <path d="M16 3l5 5L9 20H4v-5Z" />
   </svg>
 );
 
