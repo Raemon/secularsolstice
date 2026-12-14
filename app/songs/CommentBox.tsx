@@ -4,23 +4,19 @@ import { useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
+import type { SongComment } from './groupCommentsByProgram';
 
 interface CommentBoxProps {
   currentVersionId: string;
   programId?: string;
+  placeholder?: string;
   autoFocus?: boolean;
+  className?: string;
   onCancel?: () => void;
-  onCommentPosted: (comment: {
-    id: string;
-    version_id: string;
-    program_id?: string | null;
-    content: string;
-    user_id: string | null;
-    created_at: string;
-  }) => void;
+  onCommentPosted: (comment: SongComment) => void;
 }
 
-const CommentBox = ({ currentVersionId, programId, autoFocus, onCancel, onCommentPosted }: CommentBoxProps) => {
+const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment...', autoFocus, className = 'mb-4', onCancel, onCommentPosted }: CommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,7 +76,7 @@ const CommentBox = ({ currentVersionId, programId, autoFocus, onCancel, onCommen
       }}
       readOnly={needsSignIn}
       autoFocus={autoFocus}
-      placeholder="Add a comment..."
+      placeholder={placeholder}
       className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
       rows={3}
       disabled={isSubmitting}
@@ -88,7 +84,7 @@ const CommentBox = ({ currentVersionId, programId, autoFocus, onCancel, onCommen
   );
 
   return (
-    <form onSubmit={handleSubmit} className="mb-4">
+    <form onSubmit={handleSubmit} className={className}>
       {needsSignIn ? <Tooltip content="Log in to comment" placement="top-start" wrapperClassName="block w-full">{textarea}</Tooltip> : textarea}
       <div className="flex justify-end gap-2 mt-2">
         {onCancel && (

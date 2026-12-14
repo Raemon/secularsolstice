@@ -1,9 +1,9 @@
 ALTER TABLE comments ADD COLUMN program_id uuid REFERENCES programs(id) ON DELETE SET NULL;
 CREATE INDEX comments_program_id_idx ON comments USING btree (program_id);
 
--- Backfill: file each existing comment under the latest (non-archived, top-level)
--- program containing its version that existed when the comment was written,
--- or the earliest such program if none existed yet.
+-- Backfill: file each existing comment under the latest live top-level program
+-- using its version that existed when the comment was written, or else the
+-- earliest such program. Mirrors getProgramsContainingVersion.
 WITH latest_versions AS (
   SELECT DISTINCT ON (program_id) *
   FROM program_versions
@@ -24,15 +24,30 @@ program_elements AS (
   FROM live_programs parent
   JOIN live_programs sub ON sub.is_subprogram = true AND sub.id = ANY(parent.program_ids)
   WHERE parent.is_subprogram = false
+),
+candidates AS (
+  SELECT c.id AS comment_id, pe.program_id, pe.created_at,
+         pe.created_at <= c.created_at AS existed_when_written
+  FROM comments c
+  JOIN program_elements pe ON pe.version_id = c.version_id
+),
+latest_existing AS (
+  SELECT DISTINCT ON (comment_id) comment_id, program_id
+  FROM candidates
+  WHERE existed_when_written
+  ORDER BY comment_id, created_at DESC
+),
+earliest_overall AS (
+  SELECT DISTINCT ON (comment_id) comment_id, program_id
+  FROM candidates
+  ORDER BY comment_id, created_at ASC
+),
+chosen AS (
+  SELECT e.comment_id, COALESCE(l.program_id, e.program_id) AS program_id
+  FROM earliest_overall e
+  LEFT JOIN latest_existing l ON l.comment_id = e.comment_id
 )
 UPDATE comments c
-SET program_id = (
-  SELECT pe.program_id
-  FROM program_elements pe
-  WHERE pe.version_id = c.version_id
-  ORDER BY (pe.created_at <= c.created_at) DESC,
-           CASE WHEN pe.created_at <= c.created_at THEN pe.created_at END DESC,
-           pe.created_at ASC
-  LIMIT 1
-)
-WHERE c.program_id IS NULL;
+SET program_id = chosen.program_id
+FROM chosen
+WHERE chosen.comment_id = c.id AND c.program_id IS NULL;

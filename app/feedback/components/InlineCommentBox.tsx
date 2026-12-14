@@ -5,6 +5,7 @@ import { useUser } from '../../contexts/UserContext';
 
 interface InlineCommentBoxProps {
   versionId: string;
+  programId?: string;
   existingComment?: {
     id: string;
     version_id: string;
@@ -21,7 +22,7 @@ interface InlineCommentBoxProps {
   }) => void;
 }
 
-const InlineCommentBox = ({ versionId, existingComment, onCommentPosted }: InlineCommentBoxProps) => {
+const InlineCommentBox = ({ versionId, programId, existingComment, onCommentPosted }: InlineCommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isExpanded, setIsExpanded] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -81,6 +82,7 @@ const InlineCommentBox = ({ versionId, existingComment, onCommentPosted }: Inlin
               }
             : {
                 versionId: versionId,
+                programId,
                 content: newComment.trim(),
               }
         ),
