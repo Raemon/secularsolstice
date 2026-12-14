@@ -145,7 +145,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
       {optionCount > 0 && (
         <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60 overflow-hidden">
           {filteredVersions.length > 0 && (
-            <div className="flex flex-col max-h-64 overflow-y-auto py-1">
+            <div className="flex flex-col max-h-72 overflow-y-auto py-1">
               {filteredVersions.map((version, index) => (
                 <button
                   type="button"

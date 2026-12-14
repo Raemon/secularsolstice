@@ -65,18 +65,18 @@ const ProgramStructureNode = ({
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       {depth > 0 ? (
-        <div className="flex items-center gap-2 group">
+        <div className="flex items-center gap-2 group/section">
           <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-4xl font-georgia hover:underline">
             {current.title}
           </Link>
           {onRemove && (
-            <Tooltip content="Remove section" placement="bottom">
+            <Tooltip content="Remove section" placement="bottom" wrapperClassName="ml-auto">
               <button
                 type="button"
                 onClick={(event) => { event.stopPropagation(); onRemove(); }}
                 draggable={false}
                 aria-label={`Remove section ${current.title}`}
-                className="ml-auto text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover:opacity-100 focus:opacity-100"
+                className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 X
               </button>
