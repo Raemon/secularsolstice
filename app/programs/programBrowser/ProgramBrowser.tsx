@@ -31,7 +31,7 @@ type ProgramBrowserProps = {
 
 const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
   const pathname = usePathname();
-  const { userName, canEdit, canUseClaude } = useUser();
+  const { userName, canEdit, canUseClaude, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const showsClaude = canUseClaude || needsSignIn;
   const [programs, setPrograms] = useState<Program[]>([]);
@@ -42,6 +42,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId ?? null);
   const [isDetailsOpen, setIsDetailsOpen] = useState(!!initialEditMode);
   const [loadingVersionId, setLoadingVersionId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const openRequest = useRef(0);
+  const knownPathname = useRef<string | null>(null);
   const hasHydratedInitialVersion = useRef(false);
   const programsRef = useRef<Program[]>([]);
   const structureSaveQueue = useRef<Record<string, Promise<unknown>>>({});
@@ -213,9 +216,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     isCreatingVersion,
     newVersionForm,
     clearSelection,
+    selectVersionById,
     togglePreviousVersions,
     handleVersionClick,
-    handleClosePanel,
     handleCreateVersionClick,
     handleCancelCreateVersion,
     handleFormChange,
@@ -269,38 +272,64 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }
   }, [programs, selectedProgramId]);
 
+  // Paths pushed here are recorded so the pathname effect below only reacts to Back/Forward.
+  const navigate = useCallback((path: string) => {
+    knownPathname.current = path;
+    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+  }, []);
+
+  const showNothing = useCallback(() => {
+    openRequest.current++;
+    clearSelection();
+    resetPanelError();
+    setOpenError(null);
+    setLoadingVersionId(null);
+    setIsDetailsOpen(false);
+  }, [clearSelection, resetPanelError]);
+
   const handleProgramSelect = (programId: string | null) => {
     if (selectedProgramId === programId) {
       return;
     }
+    showNothing();
     setSelectedProgramId(programId);
-    setIsDetailsOpen(false);
-    clearSelection();
-    resetPanelError();
-    window.history.pushState(null, '', programId ? `/programs/${programId}` : '/programs');
+    navigate(programId ? `/programs/${programId}` : '/programs');
   };
+
+  const showProgramDetails = useCallback(() => {
+    showNothing();
+    setIsDetailsOpen(true);
+  }, [showNothing]);
 
   const openProgramDetails = useCallback(() => {
     if (!selectedProgramId) return;
-    clearSelection();
-    resetPanelError();
-    setLoadingVersionId(null);
-    setIsDetailsOpen(true);
-    window.history.pushState(null, '', `/programs/${selectedProgramId}/edit`);
-  }, [clearSelection, resetPanelError, selectedProgramId]);
+    showProgramDetails();
+    navigate(`/programs/${selectedProgramId}/edit`);
+  }, [showProgramDetails, navigate, selectedProgramId]);
 
   const closeProgramDetails = useCallback(() => {
-    setIsDetailsOpen(false);
-    if (selectedProgramId) window.history.pushState(null, '', `/programs/${selectedProgramId}`);
-  }, [selectedProgramId]);
+    showNothing();
+    if (selectedProgramId) navigate(`/programs/${selectedProgramId}`);
+  }, [showNothing, navigate, selectedProgramId]);
+
+  const handleCloseSong = useCallback(() => {
+    showNothing();
+    if (selectedProgramId) navigate(`/programs/${selectedProgramId}`);
+  }, [showNothing, navigate, selectedProgramId]);
 
   const openVersion = useCallback(async (versionId: string, options?: { skipUrlUpdate?: boolean }) => {
-    if (versionId === selectedVersion?.id && !isDetailsOpen) return;
+    if (versionId === (loadingVersionId ?? selectedVersion?.id) && !isDetailsOpen) return;
+    const request = ++openRequest.current;
+    const programId = selectedProgramId;
     setIsDetailsOpen(false);
     setLoadingVersionId(versionId);
-    await handleVersionClick(versionId, options);
-    setLoadingVersionId((current) => (current === versionId ? null : current));
-  }, [handleVersionClick, selectedVersion?.id, isDetailsOpen]);
+    setOpenError(null);
+    resetPanelError();
+    const version = await selectVersionById(versionId, { onError: (message) => setOpenError(message) });
+    if (request !== openRequest.current) return;
+    setLoadingVersionId(null);
+    if (version && programId && !options?.skipUrlUpdate) navigate(`/programs/${programId}/${versionId}`);
+  }, [loadingVersionId, selectedVersion?.id, isDetailsOpen, selectedProgramId, resetPanelError, selectVersionById, navigate]);
 
   const handleProgramUpdated = (updatedProgram: Program) => {
     setPrograms((prev) => prev.map((p) => (p.id === updatedProgram.id ? updatedProgram : p)));
@@ -405,11 +434,16 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   ]);
 
   useEffect(() => {
-    const segments = pathname.split('/').filter(Boolean);
-    if (segments[0] === 'programs' && segments.length <= 2) {
-      clearSelection();
-    }
-  }, [pathname, clearSelection]);
+    if (knownPathname.current === pathname) return;
+    const isFirstRender = knownPathname.current === null;
+    knownPathname.current = pathname;
+    if (isFirstRender) return;
+    const [section, , subpage] = pathname.split('/').filter(Boolean);
+    if (section !== 'programs') return;
+    if (!subpage) showNothing();
+    else if (subpage === 'edit') showProgramDetails();
+    else void openVersion(subpage, { skipUrlUpdate: true });
+  }, [pathname, showNothing, showProgramDetails, openVersion]);
 
   if (loading) {
     return (
@@ -441,7 +475,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     );
   }
 
-  const canEditProgram = canEdit && !!selectedProgramId;
+  const canEditProgram = canEdit && !!selectedProgramId && (!isProgramLocked(selectedProgramId) || isAdmin);
   const isPanelOpen = !!loadingVersionId || !!selectedVersion || (isDetailsOpen && canEditProgram);
   const loadingSongTitle = loadingVersionId ? versionMap[loadingVersionId]?.songTitle ?? '' : '';
 
@@ -456,7 +490,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     <div className="px-4 pt-4 pb-16 sm:px-4 sm:pt-10 sm:mr-[var(--assistant-width)]">
       <div className="flex flex-col gap-4">
         <div className="flex gap-4 overflow-x-scroll scrollbar-hide w-full sm:overflow-x-visible">
-          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${isPanelOpen ? 'hidden xl:block' : ''} w-full sm:w-[640px] sm:shrink-0`}>
+          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${isPanelOpen ? 'hidden xl:block' : ''} w-full xl:w-[640px] xl:shrink-0`}>
             {parentProgram && (
               <div className="text-xs text-gray-400 mb-3">
                 Part of <Link href={`/programs/${parentProgram.id}`} className="text-white hover:underline">{parentProgram.title}</Link>
@@ -476,6 +510,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
             <div className="mt-3 mb-8">
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={showsClaude ? () => setIsImportOpen(true) : undefined} />
             </div>
+            {openError && <p className="text-sm text-red-500 mb-4">{openError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
               programMap={programMap}
@@ -514,7 +549,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 error={panelError}
                 tags={versionMap[selectedVersion.id]?.tags || []}
                 songId={selectedVersion.songId}
-                onClose={handleClosePanel}
+                onClose={handleCloseSong}
                 onTogglePreviousVersions={togglePreviousVersions}
                 onVersionClick={(version: SongVersion) => handleVersionClick(version.id)}
                 onCreateVersionClick={handleCreateVersionClick}
@@ -535,9 +570,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
           ) : (
             <div className="hidden xl:block flex-3 flex-grow min-w-0">
               <div className="md:pl-4 w-full lg:p-20 xl:max-w-4xl mx-auto text-gray-400">
-                {panelError ? (
-                  <p className="text-red-500">{panelError}</p>
-                ) : (
+                {!openError && (
                   <p>
                     Select a song or speech{canEditProgram && (
                       <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s details</button></>
