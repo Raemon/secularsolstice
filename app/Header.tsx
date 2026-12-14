@@ -52,6 +52,8 @@ const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) =
   </nav>
 );
 
+const siteTitleClassName = "font-georgia text-xl text-nowrap [font-variant:small-caps] tracking-wide";
+
 const Header = () => {
   const pathname = usePathname() ?? '';
   const { isAdmin } = useUser();
@@ -65,12 +67,12 @@ const Header = () => {
   return (
     <header className="relative lg:absolute top-0 left-0 right-0 z-[100] print:hidden">
       <div className="flex lg:hidden items-center justify-between h-14 pl-4 pr-1">
-        <Link href="/" className="font-georgia text-2xl text-nowrap">Secular Solstice</Link>
+        <Link href="/" className={siteTitleClassName}>Secular Solstice</Link>
         <MobileAccountButton />
       </div>
 
       <div className="hidden lg:flex items-center justify-between px-5 h-14">
-        {!isHomePage && <h1 className="font-georgia text-2xl text-nowrap"><Link href="/">Secular Solstice</Link></h1>}
+        {!isHomePage && <h1 className={siteTitleClassName}><Link href="/">Secular Solstice</Link></h1>}
         <DesktopNav pathname={pathname} isAdmin={isAdmin} />
         <UsernameInput />
       </div>
