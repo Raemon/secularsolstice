@@ -1,7 +1,7 @@
 'use client';
 
 import { useLayoutEffect, useRef } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, usePathname } from 'next/navigation';
 import SongsListPanel from './SongsListPanel';
 import PageTitle from '../components/PageTitle';
 
@@ -24,7 +24,8 @@ const useListScrollRestoration = (hasDetail: boolean) => {
 
 const SongsBrowserShell = ({ children }: { children: React.ReactNode }) => {
   const params = useParams<{ songId?: string }>();
-  const hasDetail = Boolean(params?.songId);
+  const pathname = usePathname();
+  const hasDetail = Boolean(params?.songId) || pathname.startsWith('/songs/new/');
   useListScrollRestoration(hasDetail);
 
   return (
