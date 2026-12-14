@@ -1,7 +1,8 @@
 import ChevronDropdown from '@/app/components/ChevronDropdown';
 import type { Program } from '../../types';
 import { useUser } from '@/app/contexts/UserContext';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
+import useSignInPrompt from '@/app/components/useSignInPrompt';
 import { handleCreateProgram } from './NewProgramButton';
 import ImportProgramModal from '../../assistant/ImportProgramModal';
 
@@ -14,11 +15,16 @@ const ProgramSelector = ({programs, selectedProgramId, onSelect, onProgramCreate
   const options = availablePrograms.map(p => ({value: p.id, label: p.title}));
   
   const { userName, canEdit, canUseClaude } = useUser();
+  const createPrompt = useSignInPrompt();
+  const importPrompt = useSignInPrompt({ needsPassword: true });
+  const { needsSignIn } = createPrompt;
+  const userNameAfterSignIn = useRef(userName);
+  userNameAfterSignIn.current = userName;
   const [isImportOpen, setIsImportOpen] = useState(false);
-  if (userName && canEdit) {
+  if ((userName && canEdit) || needsSignIn) {
     options.push({value: CREATE_PROGRAM_VALUE, label: 'Create program...'});
   }
-  if (userName && canUseClaude) {
+  if ((userName && canUseClaude) || needsSignIn) {
     options.push({value: IMPORT_PROGRAM_VALUE, label: 'Import program...'});
   }
   
@@ -34,17 +40,19 @@ const ProgramSelector = ({programs, selectedProgramId, onSelect, onProgramCreate
         options={options}
         onChange={async (id) => {
           if (id === IMPORT_PROGRAM_VALUE) {
-            setIsImportOpen(true);
+            importPrompt.requireSignIn(() => setIsImportOpen(true));
             return;
           }
           if (id === CREATE_PROGRAM_VALUE) {
-            await handleCreateProgram(userName, onProgramCreated, onSelect);
+            createPrompt.requireSignIn(() => void handleCreateProgram(userNameAfterSignIn.current, onProgramCreated, onSelect));
             return;
           }
           onSelect(id);
         }}
         placeholder="Select a program"
       />
+      {createPrompt.signInModal}
+      {importPrompt.signInModal}
       {isImportOpen && (
         <ImportProgramModal
           onClose={() => setIsImportOpen(false)}

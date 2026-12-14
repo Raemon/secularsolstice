@@ -3,11 +3,14 @@
 import { menuPanelClass } from '../components/menuClasses';
 import { useState, useEffect, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
+import useSignInPrompt from '../components/useSignInPrompt';
+import Tooltip from '../components/Tooltip';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
 const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: string[]}) => {
-  const { canEdit } = useUser();
+  const { loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [tags, setTags] = useState<string[]>(initialTags);
   const [newTag, setNewTag] = useState('');
   const [isUpdatingTags, setIsUpdatingTags] = useState(false);
@@ -77,57 +80,75 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
     return null;
   }
 
+  const removeButton = (tag: string) => (
+    <button
+      onClick={() => requireSignIn(() => handleRemoveTag(tag))}
+      disabled={isUpdatingTags}
+      aria-label={`Remove tag ${tag}`}
+      className="text-gray-400 hover:text-white disabled:opacity-50"
+    >
+      ×
+    </button>
+  );
+
+  const tagInput = (
+    <input
+      ref={inputRef}
+      type="text"
+      value={newTag}
+      onChange={(e) => { setNewTag(e.target.value); setShowDropdown(true); setHighlightedIndex(-1); }}
+      onFocus={(e) => {
+        if (needsSignIn) {
+          e.currentTarget.blur();
+          requireSignIn(() => inputRef.current?.focus());
+          return;
+        }
+        setShowDropdown(true);
+      }}
+      onBlur={(e) => { if (!dropdownRef.current?.contains(e.relatedTarget as Node)) setShowDropdown(false); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (highlightedIndex >= 0 && filteredSuggestions[highlightedIndex]) {
+            handleAddTag(filteredSuggestions[highlightedIndex]);
+            setShowDropdown(false);
+            setHighlightedIndex(-1);
+          } else {
+            handleAddTag();
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setHighlightedIndex(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setHighlightedIndex(prev => Math.max(prev - 1, -1));
+        } else if (e.key === 'Escape') {
+          setShowDropdown(false);
+          setHighlightedIndex(-1);
+        }
+      }}
+      placeholder="Add tag"
+      disabled={isUpdatingTags}
+      className="text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
+    />
+  );
+
   return (
     <div className="flex items-center gap-2 mb-4">
       <div className="flex flex-wrap gap-2">
         {tags.map(tag => (
           <span key={tag} className="text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
             {tag}
-            {canEdit && (<button
-              onClick={() => handleRemoveTag(tag)}
-              disabled={isUpdatingTags || !canEdit}
-              className="text-gray-400 hover:text-white disabled:opacity-50"
-            >
-              ×
-            </button>)}
+            {!loading && (needsSignIn ? (
+              <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
+            ) : removeButton(tag))}
           </span>
         ))}
       </div>
-      {canEdit && (
+      {!loading && (
         <div className="flex gap-2 relative">
         <div className="relative">
-          <input
-            ref={inputRef}
-            type="text"
-            value={newTag}
-            onChange={(e) => { setNewTag(e.target.value); setShowDropdown(true); setHighlightedIndex(-1); }}
-            onFocus={() => setShowDropdown(true)}
-            onBlur={(e) => { if (!dropdownRef.current?.contains(e.relatedTarget as Node)) setShowDropdown(false); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                if (highlightedIndex >= 0 && filteredSuggestions[highlightedIndex]) {
-                  handleAddTag(filteredSuggestions[highlightedIndex]);
-                  setShowDropdown(false);
-                  setHighlightedIndex(-1);
-                } else {
-                  handleAddTag();
-                }
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setHighlightedIndex(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setHighlightedIndex(prev => Math.max(prev - 1, -1));
-              } else if (e.key === 'Escape') {
-                setShowDropdown(false);
-                setHighlightedIndex(-1);
-              }
-            }}
-            placeholder="Add tag"
-            disabled={isUpdatingTags}
-            className="text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
-          />
+          {needsSignIn ? <Tooltip content="Log in to add tags" placement="bottom">{tagInput}</Tooltip> : tagInput}
           {showDropdown && filteredSuggestions.length > 0 && (
             <div ref={dropdownRef} className={`absolute top-full left-0 mt-1 min-w-[140px] ${menuPanelClass}`}>
               {filteredSuggestions.map((tag, index) => (
@@ -145,6 +166,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
           )}
         </div>
       </div>)}
+      {signInModal}
     </div>
   );
 };
