@@ -22,7 +22,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
 
   return (
     <>
-    <div className="md:bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
+    <div className="bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
     {isMobile && <GlobeBanner dataSource={globeDataSource} layout="hero" />}
     <div className="max-lg:flex max-lg:flex-col">
       <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
