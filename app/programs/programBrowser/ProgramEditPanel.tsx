@@ -5,6 +5,7 @@ import type { Program } from '../types';
 import VideoFrameUploader from '../components/VideoFrameUploader';
 import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
+import ChevronLeftIcon from '../../components/ChevronLeftIcon';
 
 type ProgramEditPanelProps = {
   programId: string;
@@ -129,9 +130,7 @@ const ProgramEditPanel = ({ programId, onClose, onProgramUpdated }: ProgramEditP
     <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-2xl mx-auto overflow-x-hidden">
       <h2 className="font-georgia sm:-ml-8 text-4xl my-8 sm:mt-0 flex items-center gap-3 text-balance">
         <button onClick={onClose} className="hidden sm:block text-gray-400 hover:text-gray-400">
-          <svg xmlns="http://www.w3.org/2000/svg" className="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
-            <path fillRule="evenodd" d="M12.707 5.293a1 1 0 010 1.414L9.414 10l3.293 3.293a1 1 0 01-1.414 1.414l-4-4a1 1 0 010-1.414l4-4a1 1 0 011.414 0z" clipRule="evenodd" />
-          </svg>
+          <ChevronLeftIcon />
         </button>
         Edit Program
       </h2>

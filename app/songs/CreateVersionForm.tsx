@@ -4,6 +4,7 @@ import { detectFileType } from '../../lib/lyricsExtractor';
 import SlidesMovieUpload from './SlidesMovieUpload';
 import BlobUpload from './BlobUpload';
 import type { VersionForm } from './versionForm';
+import FilenameField from './FilenameField';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -16,6 +17,9 @@ export type CreateVersionFormProps = {
   autosaveKey?: string;
   versionCreatedAt?: string;
   songId?: string;
+  labelPlaceholder?: string;
+  actionsAtBottom?: boolean;
+  submitLabel?: string;
 };
 
 const fieldInputClass = 'w-full placeholder:text-gray-400 bg-transparent border-0 border-b border-gray-700 focus:border-gray-400 outline-none px-0 py-1 text-sm';
@@ -67,54 +71,56 @@ const MoreOptions = ({form, onFormChange, songId, isMusicFile, isChordmarkFile}:
   </div>
 );
 
-const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId}: CreateVersionFormProps) => {
+const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId, labelPlaceholder = 'filename', actionsAtBottom = false, submitLabel = 'Save'}: CreateVersionFormProps) => {
   const [showMore, setShowMore] = useState(false);
-  const fileType = detectFileType(form.label, form.content);
+  const fileType = detectFileType(form.label || labelPlaceholder, form.content);
   const isChordmarkFile = fileType === 'chordmark';
   const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
   const filledExtras = countFilledExtras(form);
+  const moreOptionsToggle = (
+    <button
+      type="button"
+      onClick={() => setShowMore(!showMore)}
+      aria-expanded={showMore}
+      className="text-xs text-gray-400 hover:text-gray-200"
+    >
+      {showMore ? 'Fewer options' : `More options${filledExtras ? ` (${filledExtras})` : ''}`}
+    </button>
+  );
+  const moreOptions = showMore && (
+    <MoreOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
+  );
 
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
-        <input
-          type="text"
-          value={form.label}
-          onChange={(e) => onFormChange({ label: e.target.value })}
+        <FilenameField
+          label={form.label}
+          onChange={(label) => onFormChange({ label })}
+          basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
-          aria-label="Filename"
-          placeholder="filename.md"
-          className="flex-1 min-w-[12rem] bg-transparent font-mono text-sm py-1 border-0 border-b border-gray-700 hover:border-gray-500 focus:border-gray-300 outline-none"
         />
-        <button
-          type="button"
-          onClick={() => setShowMore(!showMore)}
-          aria-expanded={showMore}
-          className="text-xs text-gray-400 hover:text-gray-200"
-        >
-          {showMore ? 'Fewer options' : `More options${filledExtras ? ` (${filledExtras})` : ''}`}
-        </button>
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
           </button>
         )}
-        <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
-          Cancel
-        </button>
-        <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
-          {isSubmitting ? 'Saving…' : 'Save'}
-        </button>
+        {!actionsAtBottom && (
+          <>
+            <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
+              {isSubmitting ? 'Saving…' : submitLabel}
+            </button>
+          </>
+        )}
       </div>
-      {error && <p className="text-red-500 text-xs">{error}</p>}
-      {showMore && (
-        <MoreOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
-      )}
+      {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
       {isChordmarkFile ? (
         <ChordmarkEditor
           value={form.content}
           onChange={(content) => onFormChange({ content })}
-          showSyntaxHelp={true}
           bpm={form.bpm || 90}
           autosaveKey={autosaveKey}
           versionCreatedAt={versionCreatedAt}
@@ -130,6 +136,21 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
         />
       )}
+      {moreOptions}
+      <div className={`flex items-center justify-end gap-4 pt-6 ${showMore ? '' : 'border-t border-gray-800'}`}>
+        <div className="mr-auto">{moreOptionsToggle}</div>
+        {actionsAtBottom && (
+          <>
+            {error && <p className="text-red-500 text-xs">{error}</p>}
+            <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
+              Cancel
+            </button>
+            <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
+              {isSubmitting ? 'Submitting…' : submitLabel}
+            </button>
+          </>
+        )}
+      </div>
     </div>
   );
 };
