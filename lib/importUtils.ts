@@ -168,13 +168,13 @@ const timestampsMatch = (existing: string, candidate: string) => new Date(existi
 // imported even when someone has since edited it on the site or archived the song.
 const findImportedVersion = async (songTitle: string, labels: string[], createdAt: string) => {
   const rows = await sql`
-    select v.id, v.song_id as "songId", v.content, v.blob_url as "blobUrl", v.created_at as "createdAt"
+    select v.id, v.song_id as "songId", v.content, v.blob_url as "blobUrl", v.created_at as "createdAt", v.list_archived as "listArchived"
     from song_versions v
     join songs s on s.id = v.song_id
     where LOWER(s.title) = LOWER(${songTitle}) and v.label = any(${labels}::text[]) and v.created_at = ${createdAt}::timestamptz
     limit 1
   `;
-  return rows.length > 0 ? rows[0] as { id: string; songId: string; content: string | null; blobUrl: string | null; createdAt: string } : null;
+  return rows.length > 0 ? rows[0] as { id: string; songId: string; content: string | null; blobUrl: string | null; createdAt: string; listArchived: boolean } : null;
 };
 
 const findExistingVersion = async (songTitle: string, labels: string[], createdAt: string) => {
@@ -353,6 +353,7 @@ export const importSongDirectory = async (
             const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
             const created = await createVersionWithLineage({
               songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived: existingVersion?.existing.listArchived ?? false,
             });
             // Process lilypond in background
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -370,6 +371,7 @@ export const importSongDirectory = async (
             const blobUrl = await uploadToBlob(file.buffer, songId!, sourceLabel);
             const created = await createVersionWithLineage({
               songId: songId!, label, content: null, blobUrl, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived: existingVersion?.existing.listArchived ?? false,
             });
             // Process lilypond in background (blob could be .ly file)
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -488,6 +490,7 @@ const importTextFile = async (
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived: existingVersion?.existing.listArchived ?? false,
         });
         // Process lilypond in background
         processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));

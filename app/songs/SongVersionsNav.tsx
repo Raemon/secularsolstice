@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import groupBy from 'lodash/groupBy';
@@ -22,7 +23,9 @@ export const latestVersionPerLabel = (versions: SongVersion[]): SongVersion[] =>
     .sort((a, b) => Number(b.label === README) - Number(a.label === README));
 
 export const defaultVersion = (versions: SongVersion[]): SongVersion | null => {
-  const latest = latestVersionPerLabel(versions);
+  const allLatest = latestVersionPerLabel(versions);
+  const unarchived = allLatest.filter(v => !v.listArchived);
+  const latest = unarchived.length > 0 ? unarchived : allLatest;
   return latest.find(v => v.label === README) ?? [...latest].sort(byNewest)[0] ?? null;
 };
 
@@ -35,16 +38,18 @@ const PencilIcon = () => (
 const rowClass = (isActive: boolean) =>
   `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-300 hover:text-white hover:border-white/50'}`;
 
-const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
+const VersionRow = ({songId, version, isActive, archived, onEdit, needsSignIn}: {
   songId: string;
   version: SongVersion;
+  archived: boolean;
   isActive: boolean;
   onEdit?: (version: SongVersion) => void;
   needsSignIn: boolean;
 }) => (
   <li className="group flex items-center gap-2">
-    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs`} aria-current={isActive ? 'page' : undefined}>
+    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs ${archived && !isActive ? 'opacity-60' : ''}`} aria-current={isActive ? 'page' : undefined}>
       <FilenameLabel label={version.label} />
+      {archived && <span className="ml-2 font-sans italic text-gray-500">archived</span>}
     </Link>
     {onEdit && (
       <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right" wrapperClassName="hidden lg:inline">
@@ -100,11 +105,17 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
   const { loading } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const { listDimmed } = useSongs();
-  const rows = latestVersionPerLabel(versions);
+  const [showArchivedClicked, setShowArchivedClicked] = useState(false);
+  const allRows = latestVersionPerLabel(versions);
   // An older version (reached from History) highlights its filename's row.
-  const activeId = rows.some(v => v.id === activeVersion?.id)
+  const activeId = allRows.some(v => v.id === activeVersion?.id)
     ? activeVersion?.id
-    : rows.find(v => v.label === activeVersion?.label)?.id;
+    : allRows.find(v => v.label === activeVersion?.label)?.id;
+  const archivedCount = allRows.filter(v => v.listArchived).length;
+  // Viewing an archived version reveals the archived rows, so its row can be highlighted.
+  const activeIsArchived = allRows.some(v => v.listArchived && v.id === activeId);
+  const showArchived = showArchivedClicked || activeIsArchived;
+  const rows = showArchived ? allRows : allRows.filter(v => !v.listArchived);
 
   return (
     <nav aria-labelledby="song-versions-heading" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
@@ -115,6 +126,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
             key={version.id}
             songId={songId}
             version={version}
+            archived={version.listArchived}
             isActive={!isNewActive && version.id === activeId}
             onEdit={onEdit && !loading ? (v) => requireSignIn(() => onEdit(v)) : undefined}
             needsSignIn={needsSignIn}
@@ -122,6 +134,16 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
         ))}
         <NewVersionRow songId={songId} isActive={isNewActive} needsSignIn={needsSignIn} requireSignIn={requireSignIn} />
       </ul>
+      {archivedCount > 0 && !activeIsArchived && (
+        <button
+          type="button"
+          onClick={() => setShowArchivedClicked(!showArchivedClicked)}
+          aria-expanded={showArchived}
+          className="mt-2 text-xs text-gray-500 hover:text-gray-300"
+        >
+          {showArchived ? 'Hide Archived' : `Show Archived (${archivedCount})`}
+        </button>
+      )}
       {signInModal}
     </nav>
   );

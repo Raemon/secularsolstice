@@ -37,6 +37,7 @@ export type SongVersionRecord = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
+  listArchived: boolean;
   createdBy: string | null;
   createdAt: string;
   dbCreatedAt: string;
@@ -69,6 +70,7 @@ type SongVersionQueryRow = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean | null;
+  list_archived: boolean | null;
   version_created_by: string | null;
   version_created_at: string | null;
   version_db_created_at: string | null;
@@ -105,6 +107,7 @@ type SongVersionResult = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
+  listArchived: boolean;
   createdBy: string | null;
   createdAt: string;
   dbCreatedAt: string;
@@ -136,6 +139,7 @@ const mapVersionRow = (row: SongVersionQueryRow): SongVersionRecord => ({
   bpm: row.bpm,
   transpose: row.transpose,
   archived: Boolean(row.archived),
+  listArchived: Boolean(row.list_archived),
   createdBy: row.version_created_by,
   createdAt: row.version_created_at as string,
   dbCreatedAt: row.version_db_created_at as string,
@@ -167,6 +171,7 @@ const versionSelectColumns = () => sql`
   v.original_version_id as "originalVersionId",
   v.rendered_content as "renderedContent",
   v.archived as "archived",
+  v.list_archived as "listArchived",
   v.created_by as "createdBy",
   v.created_at as "createdAt",
   v.db_created_at as "dbCreatedAt",
@@ -197,6 +202,7 @@ const songVersionJoinColumns = () => sql`
   v.bpm,
   v.transpose,
   v.archived,
+  v.list_archived,
   v.created_by as version_created_by,
   v.created_at as version_created_at,
   v.db_created_at as version_db_created_at,
@@ -206,7 +212,7 @@ const songVersionJoinColumns = () => sql`
 `;
 
 // RETURNING clause for version mutations
-const versionReturningClause = sql`id, song_id as "songId", label, content, audio_url as "audioUrl", slides_movie_url as "slidesMovieUrl", slide_movie_start as "slideMovieStart", play_movie_audio as "playMovieAudio", bpm, transpose, previous_version_id as "previousVersionId", next_version_id as "nextVersionId", original_version_id as "originalVersionId", rendered_content as "renderedContent", archived, created_by as "createdBy", created_at as "createdAt", db_created_at as "dbCreatedAt", slide_credits as "slideCredits", program_credits as "programCredits", blob_url as "blobUrl"`;
+const versionReturningClause = sql`id, song_id as "songId", label, content, audio_url as "audioUrl", slides_movie_url as "slidesMovieUrl", slide_movie_start as "slideMovieStart", play_movie_audio as "playMovieAudio", bpm, transpose, previous_version_id as "previousVersionId", next_version_id as "nextVersionId", original_version_id as "originalVersionId", rendered_content as "renderedContent", archived, list_archived as "listArchived", created_by as "createdBy", created_at as "createdAt", db_created_at as "dbCreatedAt", slide_credits as "slideCredits", program_credits as "programCredits", blob_url as "blobUrl"`;
 
 // Helper to group song+version rows into SongWithVersions[]
 const groupSongVersionRows = (rows: SongVersionQueryRow[]): SongWithVersions[] => {
@@ -309,6 +315,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
       v.bpm,
       v.transpose,
       v.archived,
+      v.list_archived,
       v.created_by as version_created_by,
       v.created_at as version_created_at,
       v.db_created_at as version_db_created_at,
@@ -365,12 +372,12 @@ export const createSong = async (title: string, createdBy?: string | null, tags:
   return (rows as SongRowResult[])[0];
 };
 
-export const createVersion = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; originalVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
+export const createVersion = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; listArchived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; originalVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
   // If no createdAt provided, let DB default both columns to now()
   if (params.createdAt === undefined) {
     const rows = await sql`
-      insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url)
-      values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null})
+      insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, list_archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url)
+      values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null})
       returning ${versionReturningClause}
     `;
     return (rows as SongVersionResult[])[0];
@@ -378,8 +385,8 @@ export const createVersion = async (params: { songId: string; label: string; con
   // If dbCreatedAt not provided, use createdAt to keep them identical
   const dbCreatedAt = params.dbCreatedAt ?? params.createdAt;
   const rows = await sql`
-    insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url, created_at, db_created_at)
-    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${params.createdAt}, ${dbCreatedAt})
+    insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, list_archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url, created_at, db_created_at)
+    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${params.createdAt}, ${dbCreatedAt})
     returning ${versionReturningClause}
   `;
   return (rows as SongVersionResult[])[0];
@@ -439,6 +446,7 @@ export const getVersionByIdWithoutContent = async (versionId: string): Promise<S
       v.original_version_id as "originalVersionId",
       null as "renderedContent",
       v.archived as "archived",
+      v.list_archived as "listArchived",
       v.created_by as "createdBy",
       v.created_at as "createdAt",
       v.db_created_at as "dbCreatedAt",
@@ -494,7 +502,7 @@ export const getPreviousVersionsChain = async (versionId: string): Promise<SongV
   return rows as SongVersionRecord[];
 };
 
-export const createVersionWithLineage = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
+export const createVersionWithLineage = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; listArchived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
   let originalVersionId: string | null = null;
   
   if (params.previousVersionId) {
@@ -514,6 +522,7 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
     slidesMovieUrl: params.slidesMovieUrl,
     slideMovieStart: params.slideMovieStart,
     playMovieAudio: params.playMovieAudio,
+    listArchived: params.listArchived,
     bpm: params.bpm,
     transpose: params.transpose,
     previousVersionId: params.previousVersionId,

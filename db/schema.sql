@@ -106,6 +106,7 @@ create table if not exists song_versions (
   blob_url text,
   db_created_at timestamptz not null default now(),
   play_movie_audio boolean not null default false,
+  list_archived boolean not null default false,
   constraint song_versions_next_version_id_fkey FOREIGN KEY (next_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_original_version_id_fkey FOREIGN KEY (original_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_pkey PRIMARY KEY (id),

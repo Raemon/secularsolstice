@@ -23,6 +23,7 @@ export const postNewVersion = async ({ songId, form, previousVersionId, userName
       songId, label, content: form.content || null,
       audioUrl: form.audioUrl || null, slidesMovieUrl: form.slidesMovieUrl || null,
       slideMovieStart: form.slideMovieStart ?? null, playMovieAudio: form.playMovieAudio ?? false,
+      listArchived: form.listArchived ?? false,
       bpm: form.bpm || null,
       transpose: form.transpose ?? null, previousVersionId,
       createdBy: userName, renderedContent, slideCredits: form.slideCredits || null,

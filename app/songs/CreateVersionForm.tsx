@@ -5,6 +5,7 @@ import SlidesMovieUpload from './SlidesMovieUpload';
 import BlobUpload from './BlobUpload';
 import type { VersionForm } from './versionForm';
 import FilenameField from './FilenameField';
+import Tooltip from '../components/Tooltip';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -100,6 +101,17 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
         />
+        <Tooltip content="Archived versions only appear in the version list after clicking “Show Archived”" placement="bottom">
+          <label className="flex items-center gap-1.5 text-xs text-gray-400">
+            <input
+              type="checkbox"
+              checked={form.listArchived}
+              onChange={(e) => onFormChange({ listArchived: e.target.checked })}
+              className="accent-blue-600"
+            />
+            Archived
+          </label>
+        </Tooltip>
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
