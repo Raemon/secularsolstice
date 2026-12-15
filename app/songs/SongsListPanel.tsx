@@ -65,7 +65,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
         searchInputRef.current?.focus();
       }
       const isTyping = ['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName ?? '') || (document.activeElement as HTMLElement | null)?.isContentEditable;
-      if (e.key === 'Escape' && hasDetail && !isTyping) {
+      if (e.key === 'Escape' && hasDetail && !isTyping && !e.defaultPrevented) {
         router.push('/songs');
       }
     };

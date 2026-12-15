@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import camelCase from 'lodash/camelCase';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
+import { defaultExtension } from '@/app/songs/fileExtensions';
 
 type UseCreateSongOptions = {
   createdBy: string | null;
@@ -35,7 +36,7 @@ export const buildReadmeContent = ({ readmeAuthor, readmeTagline, readmeNotes }:
 };
 
 const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
-  const extension = defaultTags?.includes('speech') ? 'md' : 'cho';
+  const extension = defaultExtension(defaultTags?.includes('speech') ? 'speech' : 'song');
   return `${camelCase(title) || 'untitled'}.${extension}`;
 };
 

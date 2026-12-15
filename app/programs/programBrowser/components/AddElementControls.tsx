@@ -7,6 +7,7 @@ import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import CreateSongModal from '../../../components/CreateSongModal';
 import useSignInPrompt from '../../../components/useSignInPrompt';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
+import { defaultExtension } from '@/app/songs/fileExtensions';
 import ProgramActionButton from './ProgramActionButton';
 
 type CreateKind = 'song' | 'speech';
@@ -181,7 +182,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
           onClose={() => setCreatingKind(null)}
           onSongCreated={handleNewVersionCreated}
           defaultTags={creatingKind === 'speech' ? ['speech'] : undefined}
-          versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.${creatingKind === 'speech' ? 'md' : 'cho'}` : undefined}
+          versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.${defaultExtension(creatingKind)}` : undefined}
           initialTitle={newItemTitle}
         />
       )}

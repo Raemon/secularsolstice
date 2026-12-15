@@ -1,15 +1,7 @@
 'use client';
 
 import FileTypeMenu from './FileTypeMenu';
-import { findFileFormat } from './fileFormats';
-
-// Only known extensions are split off, so any other dot stays part of the name the user is typing.
-export const splitFilename = (label: string) => {
-  const dot = label.lastIndexOf('.');
-  const extension = dot < 0 ? '' : label.slice(dot + 1);
-  if (!findFileFormat(extension)) return { base: label, extension: '' };
-  return { base: label.slice(0, dot), extension };
-};
+import { splitFilename } from './fileExtensions';
 
 const joinFilename = (base: string, extension: string) => (extension ? `${base}.${extension}` : base);
 

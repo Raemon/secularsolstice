@@ -26,6 +26,7 @@ const MyTooltip = ({
   wrapperClassName = '',
   noMargin=true,
   inlineBlock = false,
+  disabled = false,
 }: {
   children: ReactElement;
   content: React.ReactNode;
@@ -36,6 +37,7 @@ const MyTooltip = ({
   wrapperClassName?: string;
   noMargin?: boolean;
   inlineBlock?: boolean;
+  disabled?: boolean;
 }) => {
 
   const positionClasses = placement.includes('top')
@@ -68,9 +70,11 @@ const MyTooltip = ({
             ? 'ml-2'
             : ''
 
-  const visibilityClasses = interactive
-    ? 'group-hover:block group-focus-visible:block'
-    : '[@media(hover:hover)]:group-hover:block'
+  const visibilityClasses = disabled
+    ? ''
+    : interactive
+      ? 'group-hover:block group-focus-visible:block'
+      : '[@media(hover:hover)]:group-hover:block'
 
   return (
     <span
