@@ -6,6 +6,7 @@ import { conversionFolder, conversionUrlKey, type ConversionKind } from './conve
 import { convertFileToMusicXml, convertLilypondToMidi, convertLilypondToSvgs } from './lilypondServerClient';
 import { detectFileType } from './lyricsExtractor';
 import { getVersionById, mergeVersionRenderedContent, type SongVersionRecord } from './songsRepository';
+import { originalFilename } from './storedFilename';
 
 type Source = { bytes: Buffer; filename: string };
 
@@ -18,8 +19,6 @@ type Converter = {
 
 const MUSICXML_SOURCE_EXTENSIONS = ['.mscz', '.mid', '.midi'];
 
-const filenameOf = (blobUrl: string) => new URL(blobUrl).pathname.split('/').pop() ?? '';
-
 const fetchBytes = async (url: string): Promise<Buffer> => {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Failed to fetch ${url}: ${response.status}`);
@@ -30,7 +29,7 @@ const lilypondSource = (text: string, filename: string): Source | null =>
   detectFileType(filename, text) === 'lilypond' ? { bytes: Buffer.from(text, 'utf-8'), filename } : null;
 
 const readLilypondBlob = async (blobUrl: string): Promise<Source | null> => {
-  const filename = filenameOf(blobUrl);
+  const filename = originalFilename(blobUrl);
   if (!/\.(ly|lilypond)$/i.test(filename)) return null;
   return lilypondSource((await fetchBytes(blobUrl)).toString('utf-8'), filename);
 };
@@ -40,7 +39,7 @@ const readLilypond = async (version: SongVersionRecord): Promise<Source | null> 
   ?? (version.blobUrl ? readLilypondBlob(version.blobUrl) : null);
 
 const readMusicXmlSource = async (version: SongVersionRecord): Promise<Source | null> => {
-  const filename = version.blobUrl ? filenameOf(version.blobUrl) : '';
+  const filename = version.blobUrl ? originalFilename(version.blobUrl) : '';
   if (!version.blobUrl || !MUSICXML_SOURCE_EXTENSIONS.some(extension => filename.toLowerCase().endsWith(extension))) return null;
   return { bytes: await fetchBytes(version.blobUrl), filename };
 };

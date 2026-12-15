@@ -1,4 +1,5 @@
-import { useUploadButton } from './useUploadButton';
+import UploadButton from './UploadButton';
+import type { FileUpload } from './useFileUpload';
 
 const Field = ({label, children, trailing}: {label: string; children: React.ReactNode; trailing?: React.ReactNode}) => (
   <div className="flex items-end border-b border-gray-700 focus-within:border-gray-400">
@@ -33,24 +34,14 @@ export const CheckboxField = ({label, checked, onChange}: {label: string; checke
   </label>
 );
 
-export const UploadableUrlField = ({label, value, onChange, accept, endpoint, fieldName, songId, whyRejected}: {
+export const UploadableUrlField = ({label, value, onChange, accept, upload}: {
   label: string;
   value: string;
   onChange: (url: string) => void;
   accept: string;
-  endpoint: string;
-  fieldName: string;
-  songId?: string;
-  whyRejected: (file: File) => string | null;
-}) => {
-  const { uploadButton, uploadError } = useUploadButton({ accept, endpoint, fieldName, songId, whyRejected, onUploaded: onChange });
-
-  return (
-    <div>
-      <Field label={label} trailing={uploadButton}>
-        <FieldInput type="text" value={value} onChange={(e) => onChange(e.target.value)} />
-      </Field>
-      {uploadError && <p className="text-red-500 text-xs mt-1">{uploadError}</p>}
-    </div>
-  );
-};
+  upload: FileUpload;
+}) => (
+  <Field label={label} trailing={<UploadButton accept={accept} isUploading={upload.isUploading} onPick={upload.upload} />}>
+    <FieldInput type="text" value={value} onChange={(e) => onChange(e.target.value)} />
+  </Field>
+);

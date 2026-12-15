@@ -8,6 +8,7 @@ import sql from './db';
 import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';
 import { runWithLimit } from './asyncUtils';
+import { storedFilename } from './storedFilename';
 export { runWithLimit };
 
 
@@ -36,8 +37,7 @@ const uploadToBlob = async (buffer: Buffer, songId: string, fileName: string): P
   if (!token) throw new Error('Blob storage token not configured (BLOB_READ_WRITE_TOKEN)');
   const ext = path.extname(fileName).toLowerCase();
   const contentType = getMimeType(ext);
-  const safeName = fileName.replace(/\//g, '-');
-  const blob = await put(`song-${songId}/import-${Date.now()}-${safeName}`, buffer, { access: 'public', contentType, token });
+  const blob = await put(`song-${songId}/${storedFilename('import', fileName)}`, buffer, { access: 'public', contentType, token });
   return blob.url;
 };
 

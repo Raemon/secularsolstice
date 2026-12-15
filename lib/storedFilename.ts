@@ -1,3 +1,7 @@
+// Stored as "blob-<time>-<name>" (uploads) or "import-<time>-<name>".
+export const storedFilename = (kind: 'blob' | 'import', name: string) =>
+  `${kind}-${Date.now()}-${name.replace(/[\\/?#%]/g, '-') || 'file'}`;
+
 const lastPathSegment = (url: string) => {
   try {
     return decodeURIComponent(new URL(url).pathname.split('/').pop() ?? '');
@@ -6,5 +10,4 @@ const lastPathSegment = (url: string) => {
   }
 };
 
-// Uploads are stored as "blob-<time>-<name>" and imports as "import-<time>-<name>"; this is the <name>.
 export const originalFilename = (url: string) => lastPathSegment(url).replace(/^(blob|import)-\d+-/, '');

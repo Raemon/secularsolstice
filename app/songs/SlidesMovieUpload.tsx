@@ -1,5 +1,5 @@
 import { UploadableUrlField } from './FormFields';
-import { whyTooLarge } from './useFileUpload';
+import { useFileUpload, whyTooLarge } from './useFileUpload';
 import type { VersionForm } from './versionForm';
 
 const MAX_MOVIE_MB = 50;
@@ -13,17 +13,16 @@ const SlidesMovieUpload = ({slidesMovieUrl, onFormChange, songId}: {
   slidesMovieUrl: string;
   onFormChange: (updates: Partial<VersionForm>) => void;
   songId?: string;
-}) => (
-  <UploadableUrlField
-    label="Movie"
-    value={slidesMovieUrl}
-    onChange={(url) => onFormChange({ slidesMovieUrl: url, ...(!url && { playMovieAudio: false }) })}
-    accept="video/*"
-    endpoint="/api/songs/slides-movie"
-    fieldName="movie"
-    songId={songId}
-    whyRejected={whyMovieIsRejected}
-  />
-);
+}) => {
+  const setMovie = (url: string) => onFormChange({ slidesMovieUrl: url, ...(!url && { playMovieAudio: false }) });
+  const upload = useFileUpload({ endpoint: '/api/songs/slides-movie', fieldName: 'movie', songId, whyRejected: whyMovieIsRejected, onUploaded: setMovie });
+
+  return (
+    <div>
+      <UploadableUrlField label="Movie" value={slidesMovieUrl} onChange={setMovie} accept="video/*" upload={upload} />
+      {upload.error && <p className="text-red-500 text-xs mt-1">{upload.error}</p>}
+    </div>
+  );
+};
 
 export default SlidesMovieUpload;

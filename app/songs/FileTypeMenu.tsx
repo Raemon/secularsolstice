@@ -6,7 +6,7 @@ import MenuItem from '../components/MenuItem';
 import MenuPanel from '../components/MenuPanel';
 import Tooltip from '../components/Tooltip';
 import { useMenu } from '../components/useMenu';
-import { menuExtensionFor, type MenuExtension } from '../../lib/fileExtensions';
+import { menuExtensionFor, type MenuExtension } from '@/lib/fileExtensions';
 
 type RoomBeside = { left: number; right: number };
 
@@ -57,7 +57,7 @@ const FormatItem = ({ extension, name, tip, legacy, current, onPick, tipSide, ti
   );
 };
 
-// A custom menu rather than a native <select> so each format can carry its name and a tooltip.
+// Custom rather than a native <select>, so each format carries a name and a tooltip.
 const FileTypeMenu = ({ extension, onChange }: { extension: string; onChange: (extension: string) => void }) => {
   const menu = useMenu();
   const { refs, floatingStyles, roomBeside } = useOnScreenMenuPosition();
@@ -102,7 +102,7 @@ const FileTypeMenu = ({ extension, onChange }: { extension: string; onChange: (e
           </Tooltip>
           <FormatItem {...item} legacy extension="csv" name="CSV" tip="A spreadsheet format, for people who make music charts in spreadsheets. Probably better to have an AI convert it to Chordmark" />
           <FormatItem {...item} legacy extension="txt" name="Text File" tip="A plain text format. It probably makes more sense to use Markdown (for speeches) or UGC or Chordmark (for music)" />
-          <FormatItem {...item} legacy extension="cho" name="ChordPro" tip="Chords in [brackets] inside the lyrics, as imported from secularsolstice.github.io. Probably better to use Chordmark" />
+          <FormatItem {...item} legacy extension="cho" name="ChordPro" tip="A format that puts chords in [brackets] inside the lyrics. Probably better to use Chordmark" />
           <FormatItem {...item} legacy extension="html" name="HTML" tip="Web page code. Probably better to use Markdown" />
         </MenuPanel>
       )}

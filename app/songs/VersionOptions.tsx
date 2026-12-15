@@ -3,6 +3,7 @@ import Tooltip from '../components/Tooltip';
 import BlobUpload from './BlobUpload';
 import SlidesMovieUpload from './SlidesMovieUpload';
 import { CheckboxField, NumberField, TextField } from './FormFields';
+import type { FileUpload } from './useFileUpload';
 import { isOptionSet, type VersionForm } from './versionForm';
 
 type OptionsProps = {
@@ -53,10 +54,10 @@ const CreditOptions = ({form, onFormChange, shows}: OptionsProps) => (
   </OptionGroup>
 );
 
-const MediaOptions = ({form, onFormChange, shows, songId}: OptionsProps & {songId?: string}) => (
+const MediaOptions = ({form, onFormChange, shows, attachmentUpload}: OptionsProps & {attachmentUpload: FileUpload}) => (
   <OptionGroup title="Media">
     {shows('audioUrl') && <TextField label="Audio URL" value={form.audioUrl} onChange={(audioUrl) => onFormChange({ audioUrl })} />}
-    {shows('blobUrl') && <BlobUpload blobUrl={form.blobUrl} onFormChange={onFormChange} songId={songId} />}
+    {shows('blobUrl') && <BlobUpload form={form} onFormChange={onFormChange} upload={attachmentUpload} />}
   </OptionGroup>
 );
 
@@ -85,8 +86,9 @@ const ListingOptions = ({form, onFormChange, shows, canSetPreviousVersion}: Opti
   </OptionGroup>
 );
 
-const VersionOptions = ({songId, isMusicFile, isChordmarkFile, canSetPreviousVersion, ...options}: OptionsProps & {
+const VersionOptions = ({songId, attachmentUpload, isMusicFile, isChordmarkFile, canSetPreviousVersion, ...options}: OptionsProps & {
   songId?: string;
+  attachmentUpload: FileUpload;
   isMusicFile: boolean;
   isChordmarkFile: boolean;
   canSetPreviousVersion: boolean;
@@ -94,7 +96,7 @@ const VersionOptions = ({songId, isMusicFile, isChordmarkFile, canSetPreviousVer
   <>
     <MusicOptions {...options} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} />
     <CreditOptions {...options} />
-    <MediaOptions {...options} songId={songId} />
+    <MediaOptions {...options} attachmentUpload={attachmentUpload} />
     <SlideOptions {...options} songId={songId} />
     <ListingOptions {...options} canSetPreviousVersion={canSetPreviousVersion} />
   </>

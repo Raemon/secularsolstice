@@ -801,13 +801,20 @@ export const extractLyricsFromMusicXml = (xmlContent: string): string => {
   }
 };
 
-// ChordPro keeps chords in [brackets] inside the lyrics, and settings in {braces} on lines of their own.
+const isChordProDirective = (line: string) => /^\s*\{[^}]*\}\s*$/.test(line);
+
+const withoutInlineChords = (line: string) => line.replace(/\[[^\]\n]*\]/g, '').trimEnd();
+
+const hadOnlyChords = (line: string) => line.includes('[') && !/\p{L}/u.test(withoutInlineChords(line));
+
 export const extractLyricsFromChordPro = (content: string): string =>
   content
     .split('\n')
-    .filter(line => !/^\s*\{[^}]*\}\s*$/.test(line))
-    .map(line => line.replace(/\[[^\]\n]*\]/g, '').trimEnd())
-    .join('\n');
+    .filter(line => !isChordProDirective(line) && !hadOnlyChords(line))
+    .map(withoutInlineChords)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+/, '');
 
 /**
  * Detect file type from filename or content

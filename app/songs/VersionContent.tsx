@@ -12,7 +12,7 @@ import AudioLink from './AudioLink';
 import DeferredRender from '../components/DeferredRender';
 import { AUDIO_EXTENSIONS } from '../../lib/audioExtensions';
 import { detectFileType } from '../../lib/lyricsExtractor';
-import { SUPPORTED_EXTENSIONS } from './types';
+import { SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 

@@ -1,13 +1,13 @@
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { detectFileType } from '../../lib/lyricsExtractor';
-import { nameAfterUpload } from '../../lib/fileExtensions';
-import type { VersionForm } from './versionForm';
+import { baseNameOf, fixedExtensionOf, isFileEntry, withUpload, type VersionForm } from './versionForm';
 import BlobAttachment from './BlobAttachment';
-import { ATTACHMENT_UPLOAD } from './BlobUpload';
 import FilenameField from './FilenameField';
-import { useUploadButton } from './useUploadButton';
+import UploadButton from './UploadButton';
+import { useFileUpload, whyTooLarge } from './useFileUpload';
 import VersionOptions, { useOptionVisibility } from './VersionOptions';
 import CaretDown from '../components/CaretDown';
+import { BLOB_UPLOAD_ACCEPT, NEW_FILE_ACCEPT, extensionOf, menuExtensionFor, nameAfterUpload } from '@/lib/fileExtensions';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -25,6 +25,43 @@ export type CreateVersionFormProps = {
   submitLabel?: string;
   /** Edits ignore it: they always follow the version being edited. */
   canSetPreviousVersion?: boolean;
+};
+
+const MAX_ATTACHMENT_MB = 4.5;
+
+// The import's cut-off too: a bigger text file is kept as an attachment.
+const MAX_WRITTEN_BYTES = 100 * 1024;
+
+const isWrittenFormat = (file: File) => Boolean(menuExtensionFor(extensionOf(file.name))) && file.size <= MAX_WRITTEN_BYTES;
+
+type EntryBodyProps = Pick<CreateVersionFormProps, 'form' | 'onFormChange' | 'autosaveKey' | 'versionCreatedAt'> & {isChordmarkFile: boolean};
+
+const EntryBody = ({form, onFormChange, autosaveKey, versionCreatedAt, isChordmarkFile}: EntryBodyProps) => {
+  if (isFileEntry(form)) return <BlobAttachment blobUrl={form.blobUrl} defaultExpanded />;
+
+  if (isChordmarkFile) {
+    return (
+      <ChordmarkEditor
+        value={form.content}
+        onChange={(content) => onFormChange({ content })}
+        bpm={form.bpm || 90}
+        autosaveKey={autosaveKey}
+        versionCreatedAt={versionCreatedAt}
+        initialTranspose={form.transpose}
+        onTransposeChange={(transpose: number) => onFormChange({ transpose })}
+      />
+    );
+  }
+
+  return (
+    <textarea
+      value={form.content}
+      onChange={(e) => onFormChange({ content: e.target.value })}
+      aria-label="Content"
+      placeholder="Write here…"
+      className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
+    />
+  );
 };
 
 const CreateVersionForm = ({
@@ -49,14 +86,24 @@ const CreateVersionForm = ({
   const isChordmarkFile = fileType === 'chordmark';
   const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
 
-  const isUploadedFile = Boolean(form.blobUrl) && !form.content;
+  const isFile = isFileEntry(form);
   const isBlank = !form.blobUrl && !form.content;
-  const { uploadButton, uploadError } = useUploadButton({
-    ...ATTACHMENT_UPLOAD,
-    name: 'Upload a file',
+  // A file entry already shows its file, so its Attachment field waits under More options.
+  const showsOption = (option: keyof VersionForm) => (option === 'blobUrl' && isFile ? isExpanded : shows(option));
+
+  const attachmentUpload = useFileUpload({
+    endpoint: '/api/songs/blob',
+    fieldName: 'file',
     songId,
-    onUploaded: (blobUrl, file) => onFormChange({ blobUrl, label: nameAfterUpload(form.label, file.name) }),
+    whyRejected: (file) => whyTooLarge(file, MAX_ATTACHMENT_MB),
+    onUploaded: (blobUrl, file) => onFormChange(withUpload(form, blobUrl, file.name)),
   });
+  const cannotSave = isSubmitting || attachmentUpload.isUploading;
+
+  const fillBlankEntry = async (file: File) => {
+    if (!isWrittenFormat(file)) return attachmentUpload.upload(file);
+    onFormChange({ content: await file.text(), label: nameAfterUpload(baseNameOf(form), file.name) });
+  };
 
   return (
     <div className="space-y-4">
@@ -66,9 +113,11 @@ const CreateVersionForm = ({
           onChange={(label) => onFormChange({ label })}
           basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
-          isUploadedFile={isUploadedFile}
-        />
-        {isBlank && uploadButton}
+          fixedExtension={fixedExtensionOf(form)}
+        >
+          {isBlank && <UploadButton tip="Upload a file" accept={NEW_FILE_ACCEPT} isUploading={attachmentUpload.isUploading} onPick={fillBlankEntry} />}
+          {isFile && <UploadButton tip="Replace file" accept={BLOB_UPLOAD_ACCEPT} isUploading={attachmentUpload.isUploading} onPick={attachmentUpload.upload} />}
+        </FilenameField>
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
@@ -79,37 +128,17 @@ const CreateVersionForm = ({
             <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
               Cancel
             </button>
-            <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
+            <button type="button" onClick={onSubmit} disabled={cannotSave} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
               {isSubmitting ? 'Saving…' : submitLabel}
             </button>
           </>
         )}
       </div>
       {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {uploadError && <p className="text-red-500 text-xs">{uploadError}</p>}
-      {isUploadedFile ? (
-        <BlobAttachment key={form.blobUrl} blobUrl={form.blobUrl} defaultExpanded />
-      ) : isChordmarkFile ? (
-        <ChordmarkEditor
-          value={form.content}
-          onChange={(content) => onFormChange({ content })}
-          bpm={form.bpm || 90}
-          autosaveKey={autosaveKey}
-          versionCreatedAt={versionCreatedAt}
-          initialTranspose={form.transpose}
-          onTransposeChange={(transpose: number) => onFormChange({ transpose })}
-        />
-      ) : (
-        <textarea
-          value={form.content}
-          onChange={(e) => onFormChange({ content: e.target.value })}
-          aria-label="Content"
-          placeholder="Write here…"
-          className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
-        />
-      )}
+      {attachmentUpload.error && <p className="text-red-500 text-xs">{attachmentUpload.error}</p>}
+      <EntryBody form={form} onFormChange={onFormChange} autosaveKey={autosaveKey} versionCreatedAt={versionCreatedAt} isChordmarkFile={isChordmarkFile} />
       <div className="space-y-6 pt-6 border-t border-gray-800">
-        <VersionOptions form={form} onFormChange={onFormChange} shows={shows} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion} />
+        <VersionOptions form={form} onFormChange={onFormChange} shows={showsOption} songId={songId} attachmentUpload={attachmentUpload} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion} />
         <div className="flex items-center justify-end gap-4">
           <button type="button" onClick={toggleExpanded} aria-expanded={isExpanded} className="mr-auto flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200">
             {isExpanded ? 'Fewer options' : 'More options'}
@@ -121,7 +150,7 @@ const CreateVersionForm = ({
               <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
+              <button type="button" onClick={onSubmit} disabled={cannotSave} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
                 {isSubmitting ? 'Submitting…' : submitLabel}
               </button>
             </>

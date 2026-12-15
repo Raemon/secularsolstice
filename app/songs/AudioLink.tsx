@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Tooltip from '../components/Tooltip';
-import { ALL_SUPPORTED_EXTENSIONS } from './types';
+import { ALL_SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 
 const DOWNLOADABLE_EXTENSIONS = new Set([...ALL_SUPPORTED_EXTENSIONS, 'zip']);
 

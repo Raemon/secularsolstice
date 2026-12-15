@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
-import { SUPPORTED_EXTENSIONS } from '@/app/songs/types';
+import { SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 
 interface BlobItem {
   pathname: string;
