@@ -54,8 +54,8 @@ export const useSolsticeEvents = (enabled = true) => {
 };
 
 const OVERLAP_PRECISION_DEGREES = 0.01;
-const SPREAD_RADIUS_DEGREES = 0.25;
-const SPREAD_ALTITUDE_STEP = 0.008;
+const SPREAD_RADIUS_DEGREES = 1.2;
+const SPREAD_ALTITUDE_STEP = 0.02;
 
 // Markers at the same spot are fanned out in a small ring at staggered altitudes,
 // so rotating the globe parallaxes them apart instead of leaving one hidden.
@@ -78,7 +78,7 @@ export const spreadOverlappingPoints = <T extends SolsticeGlobePoint>(points: T[
         ...point,
         lat: point.lat + SPREAD_RADIUS_DEGREES * Math.sin(angle),
         lng: point.lng + SPREAD_RADIUS_DEGREES * Math.cos(angle) / lngScale,
-        altitudeOffset: i * SPREAD_ALTITUDE_STEP,
+        altitudeOffset: Math.min(i, 4) * SPREAD_ALTITUDE_STEP,
       };
     });
   }

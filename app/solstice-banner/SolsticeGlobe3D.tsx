@@ -2,7 +2,7 @@
 import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
 import { SolsticeGlobe3DProps, SolsticeGlobePoint } from './types';
 import { useGlobeDayNightMaterial, useGlobeReadyEffects, useEventListener } from './hooks';
-import { mapPointsToMarkers } from './utils';
+import { mapPointsToMarkers, type GlobeMarkerData } from './utils';
 import { createLightBeams, setBeamHovered } from './LightBeams';
 import { DEFAULT_DAY_IMAGE_URL, DEFAULT_NIGHT_IMAGE_URL, DEFAULT_LUMINOSITY_IMAGE_URL, DEFAULT_ALTITUDE_SCALE, DEFAULT_INITIAL_ALTITUDE_MULTIPLIER, DEFAULT_NIGHT_SKY_IMAGE_URL } from './solsticeSeasonConstants';
 import { type GlobeMethods } from 'react-globe.gl';
@@ -20,18 +20,6 @@ const arcDegreesBetween = (a: { lat: number; lng: number }, b: { lat: number; ln
   return Math.acos(Math.min(1, Math.max(-1, cosArc))) / toRad;
 };
 
-type GlobeMarkerData = {
-  lat: number;
-  lng: number;
-  size: number;
-  color?: string;
-  eventId?: string;
-  event?: unknown;
-  altitudeOffset?: number;
-  dimmed?: boolean;
-  _index: number;
-  programCount?: number;
-};
 
 export const SolsticeGlobe3D = ({
   pointsData,
@@ -92,6 +80,8 @@ export const SolsticeGlobe3D = ({
     const allMarkers = Array.from(document.querySelectorAll('div[data-globe-marker]'));
     
     if (clientX !== undefined && clientY !== undefined) {
+      // Markers can overlap; pick the one drawn on top (CSS2DRenderer sets zIndex by depth).
+      let topMarker: HTMLElement | null = null;
       for (const marker of allMarkers) {
         if (marker instanceof HTMLElement) {
           const rect = marker.getBoundingClientRect();
@@ -99,12 +89,14 @@ export const SolsticeGlobe3D = ({
             clientX >= rect.left &&
             clientX <= rect.right &&
             clientY >= rect.top &&
-            clientY <= rect.bottom
+            clientY <= rect.bottom &&
+            (!topMarker || Number(marker.style.zIndex) > Number(topMarker.style.zIndex))
           ) {
-            return marker;
+            topMarker = marker;
           }
         }
       }
+      if (topMarker) return topMarker;
     }
     
     let current: HTMLElement | null = element;
@@ -318,7 +310,7 @@ export const SolsticeGlobe3D = ({
     el.setAttribute('data-globe-marker', 'true');
     el.setAttribute('data-marker-index', String(d._index));
     el.style.color = markerColor;
-    if (d.dimmed) el.style.filter = 'opacity(0.5)';
+    if (d.dimmed) el.style.filter = 'opacity(0.2)';
     el.innerHTML = `
       <div style="text-align: center;">
         <svg viewBox="0 0 24 24" style="width:${markerSize}px;margin:0 auto;">
