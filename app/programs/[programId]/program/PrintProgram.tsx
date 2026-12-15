@@ -6,6 +6,8 @@ import useSignInPrompt from '@/app/components/useSignInPrompt';
 import Tooltip from '@/app/components/Tooltip';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
 import { useProgram, useProgramData } from '../../ProgramDataProvider';
+import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
+import { EditIcon, PrintIcon } from '@/app/songs/HeaderActionIcons';
 
 type PrintProgramProps = {
   programId: string;
@@ -25,9 +27,10 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
     );
   }
   const editButton = (
-    <button onClick={() => requireSignIn(() => setIsEditMode(true))} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
+    <ProgramViewActionButton onClick={() => requireSignIn(() => setIsEditMode(true))}>
+      <EditIcon />
       Edit
-    </button>
+    </ProgramViewActionButton>
   );
 
   return (
@@ -61,13 +64,14 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
           />
         ) : (
           <>
-            <div className="print:hidden fixed top-4 right-4 z-50 flex gap-2">
-              {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom-end">{editButton}</Tooltip> : editButton}
-              {signInModal}
-              <button onClick={() => window.print()} className="px-4 py-2 bg-black text-white hover:bg-gray-800">
-                Print Program
-              </button>
-            </div>
+            <ProgramViewActions>
+              {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom">{editButton}</Tooltip> : editButton}
+              <ProgramViewActionButton onClick={() => window.print()}>
+                <PrintIcon />
+                Print
+              </ProgramViewActionButton>
+            </ProgramViewActions>
+            {signInModal}
             
             {/* Sheet 1: Page 4 (left) | Page 1 (right) */}
             <div className="mb-5 w-[11in] h-[8.5in] flex flex-row my-5 mx-auto shadow-[0_0_10px_rgba(0,0,0,0.1)] bg-white print:shadow-none print:my-0 print:mx-0 print:mb-0 print:break-after-page print:w-full print:h-full">

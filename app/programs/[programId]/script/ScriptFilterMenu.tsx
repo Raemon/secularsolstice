@@ -32,7 +32,7 @@ const ScriptFilterMenu = ({options}: {options: ScriptFilterOption[]}) => {
         </button>
       </Tooltip>
       {open && (
-        <div className={`absolute right-0 mt-2 min-w-36 ${menuPanelClass}`}>
+        <div className={`absolute left-0 mt-2 min-w-36 ${menuPanelClass}`}>
           {options.map(option => (
             <label key={option.label} className="flex items-center gap-2 px-3 py-1.5 text-sm text-gray-200 hover:bg-white/10 cursor-pointer">
               <input type="checkbox" checked={option.checked} onChange={e => option.onChange(e.target.checked)} className="accent-blue-500" />

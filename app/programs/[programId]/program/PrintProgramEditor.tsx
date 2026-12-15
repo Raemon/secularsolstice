@@ -7,6 +7,7 @@ import TiptapEditor from './TiptapEditor';
 import type { SongVersion } from '@/app/songs/types';
 import { fetchJson, sendJson } from '@/lib/fetchJson';
 import { useProgramData } from '../../ProgramDataProvider';
+import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
 
 type ProgramEditorProps = {
   program: Program | null;
@@ -119,15 +120,15 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEdi
 
   return (
     <>
-      <div className="print:hidden fixed top-4 right-4 z-50 flex gap-2">
-        <button onClick={handleSave} disabled={saving} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">
+      <ProgramViewActions>
+        <ProgramViewActionButton onClick={handleSave} disabled={saving} className="text-white">
           {saving ? 'Saving...' : 'Save'}
-        </button>
-        <button onClick={onExitEditMode} className="px-4 py-2 bg-gray-500 text-white hover:bg-gray-600">
+        </ProgramViewActionButton>
+        <ProgramViewActionButton onClick={onExitEditMode}>
           Cancel
-        </button>
-        {error && <div className="px-4 py-2 bg-white text-red-600">{error}</div>}
-      </div>
+        </ProgramViewActionButton>
+        {error && <span className="text-xs sm:text-sm text-red-400 truncate max-w-xs">{error}</span>}
+      </ProgramViewActions>
       
       {/* Sheet 1: Page 4 (left) | Page 1 (right) */}
       <div className="mb-5 w-[11in] h-[8.5in] flex flex-row my-5 mx-auto shadow-[0_0_10px_rgba(0,0,0,0.1)] bg-white print:shadow-none print:my-0 print:mx-0 print:mb-0 print:break-after-page print:w-full print:h-full">

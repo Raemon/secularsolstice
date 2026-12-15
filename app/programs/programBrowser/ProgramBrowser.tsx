@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import VersionDetailPanel from '../../songs/VersionDetailPanel';
 import { useUser } from '../../contexts/UserContext';
@@ -8,7 +8,6 @@ import type { Program } from '../types';
 import type { SongVersion } from '../../songs/types';
 import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
-import ProgramViews from './ProgramViews';
 import EditMetadataButton from './components/EditMetadataButton';
 import ImportWithClaudeButton from './components/ImportWithClaudeButton';
 import useSignInPrompt from '../../components/useSignInPrompt';
@@ -24,6 +23,12 @@ import { parseProgramPath } from '../programPaths';
 import { collectProgramIds } from '../programTree';
 
 const ASSISTANT_WIDTH = 'min(440px, 42vw)';
+
+// Set on <html> so the layout's view links, outside this component, also make room.
+const useReserveRoomForAssistant = (isOpen: boolean) => useEffect(() => {
+  document.documentElement.style.setProperty('--assistant-width', isOpen ? ASSISTANT_WIDTH : '0px');
+  return () => { document.documentElement.style.removeProperty('--assistant-width'); };
+}, [isOpen]);
 
 type ProgramBrowserProps = {
   initialProgramId: string;
@@ -58,6 +63,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     [],
   );
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  useReserveRoomForAssistant(isAssistantOpen);
   const [assistantSeed, setAssistantSeed] = useState<AssistantSeed | null>(null);
 
   const openAssistant = useCallback((message?: string) => {
@@ -279,11 +285,10 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     (selectedVersion && versionMap[selectedVersion.id]?.songTitle) || selectedVersion?.label || '';
 
   const assistantContext = { programId: selectedProgramId, programTitle: selectedProgram?.title ?? null };
-  const layoutStyle: CSSProperties & { '--assistant-width': string } = { '--assistant-width': isAssistantOpen ? ASSISTANT_WIDTH : '0px' };
 
   return (
-    <div style={layoutStyle}>
-    <div className="px-4 pt-4 pb-16 sm:px-4 sm:pt-10 sm:mr-[var(--assistant-width)]">
+    <div>
+    <div className="px-4 pt-2 pb-16 sm:pt-4 sm:mr-[var(--assistant-width)]">
       <div className="flex flex-col gap-4">
         <div className="flex gap-4 overflow-x-scroll scrollbar-hide w-full sm:overflow-x-visible">
           <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${isPanelOpen ? 'hidden xl:block' : ''} w-full xl:w-[640px] xl:shrink-0`}>
@@ -292,16 +297,13 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
                 Part of <Link href={`/programs/${parentProgram.id}`} className="text-white hover:underline">{parentProgram.title}</Link>
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-8">
               <ProgramSelector
                 programs={programs}
                 selectedProgramId={selectedProgramId}
                 onSelect={handleProgramSelect}
                 onProgramCreated={cacheProgram}
               />
-            </div>
-            <div className="mt-3 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
             {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
