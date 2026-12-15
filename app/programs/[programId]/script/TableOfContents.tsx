@@ -52,7 +52,7 @@ export const TableOfContents = ({ entries, programId }: TableOfContentsProps) =>
               <a 
                 href={`#program-${entry.program.id}`}
                 onClick={(e) => handleClick(e, entry.program.id, 'program')}
-                className={`block pt-3 mt-3 font-semibold leading-snug ${entry.level === 0 ? 'text-xl' : 'text-lg'} hover:underline cursor-pointer`}
+                className={`block pt-4 mt-4 mb-1 leading-tight ${entry.level === 0 ? 'text-3xl' : 'text-2xl'} hover:underline cursor-pointer`}
               >
                 {entry.program.title}
               </a>
@@ -61,7 +61,7 @@ export const TableOfContents = ({ entries, programId }: TableOfContentsProps) =>
               <a 
                 href={`#song-${entry.version.id}`}
                 onClick={(e) => handleClick(e, entry.version.id, 'song')}
-                className={`block py-1 lg:py-0 hover:underline text-base cursor-pointer ${entry.version.tags?.includes('speech') ? 'italic' : ''}`}
+                className={`block py-1 lg:py-0.5 hover:underline text-lg leading-[1.4] cursor-pointer ${entry.version.tags?.includes('speech') ? 'italic' : ''}`}
               >
                 {entry.version.songTitle}
               </a>
