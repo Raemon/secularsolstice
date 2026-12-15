@@ -91,7 +91,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
                   content="Create an event on LessWrong. To appear here, include “Solstice” in the title and set a physical location (may take up to an hour)."
                 >
                   <a
-                    href="https://www.lesswrong.com/newPost?eventForm=true"
+                    href="https://www.lesswrong.com/newPost?eventForm=true&SOLSTICE=true"
                     target="_blank"
                     rel="noopener noreferrer"
                     aria-label="Create a solstice event on LessWrong (opens in new tab)"
