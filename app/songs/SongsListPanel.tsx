@@ -1,17 +1,27 @@
 'use client';
 
-import maxBy from 'lodash/maxBy';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useDeferredValue } from 'react';
 import { useRouter, useParams } from 'next/navigation';
 import SearchInput from './SearchInput';
 import SongItem from './SongItem';
-import type { SongVersion } from './types';
+import type { Song } from './types';
 import { useSongs } from './SongsContext';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
 import ListDensityMenu, { type ListDensity } from './ListDensityMenu';
 
-const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
+// Lowercased title, tags and version labels, cached per song object (refetches
+// replace song objects rather than mutating them). Fields are joined with \n,
+// which a one-line search term can't contain, so matches never span fields.
+const searchKeys = new WeakMap<Song, string>();
+const searchKey = (song: Song) => {
+  let key = searchKeys.get(song);
+  if (key === undefined) {
+    key = [song.title, ...song.tags, ...song.versions.map(v => v.label)].join('\n').toLowerCase();
+    searchKeys.set(song, key);
+  }
+  return key;
+};
 
 // The /songs list. Stays mounted (hidden) while a song is open; selection is
 // derived from the URL params, so navigation never re-fetches or remounts it.
@@ -32,31 +42,34 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     setSearchTerm(value);
   };
 
-  const filteredSongs = useMemo(() => {
-    const searchLower = searchTerm.toLowerCase();
-    return songs.filter(song => {
-      if (song.title.toLowerCase().includes(searchLower)) return true;
-      if (song.tags.some(tag => tag.toLowerCase().includes(searchLower))) return true;
-      return song.versions.some(version => version.label.toLowerCase().includes(searchLower));
-    }).sort((a, b) => {
-      const aOnlyReadme = a.versions.length > 0 && a.versions.every(v => v.label === 'README.md');
-      const bOnlyReadme = b.versions.length > 0 && b.versions.every(v => v.label === 'README.md');
-      if (aOnlyReadme && !bOnlyReadme) return 1;
-      if (!aOnlyReadme && bOnlyReadme) return -1;
-      if (sortOption === 'alphabetical') {
-        return a.title.toLowerCase().localeCompare(b.title.toLowerCase());
-      } else if (sortOption === 'recently-updated') {
-        if (a.versions.length === 0 && b.versions.length === 0) return 0;
-        if (a.versions.length === 0) return 1;
-        if (b.versions.length === 0) return -1;
-        const aLatest = getLatestVersion(a.versions);
-        const bLatest = getLatestVersion(b.versions);
-        if (!aLatest || !bLatest) return 0;
-        return new Date(bLatest.createdAt).getTime() - new Date(aLatest.createdAt).getTime();
+  // Sort once per (songs, sort option); filtering a pre-sorted list keeps order.
+  const sortedSongs = useMemo(() => {
+    const keyed = songs.map(song => ({
+      song,
+      onlyReadme: song.versions.length > 0 && song.versions.every(v => v.label === 'README.md'),
+      title: song.title.toLowerCase(),
+      latest: song.versions.length ? Math.max(...song.versions.map(v => new Date(v.createdAt).getTime())) : null,
+    }));
+    keyed.sort((a, b) => {
+      if (a.onlyReadme !== b.onlyReadme) return a.onlyReadme ? 1 : -1;
+      if (sortOption === 'alphabetical') return a.title.localeCompare(b.title);
+      if (sortOption === 'recently-updated') {
+        if (a.latest === null || b.latest === null) return a.latest === b.latest ? 0 : a.latest === null ? 1 : -1;
+        return b.latest - a.latest;
       }
       return 0;
     });
-  }, [songs, searchTerm, sortOption]);
+    return keyed.map(k => k.song);
+  }, [songs, sortOption]);
+
+  // Typing stays responsive: the list re-renders with the deferred term in the background.
+  const deferredSearchTerm = useDeferredValue(searchTerm);
+  const filteredSongs = useMemo(() => {
+    // Untrimmed, to agree with HighlightMatch.
+    const needle = deferredSearchTerm.toLowerCase();
+    if (!needle.trim()) return sortedSongs;
+    return sortedSongs.filter(song => searchKey(song).includes(needle));
+  }, [sortedSongs, deferredSearchTerm]);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -95,7 +108,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
           song={song}
           selectedSongId={selectedSongId}
           selectedVersionId={selectedVersionId}
-          searchTerm={searchTerm}
+          searchTerm={deferredSearchTerm}
           compact={density === 'compact'}
         />
       ))}
