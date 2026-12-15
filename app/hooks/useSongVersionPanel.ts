@@ -2,24 +2,7 @@
 
 import { useCallback, useRef, useState } from 'react';
 import type { SongVersion } from '../songs/types';
-
-const defaultFormState = {
-  label: '',
-  content: '',
-  audioUrl: '',
-  slidesMovieUrl: '',
-  slideMovieStart: 0,
-  playMovieAudio: false,
-  listArchived: false,
-  bpm: 100,
-  transpose: 0,
-  previousVersionId: '',
-  slideCredits: '',
-  programCredits: '',
-  blobUrl: '',
-};
-
-type VersionFormState = typeof defaultFormState;
+import { PREFILLED_BPM, emptyVersionForm, versionToForm, type VersionForm } from '../songs/versionForm';
 
 type SelectVersionOptions = {
   initialVersion?: SongVersion;
@@ -31,7 +14,7 @@ const useSongVersionPanel = () => {
   const [previousVersions, setPreviousVersions] = useState<SongVersion[]>([]);
   const [isExpandedPreviousVersions, setIsExpandedPreviousVersions] = useState(false);
   const [isCreatingVersion, setIsCreatingVersion] = useState(false);
-  const [newVersionForm, setNewVersionForm] = useState<VersionFormState>(defaultFormState);
+  const [newVersionForm, setNewVersionForm] = useState<VersionForm>(emptyVersionForm);
   const latestSelectRequest = useRef(0);
 
   // Resolves to null, changing nothing, when a later selection or clearSelection superseded this one.
@@ -79,35 +62,17 @@ const useSongVersionPanel = () => {
     setIsExpandedPreviousVersions((prev) => !prev);
   }, []);
 
-  const startEditingVersion = useCallback((version?: SongVersion | null) => {
-    if (version) {
-      setNewVersionForm({
-        label: version.label || '',
-        content: version.content || '',
-        audioUrl: version.audioUrl || '',
-        slidesMovieUrl: version.slidesMovieUrl || '',
-        slideMovieStart: version.slideMovieStart ?? 0,
-        playMovieAudio: version.playMovieAudio ?? false,
-        listArchived: version.listArchived ?? false,
-        bpm: version.bpm || 100,
-        transpose: version.transpose ?? 0,
-        previousVersionId: version.previousVersionId || '',
-        slideCredits: version.slideCredits || '',
-        programCredits: version.programCredits || '',
-        blobUrl: version.blobUrl || '',
-      });
-    } else {
-      setNewVersionForm(defaultFormState);
-    }
+  const startEditingVersion = useCallback((version: SongVersion) => {
+    setNewVersionForm({ ...versionToForm(version, version.content || ''), bpm: version.bpm || PREFILLED_BPM });
     setIsCreatingVersion(true);
   }, []);
 
   const cancelEditing = useCallback(() => {
     setIsCreatingVersion(false);
-    setNewVersionForm(defaultFormState);
+    setNewVersionForm(emptyVersionForm);
   }, []);
 
-  const updateForm = useCallback((updates: Partial<VersionFormState>) => {
+  const updateForm = useCallback((updates: Partial<VersionForm>) => {
     setNewVersionForm((prev) => ({ ...prev, ...updates }));
   }, []);
 

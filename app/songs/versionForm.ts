@@ -8,11 +8,12 @@ export const emptyVersionForm = {
 
 export type VersionForm = typeof emptyVersionForm;
 
-// What the BPM field suggests and the program browser prefills, so not a choice someone made.
-export const USUAL_BPM = 100;
+export const PREFILLED_BPM = 100;
+
+const isPrefilledBpm = (form: VersionForm, option: keyof VersionForm) => option === 'bpm' && form.bpm === PREFILLED_BPM;
 
 export const isOptionSet = (form: VersionForm, option: keyof VersionForm) =>
-  form[option] !== emptyVersionForm[option] && !(option === 'bpm' && form.bpm === USUAL_BPM);
+  form[option] !== emptyVersionForm[option] && !isPrefilledBpm(form, option);
 
 export const versionToForm = (version: SongVersion, content: string): VersionForm => ({
   label: version.label, content,

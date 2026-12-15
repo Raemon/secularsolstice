@@ -2,7 +2,8 @@ import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { detectFileType } from '../../lib/lyricsExtractor';
 import type { VersionForm } from './versionForm';
 import FilenameField from './FilenameField';
-import VersionOptions from './VersionOptions';
+import VersionOptions, { useOptionVisibility } from './VersionOptions';
+import CaretDown from '../components/CaretDown';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -18,11 +19,28 @@ export type CreateVersionFormProps = {
   labelPlaceholder?: string;
   actionsAtBottom?: boolean;
   submitLabel?: string;
-  /** Only a new file can pick its predecessor: an edit always follows the version being edited. */
+  /** Edits ignore it: they always follow the version being edited. */
   canSetPreviousVersion?: boolean;
 };
 
-const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, isSubmitting, error, autosaveKey, versionCreatedAt, songId, labelPlaceholder = 'filename', actionsAtBottom = false, submitLabel = 'Save', canSetPreviousVersion = false}: CreateVersionFormProps) => {
+const CreateVersionForm = ({
+  form,
+  onFormChange,
+  onSubmit,
+  onCancel,
+  onDelete,
+  isSubmitting,
+  error,
+  autosaveKey,
+  versionCreatedAt,
+  songId,
+  labelPlaceholder = 'filename',
+  actionsAtBottom = false,
+  submitLabel = 'Save',
+  canSetPreviousVersion = false,
+}: CreateVersionFormProps) => {
+  const { isExpanded, shows, toggleExpanded } = useOptionVisibility(form);
+
   const fileType = detectFileType(form.label || labelPlaceholder, form.content);
   const isChordmarkFile = fileType === 'chordmark';
   const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
@@ -72,19 +90,26 @@ const CreateVersionForm = ({form, onFormChange, onSubmit, onCancel, onDelete, is
           className="w-full min-h-[60vh] bg-transparent font-mono text-chart leading-6 outline-none resize-y"
         />
       )}
-      <VersionOptions form={form} onFormChange={onFormChange} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion}>
-        {actionsAtBottom && (
-          <>
-            {error && <p className="text-red-500 text-xs">{error}</p>}
-            <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
-              Cancel
-            </button>
-            <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
-              {isSubmitting ? 'Submitting…' : submitLabel}
-            </button>
-          </>
-        )}
-      </VersionOptions>
+      <div className="space-y-6 pt-6 border-t border-gray-800">
+        <VersionOptions form={form} onFormChange={onFormChange} shows={shows} songId={songId} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion} />
+        <div className="flex items-center justify-end gap-4">
+          <button type="button" onClick={toggleExpanded} aria-expanded={isExpanded} className="mr-auto flex items-center gap-1.5 text-xs text-gray-400 hover:text-gray-200">
+            {isExpanded ? 'Fewer options' : 'More options'}
+            <CaretDown className={isExpanded ? 'rotate-180' : ''} />
+          </button>
+          {actionsAtBottom && (
+            <>
+              {error && <p className="text-red-500 text-xs">{error}</p>}
+              <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
+                Cancel
+              </button>
+              <button type="button" onClick={onSubmit} disabled={isSubmitting} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
+                {isSubmitting ? 'Submitting…' : submitLabel}
+              </button>
+            </>
+          )}
+        </div>
+      </div>
     </div>
   );
 };
