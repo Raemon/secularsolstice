@@ -9,7 +9,7 @@ import type { SongVersion } from '../../songs/types';
 import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
 import ProgramViews from './ProgramViews';
-import ProgramEditActions from './components/ProgramEditActions';
+import EditMetadataButton from './components/EditMetadataButton';
 import ImportWithClaudeButton from './components/ImportWithClaudeButton';
 import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
@@ -303,9 +303,6 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
             <div className="mt-3 mb-8">
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
-            <div className="mb-2">
-              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} />
-            </div>
             {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
@@ -324,6 +321,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
               onCreateSubprogram={handleCreateSubprogram}
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
+              editMetadataButton={<EditMetadataButton canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
             />
             {showsClaude && selectedProgram && (
               <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />
@@ -369,7 +367,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
                 {!openError && (
                   <p>
                     Select a song or speech{canEditProgram && (
-                      <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s details</button></>
+                      <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s metadata</button></>
                     )}.
                   </p>
                 )}

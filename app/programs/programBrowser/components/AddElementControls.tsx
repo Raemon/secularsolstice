@@ -7,6 +7,7 @@ import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import CreateSongModal from '../../../components/CreateSongModal';
 import useSignInPrompt from '../../../components/useSignInPrompt';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
+import ProgramActionButton from './ProgramActionButton';
 
 type CreateKind = 'song' | 'speech';
 
@@ -134,13 +135,9 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
           className="w-full max-w-xs text-sm italic py-1 bg-transparent border-0 border-b border-white/25 focus:border-white/60 transition-colors outline-none placeholder:text-gray-500"
         />
       ) : (
-        <button
-          type="button"
-          onClick={() => setIsOpen(true)}
-          className="text-sm italic py-1 text-gray-400 hover:text-white transition-colors"
-        >
+        <ProgramActionButton onClick={() => setIsOpen(true)}>
           Add song/speech
-        </button>
+        </ProgramActionButton>
       )}
       {optionCount > 0 && (
         <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60 overflow-hidden">

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import ProgramStructureNode from './components/ProgramStructureNode';
 import type { Program, VersionOption } from '../types';
 
@@ -21,6 +21,7 @@ export type ProgramStructurePanelProps = {
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
   onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
   isProgramLocked?: (programId: string) => boolean;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructurePanel = ({
@@ -40,6 +41,7 @@ const ProgramStructurePanel = ({
   onCreateSubprogram,
   onRemoveSubprogram,
   isProgramLocked,
+  editMetadataButton,
 }: ProgramStructurePanelProps): ReactElement => {
   if (!program) {
     return (
@@ -75,6 +77,7 @@ const ProgramStructurePanel = ({
         onRemoveSubprogram={onRemoveSubprogram}
         topLevelProgramTitle={program.title}
         isProgramLocked={isProgramLocked}
+        editMetadataButton={editMetadataButton}
       />
     </div>
   );
