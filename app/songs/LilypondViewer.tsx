@@ -153,7 +153,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
         {svgs.map((svg, index) => (
           <div 
             key={index} 
-            className="w-full overflow-x-auto"
+            className="w-full [&_svg]:max-w-full [&_svg]:h-auto"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         ))}
