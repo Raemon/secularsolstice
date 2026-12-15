@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import LilypondViewer from '../songs/LilypondViewer';
+import { sanitizeSvg } from '@/lib/sanitizeHtml';
 
 type LyVersion = {
   songTitle: string;
@@ -76,7 +77,7 @@ const TestLilypondPage = () => {
 }`;
 
     try {
-      const lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+      const lilypondServerUrl = '/api/lilypond';
       const endpoint = lilypondServerUrl 
         ? `${lilypondServerUrl}/convert`
         : '/api/lilypond-to-svg';
@@ -160,7 +161,7 @@ const TestLilypondPage = () => {
       const lilypondContent = lyVersion.content;
       addLog(`Using ${lyVersion.songTitle}/${lyVersion.label} (${lilypondContent.length} bytes)`);
 
-      const lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+      const lilypondServerUrl = '/api/lilypond';
       const endpoint = lilypondServerUrl 
         ? `${lilypondServerUrl}/convert`
         : '/api/lilypond-to-svg';
@@ -328,7 +329,7 @@ const TestLilypondPage = () => {
               {result.svgs && result.svgs.map((svg: string, index: number) => (
                 <div key={index} className="border p-4">
                   <h3 className="font-bold mb-2 text-sm">Page {index + 1} ({svg.length} bytes)</h3>
-                  <div className="overflow-auto" dangerouslySetInnerHTML={{ __html: svg }} />
+                  <div className="overflow-auto" dangerouslySetInnerHTML={{ __html: sanitizeSvg(svg) }} />
                 </div>
               ))}
             </div>

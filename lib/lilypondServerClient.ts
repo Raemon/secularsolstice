@@ -1,12 +1,21 @@
 // Client for the LilyPond conversion server (lilypond-server/), usable in the browser and on our own server
-import { fetchJson, sendJson } from './fetchJson';
+import { fetchJson } from './fetchJson';
 
 let serverUrlLookup: Promise<string | undefined> | null = null;
 
-// The browser falls back to /api/config because Turbopack can serve a stale NEXT_PUBLIC_ env var
+/** Server side only: where the LilyPond server is. */
+export const getConfiguredLilypondServerUrl = (): string | undefined =>
+  process.env.LILYPOND_SERVER_URL || process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL || undefined;
+
+/** Server side only: the server refuses requests without its secret (the browser goes through /api/lilypond). */
+export const lilypondServerHeaders = (): Record<string, string> => {
+  const secret = process.env.LILYPOND_SERVER_SECRET;
+  return secret ? { 'x-lilypond-secret': secret } : {};
+};
+
+// The browser asks /api/config whether there is a server, and if so reaches it through the /api/lilypond proxy
 const lookUpServerUrl = async (): Promise<string | undefined> => {
-  const configured = process.env.LILYPOND_SERVER_URL || process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-  if (configured || typeof window === 'undefined') return configured;
+  if (typeof window === 'undefined') return getConfiguredLilypondServerUrl();
   const config = await fetchJson<{ lilypondServerUrl?: string }>('/api/config');
   return config.lilypondServerUrl || undefined;
 };
@@ -21,7 +30,11 @@ export const getLilypondServerUrl = () => (serverUrlLookup ??= lookUpServerUrl()
 const convertLilypond = async <T,>(path: '/convert' | '/convert-midi', content: string): Promise<T> => {
   const url = await getLilypondServerUrl();
   if (!url) throw new Error('No LilyPond server configured');
-  return sendJson<T>(`${url}${path}`, 'POST', { content });
+  return fetchJson<T>(`${url}${path}`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...lilypondServerHeaders() },
+    body: JSON.stringify({ content }),
+  });
 };
 
 export const base64ToArrayBuffer = (base64: string) => Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer;
@@ -51,7 +64,7 @@ export const convertFileToMusicXml = async (file: Blob, filename: string): Promi
   const formData = new FormData();
   formData.append('file', file, filename);
 
-  const response = await fetch(serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert', { method: 'POST', body: formData });
+  const response = await fetch(serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert', { method: 'POST', body: formData, headers: lilypondServerHeaders() });
   if (!response.ok) throw await conversionError(response);
   return response.text();
 };
