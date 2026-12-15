@@ -2,6 +2,7 @@
 import React, { useEffect, useState, useRef } from "react";
 import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react-dom';
 import { SolsticeEvent } from './types';
+import { isEventPast } from './solsticeEvents';
 
 const formatDate = (date: string, format: string) => {
   const d = new Date(date);
@@ -77,12 +78,6 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
 
   if (!document) return null;
 
-  const startDate = document.startTime ? new Date(document.startTime) : null;
-  const endDate = document.endTime ? new Date(document.endTime) : null;
-  const areSameDay = startDate && endDate && 
-    startDate.toDateString() === endDate.toDateString();
-  const endTimeFormat = areSameDay ? "h:mm a" : "MMM D h:mm a";
-
   return (
     <div
       ref={(node) => {
@@ -99,14 +94,11 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
         target="_blank" 
         rel="noopener noreferrer"
       >
-        <div className="text-black font-georgia font-semibold tex-sm text-balance leading-tight mb-2">{document.title}</div>
-        {(document.startTime || document.endTime) && (
-          <div className="flex justify-start gap-1">
-            {document.startTime && (
-              <div className="font-normal text-sm opacity-80 leading-tight">
-                <em>{startDate && startDate < new Date() ? "This event was on " : ""}{formatDate(document.startTime, "MMM D")}</em>
-              </div>
-            )}
+        <div className="text-black font-georgia text-lg text-balance leading-tight mb-2">{document.title}</div>
+        {document.startTime && (
+          <div className="text-xs opacity-80 leading-tight">
+            <div>{formatDate(document.startTime, "MMM D")}</div>
+            {isEventPast(document) && <em>Event is past</em>}
           </div>
         )}
       </a>
