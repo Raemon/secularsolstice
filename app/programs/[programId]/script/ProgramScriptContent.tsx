@@ -234,7 +234,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
                 id={`song-${version.id}`}
               >
                 <div className="print-song-content">
-                  <div className="flex items-center justify-between gap-4 mb-4">
+                  <div className="mb-4">
                     <h3 className="text-2xl sm:text-3xl group min-w-0">
                       <Link href={`/programs/${programId}/${version.id}`} className="flex items-center gap-2">
                         {version.songTitle} <span className="opacity-0 group-hover:opacity-100 ml-2 text-gray-400 print:hidden">
