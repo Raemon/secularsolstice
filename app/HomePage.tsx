@@ -10,6 +10,7 @@ import NewProgramButton from './programs/programBrowser/components/NewProgramBut
 import { GlobeBanner, isSolsticeSeason, type GlobeDataSource } from './solstice-banner';
 import UpcomingSolsticeEvents from './UpcomingSolsticeEvents';
 import useIsMobile from './hooks/useIsMobile';
+import Tooltip from './components/Tooltip';
 import type { Song } from './songs/types';
 import type { Program } from './programs/types';
 
@@ -82,7 +83,24 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
             {inSolsticeSeason && <div>
-              <h2 className="font-georgia text-white text-3xl mb-3 px-3 sm:px-4">Upcoming Solstice Events</h2>
+              <div className="flex items-center justify-between gap-3 mb-3 px-3 sm:px-4">
+                <h2 className="font-georgia text-white text-3xl min-w-0">Upcoming Solstice Events</h2>
+                <Tooltip
+                  placement="bottom-end"
+                  maxWidth={260}
+                  content="Create an event on LessWrong. To appear here, include “Solstice” in the title and set a physical location (may take up to an hour)."
+                >
+                  <a
+                    href="https://www.lesswrong.com/newPost?eventForm=true"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    aria-label="Create a solstice event on LessWrong (opens in new tab)"
+                    className={newButtonClass}
+                  >
+                    + New
+                  </a>
+                </Tooltip>
+              </div>
               <UpcomingSolsticeEvents />
             </div>}
             <div>
