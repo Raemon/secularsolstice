@@ -1,7 +1,11 @@
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { detectFileType } from '../../lib/lyricsExtractor';
+import { nameAfterUpload } from '../../lib/fileExtensions';
 import type { VersionForm } from './versionForm';
+import BlobAttachment from './BlobAttachment';
+import { ATTACHMENT_UPLOAD } from './BlobUpload';
 import FilenameField from './FilenameField';
+import { useUploadButton } from './useUploadButton';
 import VersionOptions, { useOptionVisibility } from './VersionOptions';
 import CaretDown from '../components/CaretDown';
 
@@ -45,6 +49,15 @@ const CreateVersionForm = ({
   const isChordmarkFile = fileType === 'chordmark';
   const isMusicFile = isChordmarkFile || fileType === 'lilypond' || fileType === 'ultimateguitar';
 
+  const isUploadedFile = Boolean(form.blobUrl) && !form.content;
+  const isBlank = !form.blobUrl && !form.content;
+  const { uploadButton, uploadError } = useUploadButton({
+    ...ATTACHMENT_UPLOAD,
+    name: 'Upload a file',
+    songId,
+    onUploaded: (blobUrl, file) => onFormChange({ blobUrl, label: nameAfterUpload(form.label, file.name) }),
+  });
+
   return (
     <div className="space-y-4">
       <div className="flex items-center gap-x-4 gap-y-2 flex-wrap">
@@ -53,7 +66,9 @@ const CreateVersionForm = ({
           onChange={(label) => onFormChange({ label })}
           basePlaceholder={labelPlaceholder}
           autoFocus={!form.label}
+          isUploadedFile={isUploadedFile}
         />
+        {isBlank && uploadButton}
         {onDelete && (
           <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
             Delete
@@ -71,7 +86,10 @@ const CreateVersionForm = ({
         )}
       </div>
       {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {isChordmarkFile ? (
+      {uploadError && <p className="text-red-500 text-xs">{uploadError}</p>}
+      {isUploadedFile ? (
+        <BlobAttachment key={form.blobUrl} blobUrl={form.blobUrl} defaultExpanded />
+      ) : isChordmarkFile ? (
         <ChordmarkEditor
           value={form.content}
           onChange={(content) => onFormChange({ content })}

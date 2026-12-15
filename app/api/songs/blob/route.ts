@@ -27,8 +27,8 @@ export async function POST(request: NextRequest) {
 
     const prefix = await getSongBlobPrefix(songId);
     const buffer = Buffer.from(await file.arrayBuffer());
-    const extension = path.extname(file.name).slice(1) || 'bin';
-    const blob = await put(`${prefix}/blob-${Date.now()}.${extension}`, buffer, { access: 'public', contentType: file.type, token });
+    const safeName = path.basename(file.name).replace(/[\\/?#%]/g, '-') || 'file';
+    const blob = await put(`${prefix}/blob-${Date.now()}-${safeName}`, buffer, { access: 'public', contentType: file.type, token });
 
     return NextResponse.json({ url: blob.url });
   } catch (error) {

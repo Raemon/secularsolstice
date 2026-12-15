@@ -7,7 +7,7 @@ import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
 import { emptyVersionForm, type VersionForm } from './versionForm';
 import { postNewVersion } from './useCreateVersion';
-import { defaultExtension, splitFilename } from './fileExtensions';
+import { defaultExtension, splitFilename } from '../../lib/fileExtensions';
 import { useUser } from '../contexts/UserContext';
 import { postNewSong } from '../hooks/useCreateSong';
 import BackToSongsButton from './BackToSongsButton';

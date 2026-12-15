@@ -3,7 +3,7 @@
 import { useCallback, useState } from 'react';
 import camelCase from 'lodash/camelCase';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
-import { defaultExtension } from '@/app/songs/fileExtensions';
+import { defaultExtension } from '@/lib/fileExtensions';
 
 type UseCreateSongOptions = {
   createdBy: string | null;

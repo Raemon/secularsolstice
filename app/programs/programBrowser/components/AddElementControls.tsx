@@ -7,7 +7,7 @@ import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import CreateSongModal from '../../../components/CreateSongModal';
 import useSignInPrompt from '../../../components/useSignInPrompt';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
-import { defaultExtension } from '@/app/songs/fileExtensions';
+import { defaultExtension } from '@/lib/fileExtensions';
 import ProgramActionButton from './ProgramActionButton';
 
 type CreateKind = 'song' | 'speech';

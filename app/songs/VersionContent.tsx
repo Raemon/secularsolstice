@@ -61,7 +61,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
       {fileType === 'html' && (
         <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
       )}
-      {(fileType === 'text' || fileType === 'unknown') && (
+      {(fileType === 'text' || fileType === 'chordpro' || fileType === 'unknown') && (
         <div className="text-content text-chart overflow-x-auto max-w-full">{content}</div>
       )}
       {fileType === 'markdown' && (

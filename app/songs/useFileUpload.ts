@@ -19,7 +19,7 @@ export const useFileUpload = ({endpoint, fieldName, songId, whyRejected, onUploa
   fieldName: string;
   songId?: string;
   whyRejected: (file: File) => string | null;
-  onUploaded: (url: string) => void;
+  onUploaded: (url: string, file: File) => void;
 }) => {
   const [isUploading, setIsUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -27,7 +27,7 @@ export const useFileUpload = ({endpoint, fieldName, songId, whyRejected, onUploa
   const send = async (file: File) => {
     setIsUploading(true);
     try {
-      onUploaded(await postFile(endpoint, fieldName, file, songId));
+      onUploaded(await postFile(endpoint, fieldName, file, songId), file);
     } catch (uploadError) {
       console.error('Error uploading file:', uploadError);
       setError(uploadError instanceof Error ? uploadError.message : 'Upload failed');

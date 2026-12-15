@@ -6,7 +6,7 @@ import MenuItem from '../components/MenuItem';
 import MenuPanel from '../components/MenuPanel';
 import Tooltip from '../components/Tooltip';
 import { useMenu } from '../components/useMenu';
-import { canonicalExtension, type MenuExtension } from './fileExtensions';
+import { menuExtensionFor, type MenuExtension } from '../../lib/fileExtensions';
 
 type RoomBeside = { left: number; right: number };
 
@@ -67,7 +67,7 @@ const FileTypeMenu = ({ extension, onChange }: { extension: string; onChange: (e
     onChange(picked);
     menu.close();
   };
-  const item = { current: canonicalExtension(extension), onPick: pick, ...tips };
+  const item = { current: menuExtensionFor(extension), onPick: pick, ...tips };
 
   return (
     <div ref={menu.rootRef} onKeyDown={menu.onKeyDown} className={`relative flex items-center ${menu.open ? 'z-20' : ''}`}>
@@ -91,8 +91,6 @@ const FileTypeMenu = ({ extension, onChange }: { extension: string; onChange: (e
           <FormatItem {...item} extension="ugc" name="Ultimate Guitar Chords" tip="A simple format for showing chords above lyrics" />
           <FormatItem {...item} extension="chordmark" name="Chordmark" tip="A simple-ish format for showing chords & lyrics that includes timing info" />
           <FormatItem {...item} extension="ly" name="Lilypond" tip="A lightweight code for programming sheet music" />
-          <FormatItem {...item} extension="mscx" name="MuseScore" tip="A heavy-duty sheet music format used by a program called MuseScore" />
-          <FormatItem {...item} extension="musicxml" name="MusicXML" tip="A standard sheet music format that most notation programs can export" />
           <div role="separator" className="my-1 border-t border-white/15" />
           <Tooltip
             content="Formats that made more sense back in ye old days but probably you should use one of the above now"

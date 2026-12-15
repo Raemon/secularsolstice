@@ -11,6 +11,7 @@ import { convertUrlToMusicXml } from '@/lib/lilypondServerClient';
 import { loadConversion, readText, useConversion } from './savedConversion';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
+import { originalFilename } from '@/lib/storedFilename';
 
 const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | 'midi' | null => {
   const ext = pathname.split('.').pop()?.toLowerCase();
@@ -111,14 +112,7 @@ const DownloadButton = ({filename, downloading, onClick}: {filename: string; dow
 const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [downloading, setDownloading] = useState(false);
-  const filename = (() => {
-    try {
-      const pathname = new URL(blobUrl).pathname;
-      return pathname.split('/').pop() || 'Attached file';
-    } catch {
-      return blobUrl.split('/').pop() || 'Attached file';
-    }
-  })();
+  const filename = originalFilename(blobUrl) || 'Attached file';
   const fileType = getFileType(filename);
   const canPreview = fileType !== null;
 
