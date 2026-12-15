@@ -43,7 +43,7 @@ const AudioLink = ({url, showLabel = false, labelText}: {url: string; showLabel?
 
   if (showLabel) {
     return (
-      <a {...linkProps} aria-label={labelText ? label : undefined} className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 print:hidden">
+      <a {...linkProps} aria-label={labelText ? label : undefined} className="inline-flex items-center gap-1.5 font-sans text-xs text-blue-400 hover:text-blue-300 print:hidden">
         {icon}
         {labelText ?? label}
       </a>

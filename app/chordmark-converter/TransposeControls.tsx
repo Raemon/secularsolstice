@@ -11,7 +11,7 @@ const TransposeControls = ({value, onChange}: {value: number; onChange: (value: 
   const stepButtonClasses = 'px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 text-gray-400 hover:bg-white/10 hover:text-gray-100';
 
   return (
-    <div className='flex items-center print:hidden gap-1.5 text-xs text-gray-400'>
+    <div className='flex items-center print:hidden gap-1.5 font-sans text-xs text-gray-400'>
       <span>Transpose</span>
       <div className='flex items-center overflow-hidden rounded-md bg-white/5'>
         <Tooltip content="Transpose down a half step" placement="bottom-end">
