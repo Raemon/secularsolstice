@@ -1,38 +1,26 @@
 import { UploadableUrlField } from './FormFields';
-import { whyTooLarge } from './useFileUpload';
-import { BLOB_UPLOAD_ACCEPT } from './types';
+import type { FileUpload } from './useFileUpload';
+import { withAttachmentUrl, type VersionForm } from './versionForm';
+import { BLOB_UPLOAD_ACCEPT } from '@/lib/fileExtensions';
+import { originalFilename } from '@/lib/storedFilename';
 
-const MAX_ATTACHMENT_MB = 4.5;
-
-const getFilenameFromUrl = (url: string): string | null => {
-  try {
-    const pathname = new URL(url).pathname;
-    return pathname.split('/').pop() || null;
-  } catch {
-    return url.split('/').pop() || null;
-  }
-};
-
-const BlobUpload = ({blobUrl, onFormChange, songId}:{blobUrl: string; onFormChange: (updates: Partial<{ blobUrl: string }>) => void; songId?: string}) => {
-  const filename = blobUrl ? getFilenameFromUrl(blobUrl) : null;
-
-  return (
-    <div className="min-w-0">
-      <UploadableUrlField
-        label="Attachment"
-        value={blobUrl}
-        onChange={(url) => onFormChange({ blobUrl: url })}
-        accept={BLOB_UPLOAD_ACCEPT}
-        endpoint="/api/songs/blob"
-        fieldName="file"
-        songId={songId}
-        whyRejected={(file) => whyTooLarge(file, MAX_ATTACHMENT_MB)}
-      />
-      {filename && (
-        <a href={blobUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-blue-400 hover:underline mt-1">{filename}</a>
-      )}
-    </div>
-  );
-};
+const BlobUpload = ({form, onFormChange, upload}: {
+  form: VersionForm;
+  onFormChange: (updates: Partial<VersionForm>) => void;
+  upload: FileUpload;
+}) => (
+  <div className="min-w-0">
+    <UploadableUrlField
+      label="Attachment"
+      value={form.blobUrl}
+      onChange={(url) => onFormChange(withAttachmentUrl(form, url))}
+      accept={BLOB_UPLOAD_ACCEPT}
+      upload={upload}
+    />
+    {form.blobUrl && (
+      <a href={form.blobUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-blue-400 hover:underline mt-1">{originalFilename(form.blobUrl)}</a>
+    )}
+  </div>
+);
 
 export default BlobUpload;

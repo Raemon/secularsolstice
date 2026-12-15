@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { put } from '@vercel/blob';
-import path from 'path';
 import { getSongBlobPrefix } from '@/lib/blobUtils';
+import { storedFilename } from '@/lib/storedFilename';
 
 const MAX_FILE_SIZE_MB = 4.5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -27,8 +27,7 @@ export async function POST(request: NextRequest) {
 
     const prefix = await getSongBlobPrefix(songId);
     const buffer = Buffer.from(await file.arrayBuffer());
-    const extension = path.extname(file.name).slice(1) || 'bin';
-    const blob = await put(`${prefix}/blob-${Date.now()}.${extension}`, buffer, { access: 'public', contentType: file.type, token });
+    const blob = await put(`${prefix}/${storedFilename('blob', file.name)}`, buffer, { access: 'public', contentType: file.type, token });
 
     return NextResponse.json({ url: blob.url });
   } catch (error) {

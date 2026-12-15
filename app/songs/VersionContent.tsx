@@ -12,7 +12,7 @@ import AudioLink from './AudioLink';
 import DeferredRender from '../components/DeferredRender';
 import { AUDIO_EXTENSIONS } from '../../lib/audioExtensions';
 import { detectFileType } from '../../lib/lyricsExtractor';
-import { SUPPORTED_EXTENSIONS } from './types';
+import { SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 
@@ -61,7 +61,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
       {fileType === 'html' && (
         <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
       )}
-      {(fileType === 'text' || fileType === 'unknown') && (
+      {(fileType === 'text' || fileType === 'chordpro' || fileType === 'unknown') && (
         <div className="text-content text-chart overflow-x-auto max-w-full">{content}</div>
       )}
       {fileType === 'markdown' && (

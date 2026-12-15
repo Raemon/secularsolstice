@@ -7,22 +7,11 @@ import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
 import ConvertedSheetMusic from './ConvertedSheetMusic';
 import MidiViewer from './MidiViewer';
-import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
+import { SUPPORTED_EXTENSIONS, extensionOf, formatFor } from '@/lib/fileExtensions';
+import { originalFilename } from '@/lib/storedFilename';
 
-const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | 'midi' | null => {
-  const ext = pathname.split('.').pop()?.toLowerCase();
-  if (!ext) return null;
-  if (SUPPORTED_EXTENSIONS.image.includes(ext)) return 'image';
-  if (SUPPORTED_EXTENSIONS.video.includes(ext)) return 'video';
-  if (SUPPORTED_EXTENSIONS.audio.includes(ext)) return 'audio';
-  if (SUPPORTED_EXTENSIONS.pdf.includes(ext)) return 'pdf';
-  if (SUPPORTED_EXTENSIONS.musicxml.includes(ext)) return 'musicxml';
-  if (SUPPORTED_EXTENSIONS.musescore.includes(ext)) return 'musescore';
-  if (SUPPORTED_EXTENSIONS.text.includes(ext)) return 'text';
-  if (SUPPORTED_EXTENSIONS.midi.includes(ext)) return 'midi';
-  return null;
-};
+const getFileType = (filename: string) => formatFor(SUPPORTED_EXTENSIONS, extensionOf(filename)) ?? null;
 
 const TextPreview = ({ url }: { url: string }) => {
   const [content, setContent] = useState<string | null>(null);
@@ -76,7 +65,7 @@ const DownloadButton = ({filename, downloading, onClick}: {filename: string; dow
   <Tooltip content={`Download ${filename}`} placement="bottom-end">
     <button onClick={onClick} disabled={downloading} aria-label={`Download ${filename}`} className="flex items-center gap-1.5 px-2 py-1 rounded-md text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-50">
       <DownloadIcon />
-      {downloading ? 'Downloading…' : `.${filename.split('.').pop()}`}
+      {downloading ? 'Downloading…' : extensionOf(filename) && `.${extensionOf(filename)}`}
     </button>
   </Tooltip>
 );
@@ -84,14 +73,7 @@ const DownloadButton = ({filename, downloading, onClick}: {filename: string; dow
 const BlobAttachment = ({ blobUrl, defaultExpanded = false, version, print }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null; print?: boolean }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [downloading, setDownloading] = useState(false);
-  const filename = (() => {
-    try {
-      const pathname = new URL(blobUrl).pathname;
-      return pathname.split('/').pop() || 'Attached file';
-    } catch {
-      return blobUrl.split('/').pop() || 'Attached file';
-    }
-  })();
+  const filename = originalFilename(blobUrl) || 'Attached file';
   const fileType = getFileType(filename);
   const canPreview = fileType !== null;
 

@@ -1,6 +1,7 @@
 import JSZip from 'jszip';
 import type { SongWithVersions } from '@/lib/songsRepository';
 import type { ProgramRecord } from '@/lib/programsRepository';
+import { originalFilename } from '@/lib/storedFilename';
 
 export const sanitizeFileName = (name: string) => {
   const cleaned = name.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
@@ -10,16 +11,6 @@ export const sanitizeFileName = (name: string) => {
 
 type BlobFile = { url: string; data: ArrayBuffer; filename: string };
 type VersionBlobs = Record<string, BlobFile[]>; // versionId -> files
-
-const getFilenameFromUrl = (url: string): string => {
-  try {
-    const pathname = new URL(url).pathname;
-    const filename = pathname.split('/').pop() || 'file';
-    return filename;
-  } catch {
-    return 'file';
-  }
-};
 
 const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], versionBlobs?: VersionBlobs): JSZip => {
   const zip = new JSZip();
@@ -91,7 +82,7 @@ export const fetchVersionBlobs = async (songs: SongWithVersions[]): Promise<Vers
             const response = await fetch(version.blobUrl!);
             if (response.ok) {
               const data = await response.arrayBuffer();
-              const filename = getFilenameFromUrl(version.blobUrl!);
+              const filename = originalFilename(version.blobUrl!) || 'file';
               versionBlobs[version.id] = versionBlobs[version.id] || [];
               versionBlobs[version.id].push({ url: version.blobUrl!, data, filename });
             }

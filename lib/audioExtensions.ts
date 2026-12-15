@@ -1,4 +1,4 @@
-import { SUPPORTED_EXTENSIONS } from '@/app/songs/types';
+import { SUPPORTED_EXTENSIONS } from './fileExtensions';
 
 export const AUDIO_EXTENSIONS = SUPPORTED_EXTENSIONS.audio.map(ext => `.${ext}`) as readonly string[];
 

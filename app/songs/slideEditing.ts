@@ -6,7 +6,7 @@ export type SlideEditorKind = 'chordmark' | 'plainText';
 type FileType = ReturnType<typeof detectFileType>;
 type EditableVersion = Pick<SongVersion, 'label' | 'content'>;
 
-const PLAIN_TEXT_FILE_TYPES: FileType[] = ['text', 'markdown', 'ultimateguitar'];
+const PLAIN_TEXT_FILE_TYPES: FileType[] = ['text', 'markdown', 'ultimateguitar', 'chordpro'];
 
 const FILE_TYPE_DESCRIPTIONS: Partial<Record<FileType, string>> = {
   lilypond: 'a LilyPond file',
