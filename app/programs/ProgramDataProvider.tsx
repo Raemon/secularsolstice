@@ -42,8 +42,16 @@ const useNewestWins = () => {
   }, []);
 };
 
+type PendingEdit = { programId: string; update: (saved: Program) => ProgramStructure };
+
+const withPendingEdits = (saved: Program[], edits: PendingEdit[]) =>
+  edits.reduce((programs, { programId, update }) => programs.map((p) => (p.id === programId ? { ...p, ...update(p) } : p)), saved);
+
 const useProgramsState = (initialPrograms: Program[]) => {
-  const [programs, setPrograms] = useState(initialPrograms);
+  const [savedPrograms, setPrograms] = useState(initialPrograms);
+  // Shown at once on top of the saved copy; removing an edit that failed to save rolls it back.
+  const [pendingEdits, setPendingEdits] = useState<PendingEdit[]>([]);
+  const programs = useMemo(() => withPendingEdits(savedPrograms, pendingEdits), [savedPrograms, pendingEdits]);
   const programsRef = useRef(initialPrograms);
   const saveQueue = useRef<Record<string, Promise<unknown>>>({});
   const localWriteCount = useRef(0);
@@ -90,14 +98,21 @@ const useProgramsState = (initialPrograms: Program[]) => {
   const patchProgram = useCallback((programId: string, body: Partial<Program>) =>
     enqueueSave(programId, () => sendPatch(programId, body)), [enqueueSave, sendPatch]);
 
-  const saveProgramStructure = useCallback((programId: string, update: (saved: Program) => ProgramStructure) =>
-    enqueueSave(programId, async () => {
-      const saved = programsRef.current.find((p) => p.id === programId);
-      if (!saved) throw new Error(`Program ${programId} not found`);
-      const next = update(saved);
-      const unchanged = sameIds(next.elementIds, saved.elementIds) && sameIds(next.programIds, saved.programIds);
-      return unchanged ? saved : sendPatch(programId, next);
-    }), [enqueueSave, sendPatch]);
+  const saveProgramStructure = useCallback((programId: string, update: (saved: Program) => ProgramStructure) => {
+    const edit = { programId, update };
+    setPendingEdits((edits) => [...edits, edit]);
+    return enqueueSave(programId, async () => {
+      try {
+        const saved = programsRef.current.find((p) => p.id === programId);
+        if (!saved) throw new Error(`Program ${programId} not found`);
+        const next = update(saved);
+        const unchanged = sameIds(next.elementIds, saved.elementIds) && sameIds(next.programIds, saved.programIds);
+        return unchanged ? saved : await sendPatch(programId, next);
+      } finally {
+        setPendingEdits((edits) => edits.filter((e) => e !== edit));
+      }
+    });
+  }, [enqueueSave, sendPatch]);
 
   const replaceVersionInPrograms = useCallback((rootProgramId: string, oldId: string, newId: string) =>
     Promise.all(collectProgramIds(rootProgramId, byId(programsRef.current)).map((id) =>

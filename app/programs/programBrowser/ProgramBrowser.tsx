@@ -29,6 +29,8 @@ type ProgramBrowserProps = {
 
 const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   const pathname = usePathname();
+  // The URL is the source of truth, so Back/Forward and links switch programs too.
+  const selectedProgramId = parseProgramPath(pathname).programId ?? initialProgramId;
   const { userName, canEdit, canUseClaude, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const showsClaude = canUseClaude || needsSignIn;
@@ -37,7 +39,6 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     refreshAll, refreshVersions, cacheProgram, saveProgramStructure, replaceVersionInPrograms,
   } = useProgramData();
   const [actionError, setActionError] = useState<string | null>(null);
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId);
   const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [loadingVersionId, setLoadingVersionId] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
@@ -128,12 +129,6 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     return programs.find((p) => p.programIds.includes(selectedProgramId)) ?? null;
   }, [programs, selectedProgramId]);
 
-  useEffect(() => {
-    if (!selectedProgramId && programs.length > 0) {
-      setSelectedProgramId(programs[0].id);
-    }
-  }, [programs, selectedProgramId]);
-
   // Paths pushed here are recorded so the pathname effect below only reacts to Back/Forward.
   const navigate = useCallback((path: string) => {
     knownPathname.current = path;
@@ -150,12 +145,9 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   }, [clearSelection, resetPanelError]);
 
   const handleProgramSelect = (programId: string | null) => {
-    if (selectedProgramId === programId) {
-      return;
-    }
+    if (!programId || selectedProgramId === programId) return;
     showNothing();
-    setSelectedProgramId(programId);
-    navigate(programId ? `/programs/${programId}` : '/programs');
+    navigate(`/programs/${programId}`);
   };
 
   const showProgramDetails = useCallback(() => {
@@ -266,16 +258,6 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     else showNothing();
   }, [pathname, showNothing, showProgramDetails, openVersion]);
 
-  if (actionError) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {actionError}</p>
-        </div>
-      </div>
-    );
-  }
-
   if (!programs.length) {
     return (
       <div className="min-h-screen p-4">
@@ -321,7 +303,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
             <div className="mb-2">
               <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} />
             </div>
-            {(openError || versionsError) && <p className="text-sm text-red-500 mb-4">{openError || versionsError}</p>}
+            {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
               programMap={programMap}
