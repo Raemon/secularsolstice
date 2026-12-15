@@ -21,6 +21,7 @@ import { useProgram, useProgramData } from '../ProgramDataProvider';
 import useProgramFullVersions from '../../hooks/useProgramFullVersions';
 import { sendJson } from '@/lib/fetchJson';
 import { parseProgramPath } from '../programPaths';
+import { collectProgramIds } from '../programTree';
 
 const ASSISTANT_WIDTH = 'min(440px, 42vw)';
 
@@ -269,7 +270,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     );
   }
 
-  const elementCount = [...collectProgramHierarchy(selectedProgramId)].reduce((count, id) => count + (programMap[id]?.elementIds.length ?? 0), 0);
+  const elementCount = collectProgramIds(selectedProgramId, programMap).reduce((count, id) => count + programMap[id].elementIds.length, 0);
   const canEditProgram = canEdit && !!selectedProgramId && (!isProgramLocked(selectedProgramId) || isAdmin);
   const isPanelOpen = !!loadingVersionId || !!selectedVersion || (isDetailsOpen && canEditProgram);
   const loadingSongTitle = loadingVersionId ? versionMap[loadingVersionId]?.songTitle ?? '' : '';
