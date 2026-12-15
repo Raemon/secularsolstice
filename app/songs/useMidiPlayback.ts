@@ -1,117 +1,79 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { usePianoPlayback } from '../chordmark-converter/usePianoPlayback';
+import { useState, useRef, useCallback } from 'react';
+import type { Midi } from '@tonejs/midi';
+import { useNotePlayback, startAudioDuringClick, type TimedNote } from './useNotePlayback';
 
-type ToneModule = typeof import('tone');
-
-type MidiNote = { name: string; time: number; duration: number; velocity: number };
+type ParsedMidi = { notes: TimedNote[]; totalSeconds: number };
 
 // General MIDI channel 10 is percussion, which a piano can't play
 const PERCUSSION_CHANNEL = 9;
 
-// Parses MIDI files into one list of notes, playing each file after the one before it
-const parseMidiFiles = async (files: ArrayBuffer[]): Promise<{notes: MidiNote[]; duration: number}> => {
+const pianoNotesOf = (midi: Midi, startSeconds: number): TimedNote[] => midi.tracks
+  .filter(track => track.channel !== PERCUSSION_CHANNEL)
+  .flatMap(track => track.notes.map(note => ({
+    pitch: note.name,
+    seconds: startSeconds + note.time,
+    durationSeconds: note.duration,
+    velocity: note.velocity,
+  })));
+
+const parseMidiFilesBackToBack = async (files: ArrayBuffer[]): Promise<ParsedMidi> => {
   const { Midi } = await import('@tonejs/midi');
-  const notes: MidiNote[] = [];
-  let offset = 0;
+  const parsed: ParsedMidi = { notes: [], totalSeconds: 0 };
   for (const file of files) {
     const midi = new Midi(file);
-    for (const track of midi.tracks) {
-      if (track.channel === PERCUSSION_CHANNEL) continue;
-      for (const {name, time, duration, velocity} of track.notes) {
-        notes.push({ name, time: offset + time, duration, velocity });
-      }
-    }
-    offset += midi.duration;
+    parsed.notes.push(...pianoNotesOf(midi, parsed.totalSeconds));
+    parsed.totalSeconds += midi.duration;
   }
-  return { notes, duration: offset };
+  return parsed;
 };
 
-/**
- * Plays MIDI files, one after another, on the shared piano sampler. loadMidi is called on the first play
- * (and again after it changes), so MIDI that has to be fetched or generated costs nothing until someone presses play.
- */
+export const fetchMidiFile = async (url: string): Promise<ArrayBuffer[]> => {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`Failed to load MIDI (${response.status})`);
+  return [await response.arrayBuffer()];
+};
+
+// loadMidi runs once, on the first play. Remount (change the key) to play a different source.
 export const useMidiPlayback = (loadMidi: () => Promise<ArrayBuffer[]>) => {
-  const [isPlaying, setIsPlaying] = useState(false);
   const [isLoadingMidi, setIsLoadingMidi] = useState(false);
   const [midiError, setMidiError] = useState<string | null>(null);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const { isLoading: isLoadingPiano, loadError, loadPiano, getSampler, getTone } = usePianoPlayback();
-  const parsedRef = useRef<Promise<{notes: MidiNote[]; duration: number}> | null>(null);
-  const scheduledIdsRef = useRef<number[]>([]);
-  const intervalRef = useRef<number | null>(null);
+  const [totalSeconds, setTotalSeconds] = useState(0);
 
-  useEffect(() => {
-    parsedRef.current = null;
-    setDuration(0);
-    setMidiError(null);
-  }, [loadMidi]);
+  const { isPlaying, isLoadingPiano, pianoError, currentSeconds, play, stop } = useNotePlayback();
+  const parsedRef = useRef<Promise<ParsedMidi> | null>(null);
 
-  const handleStop = useCallback(() => {
-    if (intervalRef.current) {
-      clearInterval(intervalRef.current);
-      intervalRef.current = null;
-    }
-    const Tone: ToneModule | null = getTone();
-    if (Tone) {
-      scheduledIdsRef.current.forEach(id => Tone.Transport.clear(id));
-      Tone.Transport.stop();
-      Tone.Transport.position = 0;
-    }
-    scheduledIdsRef.current = [];
-    getSampler()?.releaseAll();
-    setIsPlaying(false);
-    setCurrentTime(0);
-  }, [getTone, getSampler]);
-
-  const handlePlay = useCallback(async () => {
-    setMidiError(null);
-    let parsed;
+  const loadParsedMidi = useCallback(async (): Promise<ParsedMidi | null> => {
     setIsLoadingMidi(true);
+    setMidiError(null);
     try {
-      parsedRef.current ??= loadMidi().then(parseMidiFiles);
-      parsed = await parsedRef.current;
+      parsedRef.current ??= loadMidi().then(parseMidiFilesBackToBack);
+      const parsed = await parsedRef.current;
+      if (parsed.notes.length === 0) throw new Error('No playable notes');
+      return parsed;
     } catch (err) {
       parsedRef.current = null;
       setMidiError(err instanceof Error ? err.message : 'Failed to load MIDI');
-      return;
+      return null;
     } finally {
       setIsLoadingMidi(false);
     }
-    if (parsed.notes.length === 0) {
-      setMidiError('No playable notes');
-      return;
-    }
-    setDuration(parsed.duration);
+  }, [loadMidi]);
 
-    const loaded = await loadPiano();
-    const sampler = getSampler();
-    const Tone = getTone();
-    if (!loaded || !sampler || !Tone) return;
-    if (Tone.context.state !== 'running') await Tone.start();
-
-    handleStop();
-    scheduledIdsRef.current = parsed.notes.map(note => Tone.Transport.schedule(time => {
-      sampler.triggerAttackRelease(note.name, note.duration, time, note.velocity);
-    }, note.time));
-    Tone.Transport.start();
-    setIsPlaying(true);
-    intervalRef.current = window.setInterval(() => {
-      const seconds = Tone.Transport.seconds;
-      setCurrentTime(seconds);
-      if (seconds >= parsed.duration) handleStop();
-    }, 100);
-  }, [loadMidi, loadPiano, getSampler, getTone, handleStop]);
-
-  useEffect(() => handleStop, [handleStop]);
+  const handlePlay = useCallback(async () => {
+    startAudioDuringClick();
+    const parsed = await loadParsedMidi();
+    if (!parsed) return;
+    setTotalSeconds(parsed.totalSeconds);
+    await play(parsed.notes, parsed.totalSeconds);
+  }, [loadParsedMidi, play]);
 
   return {
     isPlaying,
     isLoading: isLoadingMidi || isLoadingPiano,
-    currentTime,
-    duration,
-    error: midiError || loadError,
+    currentSeconds,
+    totalSeconds,
+    loadError: midiError || pianoError,
     handlePlay,
-    handleStop,
+    handleStop: stop,
   };
 };

@@ -9,28 +9,21 @@ const formatTime = (seconds: number) => {
   return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, '0')}`;
 };
 
-// A player bar for MIDI. loadMidi must be stable (memoized): it runs on the first play.
-const MidiPlayer = ({loadMidi, trailingControls, children}: {
+// Give it a key that changes with the MIDI source: loadMidi's result is kept for the player's lifetime
+const MidiPlayer = ({loadMidi, trailingControls}: {
   loadMidi: () => Promise<ArrayBuffer[]>;
   trailingControls?: ReactNode;
-  children?: ReactNode;
 }) => {
-  const { isPlaying, isLoading, currentTime, duration, error, handlePlay, handleStop } = useMidiPlayback(loadMidi);
+  const { isPlaying, isLoading, currentSeconds, totalSeconds, loadError, handlePlay, handleStop } = useMidiPlayback(loadMidi);
+
   return (
     <PlayerBar isPlaying={isPlaying} isLoading={isLoading} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
-      {children}
-      {isPlaying && duration > 0 && (
-        <span className="text-gray-400 tabular-nums"><span className="text-gray-100">{formatTime(currentTime)}</span> / {formatTime(duration)}</span>
+      {isPlaying && totalSeconds > 0 && (
+        <span className="text-gray-400 tabular-nums"><span className="text-gray-100">{formatTime(currentSeconds)}</span> / {formatTime(totalSeconds)}</span>
       )}
-      {error && <span className="text-red-400">{error}</span>}
+      {loadError && <span className="text-red-400">{loadError}</span>}
     </PlayerBar>
   );
-};
-
-export const fetchMidiFile = async (url: string): Promise<ArrayBuffer[]> => {
-  const response = await fetch(url);
-  if (!response.ok) throw new Error(`Failed to load MIDI (${response.status})`);
-  return [await response.arrayBuffer()];
 };
 
 export default MidiPlayer;

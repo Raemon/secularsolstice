@@ -1,32 +1,34 @@
-// Browser-side access to the LilyPond conversion server (lilypond-server/)
+// Browser-side client for the LilyPond conversion server (lilypond-server/)
+import { fetchJson, sendJson } from './fetchJson';
 
-// Fetched from /api/config rather than only read from the env, which avoids Turbopack env var caching issues
-export const getLilypondServerUrl = async (): Promise<string | undefined> => {
+let serverUrlLookup: Promise<string | undefined> | null = null;
+
+// Falls back to /api/config because Turbopack can serve a stale NEXT_PUBLIC_ env var
+const lookUpServerUrl = async (): Promise<string | undefined> => {
   if (process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL) return process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-  try {
-    const configRes = await fetch('/api/config');
-    if (configRes.ok) return (await configRes.json()).lilypondServerUrl;
-  } catch (e) {
-    console.warn('Failed to fetch config:', e);
-  }
-  return undefined;
+  const config = await fetchJson<{ lilypondServerUrl?: string }>('/api/config').catch(() => null);
+  return config?.lilypondServerUrl;
 };
 
-const base64ToArrayBuffer = (base64: string): ArrayBuffer => {
-  const bytes = Uint8Array.from(atob(base64), char => char.charCodeAt(0));
-  return bytes.buffer;
+const forgetFailedLookup = (url: string | undefined) => {
+  if (!url) serverUrlLookup = null;
+  return url;
 };
 
-// One MIDI file per score in the LilyPond source, in order
-export const convertLilypondToMidi = async (content: string): Promise<ArrayBuffer[]> => {
-  const serverUrl = await getLilypondServerUrl();
-  if (!serverUrl) throw new Error('No LilyPond server configured');
-  const response = await fetch(`${serverUrl}/convert-midi`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ content }),
-  });
-  const data = await response.json().catch(() => null);
-  if (!response.ok) throw new Error(data?.error || `MIDI conversion failed (${response.status})`);
-  return (data.midis as string[]).map(base64ToArrayBuffer);
+export const getLilypondServerUrl = () => (serverUrlLookup ??= lookUpServerUrl().then(forgetFailedLookup));
+
+const convertLilypond = async <T,>(path: '/convert' | '/convert-midi', content: string): Promise<T> => {
+  const url = await getLilypondServerUrl();
+  if (!url) throw new Error('No LilyPond server configured');
+  return sendJson<T>(`${url}${path}`, 'POST', { content });
 };
+
+const base64ToArrayBuffer = (base64: string) => Uint8Array.from(atob(base64), char => char.charCodeAt(0)).buffer;
+
+// One SVG per page
+export const convertLilypondToSvgs = async (content: string): Promise<string[]> =>
+  (await convertLilypond<{ svgs?: string[] }>('/convert', content)).svgs ?? [];
+
+// One MIDI file per score, in score order
+export const convertLilypondToMidi = async (content: string): Promise<ArrayBuffer[]> =>
+  (await convertLilypond<{ midis: string[] }>('/convert-midi', content)).midis.map(base64ToArrayBuffer);

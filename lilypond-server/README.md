@@ -45,7 +45,7 @@ Converts LilyPond content to SVG.
 
 ### POST /convert-midi
 
-Converts LilyPond content to MIDI for playback. Every score gets a MIDI output (scores that already have a `\midi` block keep theirs), so files without `\midi` blocks play too.
+Converts LilyPond content to MIDI for playback. Every score gets a MIDI output, with repeats played out, so files without `\midi` blocks play too.
 
 **Request:** same as `/convert`.
 

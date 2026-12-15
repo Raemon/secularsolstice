@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, type ReactNode } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
 import Tooltip from '@/app/components/Tooltip';
 import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
-import MidiPlayer, { fetchMidiFile } from './MidiPlayer';
+import MidiPlayer from './MidiPlayer';
+import { fetchMidiFile } from './useMidiPlayback';
+import { getLilypondServerUrl } from '@/lib/lilypondServerClient';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
 
@@ -37,11 +39,6 @@ const TextPreview = ({ url }: { url: string }) => {
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
 };
 
-const MidiFilePlayer = ({ url, trailingControls }: { url: string; trailingControls?: ReactNode }) => {
-  const loadMidi = useCallback(() => fetchMidiFile(url), [url]);
-  return <MidiPlayer loadMidi={loadMidi} trailingControls={trailingControls} />;
-};
-
 const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
   const lowerFilename = filename.toLowerCase();
   const isDirectXml = lowerFilename.endsWith('.mscx') || lowerFilename.endsWith('.mxml') || lowerFilename.endsWith('.mxl');
@@ -56,19 +53,8 @@ const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: s
       setIsConverting(true);
       setError(null);
       try {
-        // Get the lilypond server URL from config (same server handles mscz conversion)
-        let serverUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-        if (!serverUrl) {
-          try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-              const config = await configRes.json();
-              serverUrl = config.lilypondServerUrl;
-            }
-          } catch (e) {
-            console.warn('Failed to fetch config:', e);
-          }
-        }
+        // The LilyPond server also converts .mscz
+        const serverUrl = await getLilypondServerUrl();
         // Fetch the .mscz file
         const response = await fetch(url);
         const blob = await response.blob();
@@ -122,7 +108,7 @@ const FilePreview = ({ url, pathname, version, trailingControls }: { url: string
     case 'text':
       return <TextPreview url={url} />;
     case 'midi':
-      return <MidiFilePlayer url={url} trailingControls={trailingControls} />;
+      return <MidiPlayer key={url} loadMidi={() => fetchMidiFile(url)} trailingControls={trailingControls} />;
     default:
       return null;
   }

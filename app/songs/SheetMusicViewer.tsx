@@ -37,7 +37,6 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
     if (!source || isChordmark) return; // Skip if already chordmark
     const lowerSource = source.toLowerCase();
     const isMusicXmlUrl = lowerSource.endsWith('.mxl') || lowerSource.endsWith('.musicxml') || lowerSource.endsWith('.xml') || lowerSource.endsWith('.mxml');
-    const isMsczUrl = lowerSource.endsWith('.mscz');
     // Check if it's already XML content passed as string (MusicXML or MuseScore format)
     const isXmlContent = typeof musicXml === 'string' && detectMusicXmlFormat(musicXml) !== null;
     if (isXmlContent && musicXml) {
@@ -47,46 +46,6 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
       return;
     }
     if (!url) return;
-    // Handle .mscz files - need to convert via API
-    if (isMsczUrl) {
-      const convertMscz = async () => {
-        try {
-          // Get the lilypond server URL from config
-          let serverUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-          if (!serverUrl) {
-            try {
-              const configRes = await fetch('/api/config');
-              if (configRes.ok) {
-                const config = await configRes.json();
-                serverUrl = config.lilypondServerUrl;
-              }
-            } catch (e) {
-              console.warn('Failed to fetch config:', e);
-            }
-          }
-          // Fetch the .mscz file
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const filename = url.split('/').pop() || 'file.mscz';
-          const file = new File([blob], filename, { type: 'application/x-musescore' });
-          const formData = new FormData();
-          formData.append('file', file);
-          // Use remote server if available, otherwise fall back to local API
-          const endpoint = serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert';
-          const convertResponse = await fetch(endpoint, { method: 'POST', body: formData });
-          if (!convertResponse.ok) return;
-          const xmlContent = await convertResponse.text();
-          setRawXml(xmlContent);
-          const chordmark = convertMusicXmlToChordmark(xmlContent);
-          setXmlChordmark(chordmark);
-        } catch (err) {
-          console.error('Failed to convert .mscz to MusicXML:', err);
-        }
-      };
-      convertMscz();
-      return;
-    }
     if (!isMusicXmlUrl) return;
     const fetchAndConvert = async () => {
       try {

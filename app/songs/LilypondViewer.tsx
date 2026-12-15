@@ -1,19 +1,23 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import ViewModeSelect from '../components/ViewModeSelect';
 import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
-import { convertLilypondToMidi, getLilypondServerUrl } from '@/lib/lilypondServerClient';
+import { convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
-const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondContent: string | undefined, versionId?: string, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
+const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{lilypondContent: string | undefined, versionId?: string, print?: boolean, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
   const [svgs, setSvgs] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('svg');
-  const loadMidi = useCallback(() => convertLilypondToMidi(lilypondContent ?? ''), [lilypondContent]);
+  const [hasServer, setHasServer] = useState(false);
+
+  useEffect(() => {
+    getLilypondServerUrl().then(url => setHasServer(Boolean(url)));
+  }, []);
 
   const extractChordsFromLilypond = (content: string): string[] => {
     const chords: string[] = [];
@@ -78,41 +82,8 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
       setError(null);
 
       try {
-        const lilypondServerUrl = await getLilypondServerUrl();
-        const endpoint = lilypondServerUrl 
-          ? `${lilypondServerUrl}/convert`
-          : '/api/lilypond-to-svg';
-        const isExternalServer = !!lilypondServerUrl;
-
-        console.log('[LilypondViewer] Sending request to', endpoint);
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          ...(isExternalServer 
-            ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: lilypondContent }) }
-            : { body: (() => { const fd = new FormData(); fd.append('content', lilypondContent); return fd; })() }
-        ),
-        });
-
-        console.log('[LilypondViewer] Response status:', response.status, response.statusText);
-
-        if (!response.ok) {
-          const responseText = await response.text();
-          console.error('[LilypondViewer] Error response:', responseText);
-          
-          let errorData;
-          try {
-            errorData = JSON.parse(responseText);
-          } catch {
-            throw new Error(`Server error (${response.status}): ${responseText.substring(0, 200)}`);
-          }
-          
-          console.error('[LilypondViewer] API Error:', errorData);
-          throw new Error(errorData.error || 'Failed to convert LilyPond to SVG');
-        }
-
-        const data = await response.json();
-        console.log('[LilypondViewer] Conversion successful:', data.pageCount, 'pages');
-        const svgArray = data.svgs || [];
+        const svgArray = await convertLilypondToSvgs(lilypondContent);
+        console.log('[LilypondViewer] Conversion successful:', svgArray.length, 'pages');
         setSvgs(svgArray);
 
         if (versionId && svgArray.length > 0) {
@@ -225,7 +196,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
 
   return (
     <div className="w-full">
-      <MidiPlayer loadMidi={loadMidi} />
+      {hasServer && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={() => convertLilypondToMidi(lilypondContent)} />}
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>

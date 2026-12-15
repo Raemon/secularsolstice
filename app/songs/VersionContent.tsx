@@ -56,7 +56,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
     <>
       {standaloneAudioLink}
       {fileType === 'lilypond' && (
-        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} />
+        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} print={print} />
       )}
       {fileType === 'html' && (
         <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
