@@ -9,7 +9,7 @@ import type { SongVersion } from './types';
 import { useSongs } from './SongsContext';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
-import ListDensityToggle, { type ListDensity } from './ListDensityToggle';
+import ListDensityMenu, { type ListDensity } from './ListDensityMenu';
 
 const getLatestVersion = (versions: SongVersion[]) => maxBy(versions, (version) => new Date(version.createdAt).getTime());
 
@@ -86,8 +86,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
       <div className="flex flex-wrap gap-y-2 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 gap-x-3 z-10">
         <SearchInput ref={searchInputRef} searchTerm={searchTerm} onSearchChange={changeSearchTerm} />
         <SortDropdown choices={LIST_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
+        <ListDensityMenu density={density} onChange={setDensity} />
         <NewSongMenu />
-        <ListDensityToggle density={density} onChange={setDensity} />
       </div>
       {filteredSongs.map((song) => (
         <SongItem
