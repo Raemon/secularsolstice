@@ -8,6 +8,7 @@ import { PrintProgramEditorWrapper } from './PrintProgramEditor';
 import { useProgram, useProgramData } from '../../ProgramDataProvider';
 import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
 import { EditIcon, PrintIcon } from '@/app/songs/HeaderActionIcons';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 type PrintProgramProps = {
   programId: string;
@@ -78,7 +79,7 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
               {/* Page 4: Epitaph Page */}
               <div className="w-[5.5in] h-[8.5in] p-[0.5in] box-border flex flex-col justify-center items-center border-r border-dashed border-gray-300 print:border-0">
                 {selectedProgram.printProgramEpitaph && (
-                  <div className="text-center whitespace-pre-wrap font-georgia" dangerouslySetInnerHTML={{__html: selectedProgram.printProgramEpitaph}} />
+                  <div className="text-center whitespace-pre-wrap font-georgia" dangerouslySetInnerHTML={{__html: sanitizeHtml(selectedProgram.printProgramEpitaph)}} />
                 )}
               </div>
               
@@ -94,7 +95,7 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
             <div className="w-[11in] h-[8.5in] my-5 mx-auto shadow-[0_0_10px_rgba(0,0,0,0.1)] bg-white print:shadow-none print:my-0 print:mx-0 print:w-full print:h-full">
               <div className="h-full px-[0.6in] py-[0.4in] box-border" style={{columnCount: 2, columnGap: '0.75in', columnFill: 'auto'}}>
                 {selectedProgram.printProgramForeword && (
-                  <div className="mb-4 whitespace-pre-wrap font-georgia" style={{fontSize: '16px'}} dangerouslySetInnerHTML={{__html: selectedProgram.printProgramForeword}} />
+                  <div className="mb-4 whitespace-pre-wrap font-georgia" style={{fontSize: '16px'}} dangerouslySetInnerHTML={{__html: sanitizeHtml(selectedProgram.printProgramForeword)}} />
                 )}
                 <PrintProgramRenderer
                   program={selectedProgram}

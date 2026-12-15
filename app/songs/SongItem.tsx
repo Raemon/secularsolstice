@@ -1,5 +1,6 @@
 'use client';
 
+import { memo } from 'react';
 import Link from 'next/link';
 import type { Song, SongVersion } from './types';
 import MyTooltip from '@/app/components/Tooltip';
@@ -147,4 +148,5 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
   );
 };
 
-export default SongItem;
+// Memoized: the songs list re-renders every row on each search/sort change otherwise.
+export default memo(SongItem);

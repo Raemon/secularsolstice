@@ -13,6 +13,9 @@ RUN npm install --production
 
 COPY server.js ./
 
+# LilyPond input can run arbitrary Scheme: never as root
+USER node
+
 EXPOSE 3001
 
 CMD ["node", "server.js"]

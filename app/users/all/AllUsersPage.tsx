@@ -1,6 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import useFindShortcut from '@/app/hooks/useFindShortcut';
 import { useUser } from '@/app/contexts/UserContext';
 
 interface User {
@@ -19,6 +20,8 @@ const AllUsersPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFindShortcut(searchInputRef);
 
   useEffect(() => {
     if (!userId || !isAdmin) return;
@@ -83,6 +86,7 @@ const AllUsersPage = () => {
       <div className="flex items-center gap-4 mb-6">
         <h1 className="text-2xl font-bold">All Users ({users.length})</h1>
         <input
+          ref={searchInputRef}
           type="text"
           placeholder="Search users..."
           value={searchQuery}

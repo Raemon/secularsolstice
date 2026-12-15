@@ -1,6 +1,9 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 
-export async function POST() {
+export async function POST(request: Request) {
+  const adminError = await requireAdmin(request);
+  if (adminError) return adminError;
   const githubToken = process.env.GITHUB_TOKEN;
   if (!githubToken) {
     return NextResponse.json({ error: 'GITHUB_TOKEN not configured' }, { status: 500 });

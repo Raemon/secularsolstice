@@ -1,5 +1,6 @@
 'use client';
 import { marked } from 'marked';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 const MarkdownRenderer = ({content, monospace, smallText}: {content: string, monospace?: boolean, smallText?: boolean}) => {
   const renderer = new marked.Renderer();
@@ -10,7 +11,7 @@ const MarkdownRenderer = ({content, monospace, smallText}: {content: string, mon
     <div 
       className={`markdown-content ${smallText ? 'preview' : ''} ${monospace ? 'monospace' : ''}`}
       style={monospace ? { whiteSpace: 'pre-wrap' } : undefined}
-      dangerouslySetInnerHTML={{ __html: marked.parse(content, { breaks: true, renderer }) as string }}
+      dangerouslySetInnerHTML={{ __html: sanitizeHtml(marked.parse(content, { breaks: true, renderer }) as string) }}
     />
   );
 };

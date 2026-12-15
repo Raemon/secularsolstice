@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { authorOf } from '@/lib/adminAuth';
 import { createSong, findVersionBySongTitleAndLabel, listSongsWithVersions, listSongsWithVersionsPaginated, createVersionWithLineage } from '@/lib/songsRepository';
 
 // Serve from cache and revalidate in the background so a stale list never
@@ -56,14 +57,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { title, createdBy, versionLabel, tags, content, slideCredits, programCredits, readme } = body;
+    const createdBy = await authorOf(request, body.createdBy);
+    const { title, versionLabel, tags, content, slideCredits, programCredits, readme } = body;
     const optionalText = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
     
     if (!title || typeof title !== 'string' || !title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
     
-    const song = await createSong(title.trim(), createdBy ?? null, tags);
+    const song = await createSong(title.trim(), createdBy, tags);
     
     let version = null;
     if (versionLabel && typeof versionLabel === 'string' && versionLabel.trim()) {
@@ -71,7 +73,7 @@ export async function POST(request: Request) {
         songId: song.id,
         label: versionLabel.trim(),
         content: optionalText(content),
-        createdBy: createdBy ?? null,
+        createdBy,
         slideCredits: optionalText(slideCredits),
         programCredits: optionalText(programCredits),
       });
@@ -83,7 +85,7 @@ export async function POST(request: Request) {
         songId: song.id,
         label: 'README.md',
         content: readmeContent,
-        createdBy: createdBy ?? null,
+        createdBy,
         slideCredits: null,
         programCredits: null,
       });

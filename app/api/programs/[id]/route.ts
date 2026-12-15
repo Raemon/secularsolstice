@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
-import { getSessionUser, type SessionUser } from '@/lib/session';
+import { getSessionUser } from '@/lib/session';
+import { canLogIn, canModifyLocked } from '@/lib/programAuth';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -15,13 +16,6 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
     return NextResponse.json({error: 'Failed to load program'}, {status: 500});
   }
 }
-
-const checkUserCanModifyLocked = (program: { locked: boolean; createdBy: string | null }, user: SessionUser | null): boolean => {
-  if (!program.locked) return true;
-  if (user?.isAdmin) return true;
-  if (user?.username && program.createdBy === user.username) return true;
-  return false;
-};
 
 export async function PATCH(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -59,7 +53,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     }
 
     // Handle other field updates
-    const canModify = checkUserCanModifyLocked(existingProgram, verifiedUser);
+    const canModify = canModifyLocked(existingProgram, verifiedUser);
     
     // If program is locked and user can't modify it, reject all changes
     if (existingProgram.locked && !canModify) {
@@ -73,6 +67,11 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       if (hasDisallowedKeys) {
         return NextResponse.json({error: 'Can only change locked status on a locked program'}, {status: 403});
       }
+    }
+
+    // Locking makes the locker the owner, so it takes a real account: anyone can get a guest session
+    if (body.locked === true && !existingProgram.locked && !canLogIn(verifiedUser)) {
+      return NextResponse.json({error: 'Sign in with a password or Google to lock a program'}, {status: 401});
     }
 
     // Only admins can change createdBy

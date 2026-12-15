@@ -1,5 +1,5 @@
 const express = require('express');
-const cors = require('cors');
+const crypto = require('crypto');
 const { exec } = require('child_process');
 const { promisify } = require('util');
 const fs = require('fs').promises;
@@ -13,8 +13,44 @@ const app = express();
 // Configure multer for file uploads (store in memory)
 const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 * 1024 * 1024 } });
 
-app.use(cors());
 app.use(express.json({ limit: '10mb' }));
+
+// Only the site's own server calls this (the browser goes through its /api/lilypond proxy), proving it with a secret.
+// LilyPond files can run arbitrary Scheme, so this server must not be open to the world.
+const SECRET = process.env.LILYPOND_SERVER_SECRET;
+if (!SECRET) console.warn('LILYPOND_SERVER_SECRET is not set: accepting requests from anyone');
+const secretMatches = (given) => {
+  if (typeof given !== 'string') return false;
+  const a = Buffer.from(given);
+  const b = Buffer.from(SECRET);
+  return a.length === b.length && crypto.timingSafeEqual(a, b);
+};
+app.use((req, res, next) => {
+  if (!SECRET || req.path === '/health' || secretMatches(req.get('x-lilypond-secret'))) return next();
+  res.status(401).json({ error: 'Unauthorized' });
+});
+
+// LilyPond and MuseScore each want a CPU and a few hundred MB; more at once only makes every request slower
+// (and lets one caller starve the machine), so the rest wait their turn.
+const MAX_CONCURRENT = Number(process.env.MAX_CONCURRENT_CONVERSIONS) || 2;
+const MAX_QUEUED = 20;
+let running = 0;
+const waiting = [];
+const withSlot = async (task) => {
+  if (running >= MAX_CONCURRENT) {
+    if (waiting.length >= MAX_QUEUED) throw Object.assign(new Error('Server busy, try again shortly'), { status: 503 });
+    await new Promise(resolve => waiting.push(resolve));
+  } else {
+    running++;
+  }
+  try {
+    return await task();
+  } finally {
+    const next = waiting.shift();
+    if (next) next(); else running--;
+  }
+};
+const execLimited = (command, options) => withSlot(() => execAsync(command, options));
 
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'lilypond-converter' });
@@ -42,7 +78,7 @@ app.post('/convert-mscz', upload.single('file'), async (req, res) => {
 
     // Run MuseScore with xvfb for headless conversion
     try {
-      await execAsync(`xvfb-run -a mscore3 -o "${outputPath}" "${inputPath}"`, {
+      await execLimited(`xvfb-run -a mscore3 -o "${outputPath}" "${inputPath}"`, {
         cwd: tempDir,
         timeout: 60000,
       });
@@ -81,7 +117,7 @@ app.post('/check', async (req, res) => {
     await fs.writeFile(inputFile, content, 'utf-8');
     // Use -dno-print-pages to skip rendering (faster), still catches syntax errors
     try {
-      const { stdout, stderr } = await execAsync(`lilypond -dno-print-pages -dno-point-and-click "${inputFile}" 2>&1`, {
+      const { stdout, stderr } = await execLimited(`lilypond -dno-print-pages -dno-point-and-click "${inputFile}" 2>&1`, {
         cwd: tempDir,
         timeout: 30000,
       });
@@ -124,7 +160,7 @@ async function runLilypond(source, flags, extension, encoding) {
   try {
     const inputFile = path.join(tempDir, 'input.ly');
     await fs.writeFile(inputFile, source, 'utf-8');
-    await execAsync(`lilypond ${flags} -o "${path.join(tempDir, 'output')}" "${inputFile}"`, { cwd: tempDir, timeout: 120000 });
+    await execLimited(`lilypond ${flags} -o "${path.join(tempDir, 'output')}" "${inputFile}"`, { cwd: tempDir, timeout: 120000 });
     return await readOutputFiles(tempDir, extension, encoding);
   } finally {
     await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});

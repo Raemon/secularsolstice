@@ -5,6 +5,7 @@ import { useState, useEffect } from 'react';
 import { serializeToChordmark, combineChordsAndLyrics } from './utils';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
 import ChordmarkEditor from './ChordmarkEditor';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 const ChordmarkConverter = () => {
   const [inputText, setInputText] = useState('');
@@ -115,7 +116,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Chords Only)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono">
                 {renderedOutputs.htmlChordsOnly ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlChordsOnly) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}
@@ -126,7 +127,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Lyrics Only)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlLyricsOnly ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlLyricsOnly) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}
@@ -137,7 +138,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Full Chart)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlFull ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlFull }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlFull) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}

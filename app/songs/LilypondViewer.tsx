@@ -7,6 +7,7 @@ import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
 import { base64ToArrayBuffer, convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
 import { conversionUrlKey } from '@/lib/conversionKinds';
 import { loadConversion, readJson, useConversion } from './savedConversion';
+import { sanitizeSvg } from '@/lib/sanitizeHtml';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
@@ -154,7 +155,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
           <div 
             key={index} 
             className="w-full [&_svg]:max-w-full [&_svg]:h-auto"
-            dangerouslySetInnerHTML={{ __html: svg }}
+            dangerouslySetInnerHTML={{ __html: sanitizeSvg(svg) }}
           />
         ))}
       </div>
