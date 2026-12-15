@@ -1,11 +1,12 @@
 'use client';
 
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
 import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
 import Tooltip from '../../../components/Tooltip';
+import ProgramActionButton from './ProgramActionButton';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -31,6 +32,8 @@ export type ProgramStructureNodeProps = {
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
+  /** Extra controls for the top-level program, shown on the same line as Add Section / Add song. */
+  rootActions?: ReactNode;
 };
 
 const ProgramStructureNode = ({
@@ -55,6 +58,7 @@ const ProgramStructureNode = ({
   onRemove,
   topLevelProgramTitle,
   isProgramLocked,
+  rootActions,
 }: ProgramStructureNodeProps): ReactElement => {
   const nextTrail = new Set(trail);
   nextTrail.add(current.id);
@@ -94,18 +98,15 @@ const ProgramStructureNode = ({
             </Tooltip>
           )}
         </div>
-      ) : !dragDisabled && (
-        <div className="flex flex-wrap items-center gap-x-6">
-          {onCreateSubprogram && (
-            <button
-              type="button"
-              onClick={() => { void onCreateSubprogram(current.id); }}
-              className="text-sm italic py-1 mt-1 text-gray-400 hover:text-white transition-colors"
-            >
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
+          {!dragDisabled && onCreateSubprogram && (
+            <ProgramActionButton onClick={() => { void onCreateSubprogram(current.id); }} className="mt-1">
               Add Section
-            </button>
+            </ProgramActionButton>
           )}
           {addElementControls}
+          {rootActions}
         </div>
       )}
       <div className="mt-2 flex flex-col">

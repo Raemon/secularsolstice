@@ -524,9 +524,6 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
             <div className="mt-3 mb-8">
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
-            <div className="mb-2">
-              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} />
-            </div>
             {openError && <p className="text-sm text-red-500 mb-4">{openError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
@@ -545,6 +542,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onCreateSubprogram={handleCreateSubprogram}
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
+              rootActions={<ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} />}
             />
             {showsClaude && selectedProgram && (
               <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />
