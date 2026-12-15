@@ -6,7 +6,7 @@ import ProgramActionButton from "./ProgramActionButton";
 type ProgramEditActionsProps = {
   canEdit?: boolean;
   isLocked?: boolean;
-  isEditing?: boolean;
+  isDetailsOpen?: boolean;
   onEditClick: () => void;
 };
 
@@ -17,7 +17,7 @@ export const useShowsEditControls = (canEdit: boolean | undefined, isLocked: boo
   return needsSignIn ? !isLocked : !!canEdit && (!isLocked || isAdmin);
 };
 
-const ProgramEditActions = ({ canEdit, isLocked, isEditing, onEditClick }: ProgramEditActionsProps) => {
+const ProgramEditActions = ({ canEdit, isLocked, isDetailsOpen, onEditClick }: ProgramEditActionsProps) => {
   const editPrompt = useSignInPrompt();
   const { needsSignIn } = editPrompt;
   const showEditControls = useShowsEditControls(canEdit, isLocked);
@@ -26,17 +26,19 @@ const ProgramEditActions = ({ canEdit, isLocked, isEditing, onEditClick }: Progr
     return null;
   }
 
+  const button = (
+    <ProgramActionButton
+      onClick={() => editPrompt.requireSignIn(onEditClick)}
+      aria-pressed={isDetailsOpen}
+      className={`mt-1 ${isDetailsOpen ? 'text-primary' : ''}`}
+    >
+      Edit Metadata
+    </ProgramActionButton>
+  );
+
   return (
     <>
-      <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit program details'} placement="bottom-start">
-        <ProgramActionButton
-          onClick={() => editPrompt.requireSignIn(onEditClick)}
-          aria-pressed={isEditing}
-          className={`mt-1 ${isEditing ? 'text-primary' : ''}`}
-        >
-          Edit Metadata
-        </ProgramActionButton>
-      </Tooltip>
+      {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom-start">{button}</Tooltip> : button}
       {editPrompt.signInModal}
     </>
   );

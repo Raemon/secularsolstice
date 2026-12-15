@@ -32,7 +32,6 @@ export type ProgramStructureNodeProps = {
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
-  /** Extra controls for the top-level program, shown on the same line as Add Section / Add song. */
   rootActions?: ReactNode;
 };
 
