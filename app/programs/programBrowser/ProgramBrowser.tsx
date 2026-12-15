@@ -10,6 +10,7 @@ import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
 import ProgramViews from './ProgramViews';
 import ProgramEditActions from './components/ProgramEditActions';
+import ImportWithClaudeButton from './components/ImportWithClaudeButton';
 import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
@@ -268,6 +269,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     );
   }
 
+  const elementCount = [...collectProgramHierarchy(selectedProgramId)].reduce((count, id) => count + (programMap[id]?.elementIds.length ?? 0), 0);
   const canEditProgram = canEdit && !!selectedProgramId && (!isProgramLocked(selectedProgramId) || isAdmin);
   const isPanelOpen = !!loadingVersionId || !!selectedVersion || (isDetailsOpen && canEditProgram);
   const loadingSongTitle = loadingVersionId ? versionMap[loadingVersionId]?.songTitle ?? '' : '';
@@ -301,7 +303,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
             <div className="mb-2">
-              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} />
+              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} />
             </div>
             {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
@@ -322,6 +324,9 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
             />
+            {showsClaude && selectedProgram && (
+              <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />
+            )}
           </div>  
           {loadingVersionId ? (
             <div className="flex-3 flex-grow min-w-0">

@@ -134,16 +134,7 @@ const tagBracketMetaLines: HtmlTransform = (doc) => {
   });
 };
 
-// A lone measure renders as "|C |"; the bars only help when they separate measures.
-const tagSingleMeasureLines: HtmlTransform = (doc) => {
-  doc.querySelectorAll(CHORD_LINE_SELECTOR).forEach((element) => {
-    if (element.querySelectorAll('.cmBarSeparator').length <= 2) {
-      element.classList.add('cmSingleMeasure');
-    }
-  });
-};
-
-const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines, tagSingleMeasureLines);
+const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines);
 
 const taggedLineIndex = (element: Element | null | undefined) => element?.querySelector('[data-line-index]')?.getAttribute('data-line-index') ?? null;
 
@@ -201,8 +192,8 @@ export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | 
     try {
       let htmlFull = renderSongWithoutMutating(songForRendering, { chartType: 'all', accidentalsType: 'auto', transposeValue });
       let htmlChordsOnly = songForChordsWithMeta 
-        ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue })
-        : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue });
+        ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto', transposeValue })
+        : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto', transposeValue });
       let htmlLyricsOnly = renderSongWithoutMutating(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto', transposeValue });
 
       htmlFull = decorateRenderedHtml(htmlFull, chordLines);

@@ -91,6 +91,7 @@ export async function POST(request: NextRequest) {
       return await handleLogin(existingUser, password, email, currentUserId);
     }
     if (mode === 'register') {
+      if (!email) return NextResponse.json({ error: 'Email is required' }, { status: 400 });
       return await handleRegister(existingUser, username, password, email, currentUserId);
     }
   } catch (error: any) {
