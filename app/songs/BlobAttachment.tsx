@@ -38,7 +38,7 @@ const TextPreview = ({ url }: { url: string }) => {
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
 };
 
-const FilePreview = ({ url, pathname, version, trailingControls }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
+const FilePreview = ({ url, pathname, version, trailingControls, print }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode; print?: boolean }) => {
   const fileType = getFileType(pathname);
   if (!fileType) return <div className="text-gray-400 text-sm py-2">Cannot preview this file type</div>;
   switch (fileType) {
@@ -60,7 +60,7 @@ const FilePreview = ({ url, pathname, version, trailingControls }: { url: string
     case 'text':
       return <TextPreview url={url} />;
     case 'midi':
-      return <MidiViewer key={url} url={url} filename={pathname} version={version} trailingControls={trailingControls} />;
+      return <MidiViewer key={url} url={url} filename={pathname} version={version} trailingControls={trailingControls} print={print} />;
     default:
       return null;
   }
@@ -81,7 +81,7 @@ const DownloadButton = ({filename, downloading, onClick}: {filename: string; dow
   </Tooltip>
 );
 
-const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null }) => {
+const BlobAttachment = ({ blobUrl, defaultExpanded = false, version, print }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null; print?: boolean }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [downloading, setDownloading] = useState(false);
   const filename = (() => {
@@ -121,7 +121,7 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
 
   // Sheet music or MIDI that is the version's only content reads like a chord sheet: no file row, just its player bar.
   if (defaultExpanded && (fileType === 'musicxml' || fileType === 'musescore' || fileType === 'midi')) {
-    return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} />;
+    return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} print={print} />;
   }
 
   return (
@@ -137,7 +137,7 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
       </div>
       {expanded && canPreview && (
         <div className="mt-4">
-          <FilePreview url={blobUrl} pathname={filename} version={version} />
+          <FilePreview url={blobUrl} pathname={filename} version={version} print={print} />
         </div>
       )}
     </div>

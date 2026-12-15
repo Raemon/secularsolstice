@@ -12,15 +12,11 @@ const PERCUSSION_CHANNEL = 9;
 const pitchedTracksOf = (midi: Midi) => midi.tracks.filter(track => track.channel !== PERCUSSION_CHANNEL && track.notes.length > 0);
 
 // LilyPond names its tracks "\\new:" plus the staff's name, if it has one
-const trackNameOf = (track: Midi['tracks'][number], namesSoFar: string[]) => {
-  const name = track.name.replace(/^\\new:/, '').trim() || track.instrument.name || 'Track';
-  const sameNames = namesSoFar.filter(other => other === name || other.startsWith(`${name} `)).length;
-  return sameNames === 0 ? name : `${name} ${sameNames + 1}`;
-};
+const trackNameOf = (track: Midi['tracks'][number]) => track.name.replace(/^\\new:/, '').trim() || track.instrument.name;
 
 const appendMidi = (parsed: ParsedMidi, midi: Midi) => {
   for (const track of pitchedTracksOf(midi)) {
-    const trackIndex = parsed.trackNames.push(trackNameOf(track, parsed.trackNames)) - 1;
+    const trackIndex = parsed.trackNames.push(trackNameOf(track)) - 1;
     parsed.notes.push(...track.notes.map(note => ({
       pitch: note.name,
       midiNumber: note.midi,
@@ -40,8 +36,7 @@ const parseMidiFilesBackToBack = async (files: ArrayBuffer[]): Promise<ParsedMid
   return parsed;
 };
 
-const NO_NOTES: MidiNote[] = [];
-const NO_NAMES: string[] = [];
+const NOT_LOADED: ParsedMidi = { notes: [], trackNames: [], totalSeconds: 0 };
 
 export const fetchMidiFile = async (url: string): Promise<ArrayBuffer[]> => {
   const response = await fetch(url);
@@ -62,7 +57,6 @@ export const useMidiPlayback = (loadMidi: () => Promise<ArrayBuffer[]>) => {
   const parsedRef = useRef<Promise<ParsedMidi> | null>(null);
 
   const loadParsedMidi = useCallback(async (): Promise<ParsedMidi | null> => {
-    setIsLoadingMidi(true);
     setMidiError(null);
     try {
       parsedRef.current ??= loadMidi().then(parseMidiFilesBackToBack);
@@ -74,14 +68,14 @@ export const useMidiPlayback = (loadMidi: () => Promise<ArrayBuffer[]>) => {
       parsedRef.current = null;
       setMidiError(err instanceof Error ? err.message : 'Failed to load MIDI');
       return null;
-    } finally {
-      setIsLoadingMidi(false);
     }
   }, [loadMidi]);
 
   const handlePlay = useCallback(async () => {
     startAudioDuringClick();
+    setIsLoadingMidi(true);
     const parsed = await loadParsedMidi();
+    setIsLoadingMidi(false);
     if (!parsed) return;
     await play(parsed.notes, parsed.totalSeconds);
   }, [loadParsedMidi, play]);
@@ -90,9 +84,7 @@ export const useMidiPlayback = (loadMidi: () => Promise<ArrayBuffer[]>) => {
     isPlaying,
     isLoading: isLoadingMidi || isLoadingPiano,
     currentSeconds,
-    totalSeconds: midi?.totalSeconds ?? 0,
-    notes: midi?.notes ?? NO_NOTES,
-    trackNames: midi?.trackNames ?? NO_NAMES,
+    ...(midi ?? NOT_LOADED),
     loadNotes: loadParsedMidi,
     loadError: midiError || pianoError,
     handlePlay,

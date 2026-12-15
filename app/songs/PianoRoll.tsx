@@ -8,6 +8,8 @@ const PIXELS_PER_SECOND = 48;
 const MIN_HEIGHT = 96;
 const MAX_HEIGHT = 320;
 const IDEAL_ROW_HEIGHT = 7;
+const MIN_ROWS = 12;
+const SECONDS_TO_LEAVE_A_SCROLLING_USER_ALONE = 3;
 const SEMITONES_PER_OCTAVE = 12;
 
 // Categorical colours checked for colour-blind separation on the site's dark background, in a fixed order.
@@ -21,8 +23,9 @@ type Layout = { lowest: number; rows: number; rowHeight: number; width: number; 
 
 const layOut = (notes: MidiNote[], totalSeconds: number): Layout => {
   const pitches = notes.map(note => note.midiNumber);
-  const lowest = Math.min(...pitches) - 1;
-  const rows = Math.max(...pitches) + 1 - lowest + 1;
+  const highest = Math.max(...pitches) + 1;
+  const rows = Math.max(MIN_ROWS, highest - Math.min(...pitches) + 2);
+  const lowest = highest - rows + 1;
   const height = Math.min(MAX_HEIGHT, Math.max(MIN_HEIGHT, rows * IDEAL_ROW_HEIGHT));
   return { lowest, rows, rowHeight: height / rows, width: Math.ceil(totalSeconds * PIXELS_PER_SECOND), height };
 };
@@ -45,7 +48,7 @@ const Notes = memo(({notes, trackNames, layout}: {notes: MidiNote[]; trackNames:
     {lastTrackFirst(notes).map((note, index) => (
       <rect
         key={index}
-        data-note={`${note.pitch} · ${trackNames[note.track]} · ${formatTime(note.seconds)}`}
+        data-note={[note.pitch, trackNames.length > 1 && trackNames[note.track], formatTime(note.seconds)].filter(Boolean).join(' · ')}
         x={note.seconds * PIXELS_PER_SECOND}
         y={rowTop(layout, note.midiNumber) + 0.5}
         width={Math.max(2, note.durationSeconds * PIXELS_PER_SECOND - 1)}
@@ -58,19 +61,24 @@ const Notes = memo(({notes, trackNames, layout}: {notes: MidiNote[]; trackNames:
 ));
 Notes.displayName = 'Notes';
 
-// Scrolls just far enough to keep the playhead in view, leaving most of the width for what comes next
+// Scrolls just far enough to keep the playhead in view, leaving most of the width for what comes next.
+// Someone scrolling the roll themselves is left alone for a few seconds.
 const useFollowPlayhead = (playheadX: number, isPlaying: boolean) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
+  const userScrolledAtRef = useRef(0);
 
   useEffect(() => {
     const scroller = scrollerRef.current;
     if (!scroller) return;
+    const userIsScrolling = Date.now() - userScrolledAtRef.current < SECONDS_TO_LEAVE_A_SCROLLING_USER_ALONE * 1000;
     const isInView = playheadX >= scroller.scrollLeft && playheadX <= scroller.scrollLeft + scroller.clientWidth * 0.8;
     if (!isPlaying) scroller.scrollLeft = 0;
-    else if (!isInView) scroller.scrollLeft = playheadX - scroller.clientWidth * 0.2;
+    else if (!isInView && !userIsScrolling) scroller.scrollLeft = playheadX - scroller.clientWidth * 0.2;
   }, [playheadX, isPlaying]);
 
-  return scrollerRef;
+  const noteUserScroll = () => { userScrolledAtRef.current = Date.now(); };
+
+  return { scrollerRef, noteUserScroll };
 };
 
 const PianoRoll = ({notes, trackNames, totalSeconds, currentSeconds, isPlaying}: {
@@ -82,7 +90,7 @@ const PianoRoll = ({notes, trackNames, totalSeconds, currentSeconds, isPlaying}:
 }) => {
   const [hoveredNote, setHoveredNote] = useState<string | null>(null);
   const playheadX = currentSeconds * PIXELS_PER_SECOND;
-  const scrollerRef = useFollowPlayhead(playheadX, isPlaying);
+  const { scrollerRef, noteUserScroll } = useFollowPlayhead(playheadX, isPlaying);
 
   const layout = useMemo(() => (notes.length > 0 ? layOut(notes, totalSeconds) : null), [notes, totalSeconds]);
 
@@ -90,10 +98,10 @@ const PianoRoll = ({notes, trackNames, totalSeconds, currentSeconds, isPlaying}:
 
   return (
     <div>
-      <div ref={scrollerRef} className="overflow-x-auto rounded-md bg-white/5">
+      <div ref={scrollerRef} onWheel={noteUserScroll} onPointerDown={noteUserScroll} onTouchMove={noteUserScroll} className="overflow-x-auto rounded-md bg-white/5">
         <svg
           role="img"
-          aria-label={`Piano roll: ${notes.length} notes over ${formatTime(totalSeconds)}`}
+          aria-label={`Piano roll: ${notes.length} ${notes.length === 1 ? 'note' : 'notes'} over ${formatTime(totalSeconds)}`}
           width={layout.width}
           height={layout.height}
           className="block"
