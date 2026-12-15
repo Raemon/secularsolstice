@@ -2,8 +2,7 @@
 import CaretDown from '@/app/components/CaretDown';
 import React, { useState } from 'react';
 import Link from 'next/link';
-import VersionContent, { getAudioLinkUrl } from '@/app/songs/VersionContent';
-import AudioLink from '@/app/songs/AudioLink';
+import VersionContent from '@/app/songs/VersionContent';
 import ScriptFilterMenu from './ScriptFilterMenu';
 import { TableOfContents } from './TableOfContents';
 import type { SongVersion } from '@/app/songs/types';
@@ -227,7 +226,6 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
 
           if (entry.type === 'version') {
             const { version } = entry;
-            const audioLinkUrl = getAudioLinkUrl(version);
 
             return (
               <div 
@@ -246,9 +244,8 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
                         </span>
                       </Link>
                     </h3>
-                    {audioLinkUrl && <div className="shrink-0 print:hidden"><AudioLink url={audioLinkUrl} showLabel labelText="Audio" /></div>}
                   </div>
-                  <VersionContent version={version} print={true} hideAudioLink />
+                  <VersionContent version={version} print={true} />
                 </div>
                 <div className="print-song-spacer"></div>
               </div>

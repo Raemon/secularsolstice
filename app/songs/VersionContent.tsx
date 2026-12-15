@@ -16,8 +16,8 @@ import { SUPPORTED_EXTENSIONS } from './types';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 
-// Audio that can't be played inline is linked instead. Chordmark puts the link in its player bar;
-// everything without a player bar gets this labelled link above the content.
+// Audio that can't be played inline is linked instead. Chordmark puts the link in its player bar
+// (or, in print mode, next to transpose); everything else gets this labelled link above the content.
 const StandaloneAudioLink = ({url}: {url: string | null}) => {
   if (!url) return null;
   return <div className="print:hidden"><AudioLink url={url} showLabel /></div>;
@@ -47,7 +47,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
         print={print}
         renderedContent={renderedContent}
         playerTrailingControls={audioLinkUrl && <AudioLink url={audioLinkUrl} />}
-        withoutPlayer={standaloneAudioLink}
+        withoutPlayer={print ? audioLinkUrl && <AudioLink url={audioLinkUrl} showLabel labelText="Audio" /> : standaloneAudioLink}
       />
     );
   }
@@ -134,18 +134,16 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
 };
 
 // A version's audio that can't be played inline (a page, or a file type the audio element can't play) is linked instead
-export const getAudioLinkUrl = (version: SongVersion): string | null => {
+const getAudioLinkUrl = (version: SongVersion): string | null => {
   const audioUrl = version.audioUrl || '';
   const normalizedAudioUrl = audioUrl.toLowerCase();
   const isAudioFile = AUDIO_EXTENSIONS.some(ext => normalizedAudioUrl.endsWith(ext));
   return audioUrl && !isAudioFile ? audioUrl : null;
 };
 
-// With hideAudioLink the caller renders the audio link itself (see getAudioLinkUrl)
-const VersionContent = ({version, print, hideAudioLink}: {
+const VersionContent = ({version, print}: {
   version: SongVersion;
   print?: boolean;
-  hideAudioLink?: boolean;
 }) => {
   const hasAudio = Boolean(version.audioUrl);
   const hasSlidesMovie = Boolean(version.slidesMovieUrl);
@@ -159,7 +157,7 @@ const VersionContent = ({version, print, hideAudioLink}: {
   const movieUrl = version.slidesMovieUrl || '';
   const normalizedMovieUrl = movieUrl.toLowerCase();
   const isVideoFile = normalizedMovieUrl ? SUPPORTED_EXTENSIONS.video.some(ext => normalizedMovieUrl.endsWith(`.${ext}`)) : false;
-  const audioLinkUrl = hideAudioLink ? null : getAudioLinkUrl(version);
+  const audioLinkUrl = getAudioLinkUrl(version);
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
     return <p className="text-gray-400 text-xs">No stored content for this version.</p>;

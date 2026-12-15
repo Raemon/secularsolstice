@@ -247,7 +247,7 @@ const ChordmarkRenderer = ({
   renderedContent?: {htmlFull?: string; htmlChordsOnly?: string; htmlLyricsOnly?: string; slides?: string; [key: string]: string | undefined} | null;
   /** Shown at the end of the player bar. */
   playerTrailingControls?: ReactNode;
-  /** Shown instead when there is no player bar (print mode, or a song with no chords). */
+  /** Shown instead when there is no player bar: next to transpose in print mode, in the bar's place for a song with no chords. */
   withoutPlayer?: ReactNode;
   /** Shown before the view dropdown, when chordmark is itself one view of something else. */
   leadingViewControls?: ReactNode;
@@ -341,7 +341,7 @@ const ChordmarkRenderer = ({
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
-      {print ? withoutPlayer : <ChordmarkPlayer
+      {!print && <ChordmarkPlayer
         parsedSong={parsedSong.song} 
         onLineChange={setCurrentLineIndex}
         bpm={bpm}
@@ -364,7 +364,12 @@ const ChordmarkRenderer = ({
           {leadingViewControls}
           <ViewModeSelect value={mode} options={VIEW_MODES} onChange={setMode} />
         </div>
-        {!hasPlayerBar && transposeControls}
+        {!hasPlayerBar && (
+          <div className="flex items-center gap-4">
+            {transposeControls}
+            {print && withoutPlayer}
+          </div>
+        )}
       </div>
       <div
         ref={contentRef}
