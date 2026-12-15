@@ -5,7 +5,8 @@ import ViewModeSelect from '../components/ViewModeSelect';
 import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
 import { base64ToArrayBuffer, convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
-import { convertOnce, useConversion } from './savedConversion';
+import { conversionUrlKey } from '@/lib/conversionKinds';
+import { loadConversion, readJson, useConversion } from './savedConversion';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
@@ -16,10 +17,6 @@ const parseSavedSvgs = (saved: string | undefined): string[] | null => {
     return null;
   }
 };
-
-// The server saves SVGs on the version when it is created, so they usually arrive with it
-const renderSvgs = async (lilypondContent: string, versionId: string | undefined, saved: string | undefined): Promise<string[]> =>
-  parseSavedSvgs(saved) ?? convertOnce(versionId, 'lilypond', lilypondContent, () => convertLilypondToSvgs(lilypondContent));
 
 const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{lilypondContent: string | undefined, versionId?: string, print?: boolean, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
   const [viewMode, setViewMode] = useState<ViewMode>('svg');
@@ -54,19 +51,35 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
     return chords;
   };
 
-  // The legacy format stored the SVGs as the whole of renderedContent
+  const content = lilypondContent ?? '';
+
+  const loadSvgs = () => loadConversion({
+    versionId,
+    kind: 'lilypondSvg',
+    renderedContent,
+    read: readJson<string[]>,
+    convertInBrowser: () => convertLilypondToSvgs(content),
+  });
+
+  const loadMidi = async () => {
+    const midis = await loadConversion({
+      versionId,
+      kind: 'lilypondMidi',
+        renderedContent,
+      read: readJson<string[]>,
+      convertInBrowser: () => convertLilypondToMidi(content),
+    });
+    return midis.map(base64ToArrayBuffer);
+  };
+
+  // SVGs used to be saved inside renderedContent, and before that as the whole of it
   const savedSvgs = renderedContent?.lilypond ?? renderedContent?.legacy;
   const svgSource = lilypondContent?.trim() && viewMode === 'svg' ? `${versionId}:${Boolean(savedSvgs)}:${lilypondContent}` : null;
-  const { value: svgs, error, isConverting } = useConversion(svgSource, () => renderSvgs(lilypondContent ?? '', versionId, savedSvgs));
+  const { value: svgs, error, isConverting } = useConversion(svgSource, async () => parseSavedSvgs(savedSvgs) ?? loadSvgs());
 
   if (!lilypondContent || lilypondContent.trim() === '') {
     return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
   }
-
-  const loadMidi = async () => {
-    const midis = await convertOnce(versionId, 'lilypondMidi', lilypondContent, () => convertLilypondToMidi(lilypondContent));
-    return midis.map(base64ToArrayBuffer);
-  };
 
   const viewModeOptions: { id: ViewMode; label: string }[] = [
     { id: 'svg', label: 'Sheet Music' },
@@ -150,7 +163,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
 
   return (
     <div className="w-full">
-      {hasServer && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
+      {(hasServer || renderedContent?.[conversionUrlKey('lilypondMidi')]) && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>

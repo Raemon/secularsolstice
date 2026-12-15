@@ -39,20 +39,22 @@ app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'lilypond-converter' });
 });
 
-// Convert MuseScore (.mscz) to MusicXML
+// Convert a MuseScore (.mscz) or MIDI (.mid, .midi) file to MusicXML. Named for the first format it took.
+const MUSICXML_SOURCE_EXTENSIONS = ['.mscz', '.mid', '.midi'];
+
 app.post('/convert-mscz', upload.single('file'), async (req, res) => {
   let tempDir = null;
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file provided' });
     }
-    const originalName = req.file.originalname || 'input.mscz';
-    if (!originalName.toLowerCase().endsWith('.mscz')) {
-      return res.status(400).json({ error: 'File must be a .mscz file' });
+    const extension = path.extname(req.file.originalname || '').toLowerCase();
+    if (!MUSICXML_SOURCE_EXTENSIONS.includes(extension)) {
+      return res.status(400).json({ error: 'File must be a .mscz or MIDI file' });
     }
 
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'musescore-'));
-    const inputPath = path.join(tempDir, 'input.mscz');
+    const inputPath = path.join(tempDir, `input${extension}`);
     const outputPath = path.join(tempDir, 'output.musicxml');
 
     await fs.writeFile(inputPath, req.file.buffer);

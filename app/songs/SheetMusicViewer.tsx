@@ -17,7 +17,7 @@ const VIEW_MODES: {id: ViewMode, label: string}[] = [
   { id: 'raw-mxml', label: 'Raw MusicXML' },
 ];
 
-const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode}) => {
+const SheetMusicViewer = ({musicXml, url, version, trailingControls, withoutPlayer}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode; withoutPlayer?: boolean}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const osmdRef = useRef<any>(null);
@@ -91,6 +91,7 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
         if (cancelled) return;
 
         // Render after successful load
+        if (osmd.Sheet?.TitleString === 'Untitled Score') osmd.setOptions({ drawTitle: false });
         osmd.zoom = 0.75;
         osmd.render();
         setIsLoading(false);
@@ -139,12 +140,14 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
 
   return (
     <div>
-      <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
-        {isPlaying && totalBeats > 0 && (
-          <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
-        )}
-        {loadError && <span className="text-red-400">{loadError}</span>}
-      </PlayerBar>
+      {!withoutPlayer && (
+        <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
+          {isPlaying && totalBeats > 0 && (
+            <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
+          )}
+          {loadError && <span className="text-red-400">{loadError}</span>}
+        </PlayerBar>
+      )}
       {viewSelect && <div className="mb-2">{viewSelect}</div>}
       {viewMode === 'sheet-music' && (
         <>

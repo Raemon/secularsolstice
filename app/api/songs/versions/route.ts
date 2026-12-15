@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createVersionWithLineage, getVersionById, mergeVersionRenderedContent } from '@/lib/songsRepository';
-import { processVersionLilypondIfNeeded } from '@/lib/lilypondRenderer';
+import { processVersionLilypondIfNeeded } from '@/lib/savedConversions';
 
 export async function POST(request: Request) {
   try {

@@ -23,6 +23,7 @@ export const API_ROUTES: RouteEntry[] = [
   { path: '/api/songs/versions/batch', methods: 'POST', note: '{versionIds: string[]}', load: () => import('@/app/api/songs/versions/batch/route') },
   { path: '/api/songs/versions/[id]', methods: 'GET', note: '?includeContent=true for content; also returns the previous versions chain', load: () => import('@/app/api/songs/versions/[id]/route') },
   { path: '/api/songs/versions/[id]/content', methods: 'GET', note: 'content and rendered content', load: () => import('@/app/api/songs/versions/[id]/content/route') },
+  { path: '/api/songs/versions/[id]/conversions', methods: 'POST', note: '{kind: lilypondSvg|lilypondMidi|musicXml} -> {url}', load: () => import('@/app/api/songs/versions/[id]/conversions/route') },
   { path: '/api/songs/versions/[id]/rendered-content', methods: 'PATCH', note: '{renderedContent}', load: () => import('@/app/api/songs/versions/[id]/rendered-content/route') },
   { path: '/api/songs/versions/[id]/archive', methods: 'POST', note: 'archive (soft delete) a version', load: () => import('@/app/api/songs/versions/[id]/archive/route') },
   { path: '/api/song-versions', methods: 'GET', note: 'every non-archived version: id, songId, label, songTitle, tags', load: () => import('@/app/api/song-versions/route') },

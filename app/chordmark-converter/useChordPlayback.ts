@@ -144,6 +144,8 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     }, interval);
   }, [clearMetronome, getMetronomePlayer]);
   
+  const { claimTransport, ownsTransport } = useTransportClaim();
+
   const handleStop = useCallback(() => {
     clearUpdateInterval();
     
@@ -160,8 +162,10 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     clearScheduledEvents(Tone);
     clearMetronome(Tone);
     
-    Tone.Transport.stop();
-    Tone.Transport.position = 0;
+    if (ownsTransport()) {
+      Tone.Transport.stop();
+      Tone.Transport.position = 0;
+    }
     
     if (synth) {
       synth.releaseAll();
@@ -170,7 +174,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     setIsPlaying(false);
     setCurrentChordSymbol(null);
     setCurrentLineIndex(null);
-  }, [clearScheduledEvents, clearUpdateInterval, clearMetronome, getTone, getSampler]);
+  }, [clearScheduledEvents, clearUpdateInterval, clearMetronome, getTone, getSampler, ownsTransport]);
   
   const updateCurrentChord = useCallback(() => {
     const Tone = getTone();
@@ -207,8 +211,6 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     };
   }, [isPlaying, updateCurrentChord, clearUpdateInterval]);
   
-  const claimTransport = useTransportClaim(handleStop);
-
   const handlePlay = async () => {
     if (chordEvents.length === 0) return;
     
@@ -225,7 +227,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     
     // Stop any previous playback
     handleStop();
-    claimTransport();
+    claimTransport(handleStop);
     
     // Set BPM
     Tone.Transport.bpm.value = bpm;

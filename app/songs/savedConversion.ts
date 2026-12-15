@@ -1,47 +1,51 @@
 import { useEffect, useRef, useState } from 'react';
-import { fetchJson, sendJson } from '@/lib/fetchJson';
-import type { SavedConversionKey } from '@/lib/songsRepository';
+import { sendJson } from '@/lib/fetchJson';
+import { conversionUrlKey, type ConversionKind } from '@/lib/conversionKinds';
+import type { RenderedContent } from './types';
 
 const conversionsThisSession = new Map<string, Promise<unknown>>();
 
-const savedConversionUrl = (versionId: string) => `/api/songs/versions/${versionId}/rendered-content`;
-
-const loadSaved = async <T,>(versionId: string, key: SavedConversionKey): Promise<T | null> => {
-  try {
-    const { value } = await fetchJson<{ value: string | null }>(`${savedConversionUrl(versionId)}?key=${key}`);
-    return JSON.parse(value ?? 'null');
-  } catch {
-    return null;
-  }
-};
-
-const save = (versionId: string, key: SavedConversionKey, value: unknown) =>
-  sendJson(savedConversionUrl(versionId), 'PATCH', { renderedContent: { [key]: JSON.stringify(value) } })
-    .catch(err => console.error(`Failed to save ${key} conversion:`, err));
-
-const isEmpty = (value: unknown) => Array.isArray(value) && value.length === 0;
-
-const convertAndSave = async <T,>(versionId: string, key: SavedConversionKey, convert: () => Promise<T>): Promise<T> => {
-  const saved = await loadSaved<T>(versionId, key);
-  if (saved !== null) return saved;
-  const converted = await convert();
-  if (!isEmpty(converted)) void save(versionId, key, converted);
-  return converted;
+type SavedConversion<T> = {
+  versionId: string | undefined;
+  kind: ConversionKind;
+  /** The version's, which holds the conversion's URL if it has been converted before. */
+  renderedContent: RenderedContent | null | undefined;
+  read: (response: Response) => Promise<T>;
+  /** For versions that aren't saved yet, and for when the server can't convert. */
+  convertInBrowser: () => Promise<T>;
 };
 
 const isSavedVersion = (versionId?: string): versionId is string => Boolean(versionId) && versionId !== 'new';
 
-// Converts a version's source (its content or blob URL) at most once: the result is saved on the version for next time
-export const convertOnce = <T,>(versionId: string | undefined, key: SavedConversionKey, source: string, convert: () => Promise<T>): Promise<T> => {
-  if (!isSavedVersion(versionId)) return convert();
+const requestConversionUrl = async (versionId: string, kind: ConversionKind) =>
+  (await sendJson<{ url: string }>(`/api/songs/versions/${versionId}/conversions`, 'POST', { kind })).url;
 
-  const sessionKey = `${versionId}:${key}:${source}`;
-  const conversion = conversionsThisSession.get(sessionKey) ?? convertAndSave(versionId, key, convert);
-  conversionsThisSession.set(sessionKey, conversion);
-  const forget = () => conversionsThisSession.delete(sessionKey);
-  conversion.then(value => isEmpty(value) && forget(), forget);
-  return conversion as Promise<T>;
+const fetchSaved = async <T,>(versionId: string, { kind, renderedContent, read }: SavedConversion<T>): Promise<T> => {
+  const response = await fetch(renderedContent?.[conversionUrlKey(kind)] ?? await requestConversionUrl(versionId, kind));
+  if (!response.ok) throw new Error(`Failed to load saved ${kind} (${response.status})`);
+  return read(response);
 };
+
+const convertInBrowserInstead = <T,>({ kind, convertInBrowser }: SavedConversion<T>) => (err: unknown) => {
+  console.warn(`No saved ${kind}, converting in the browser:`, err);
+  return convertInBrowser();
+};
+
+// A version's conversion, which the server makes once, keeps in blob storage and shares between identical sources
+export const loadConversion = <T,>(conversion: SavedConversion<T>): Promise<T> => {
+  const { versionId, kind, convertInBrowser } = conversion;
+  if (!isSavedVersion(versionId)) return convertInBrowser();
+
+  const sessionKey = `${versionId}:${kind}`;
+  const loading = conversionsThisSession.get(sessionKey) ?? fetchSaved(versionId, conversion).catch(convertInBrowserInstead(conversion));
+  conversionsThisSession.set(sessionKey, loading);
+  loading.catch(() => conversionsThisSession.delete(sessionKey));
+  return loading as Promise<T>;
+};
+
+export const readJson = <T,>(response: Response) => response.json() as Promise<T>;
+
+export const readText = (response: Response) => response.text();
 
 type Conversion<T> = { value: T | null; error: string | null; isConverting: boolean };
 

@@ -1,23 +1,21 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useRef } from 'react';
 
 type Owner = { stop: () => void };
 
 let owner: Owner | null = null;
 
-// Tone.Transport is global, so a player claims it before scheduling, which stops the player that had it
-export const useTransportClaim = (stop: () => void) => {
-  const self = useRef<Owner>({ stop });
+// Tone.Transport is global. A player claims it before scheduling, which stops the player that had it,
+// and a player may only stop or rewind the Transport while it owns it.
+export const useTransportClaim = () => {
+  const self = useRef<Owner>({ stop: () => {} });
 
-  useEffect(() => {
-    self.current.stop = stop;
-  }, [stop]);
-
-  useEffect(() => () => {
-    if (owner === self.current) owner = null;
-  }, []);
-
-  return useCallback(() => {
+  const claimTransport = useCallback((stop: () => void) => {
     if (owner !== self.current) owner?.stop();
+    self.current.stop = stop;
     owner = self.current;
   }, []);
+
+  const ownsTransport = useCallback(() => owner === self.current, []);
+
+  return { claimTransport, ownsTransport };
 };

@@ -3,7 +3,7 @@ import { promises as fs } from 'fs';
 import { put } from '@vercel/blob';
 import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, getLatestVersionBySongTitle, getLatestVersionIdForSong, addSongTags } from './songsRepository';
 import { createProgram, getProgramById, getProgramByTitle, updateProgramElementIds, type ProgramRecord } from './programsRepository';
-import { processVersionLilypondIfNeeded } from './lilypondRenderer';
+import { processVersionLilypondIfNeeded } from './savedConversions';
 import sql from './db';
 import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';

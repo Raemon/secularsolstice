@@ -7,8 +7,8 @@ import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
 import MidiPlayer from './MidiPlayer';
 import { fetchMidiFile } from './useMidiPlayback';
-import { convertMsczToMusicXml } from '@/lib/lilypondServerClient';
-import { convertOnce, useConversion } from './savedConversion';
+import { convertUrlToMusicXml } from '@/lib/lilypondServerClient';
+import { loadConversion, readText, useConversion } from './savedConversion';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
 
@@ -40,19 +40,25 @@ const TextPreview = ({ url }: { url: string }) => {
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
 };
 
-const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
-  const lowerFilename = filename.toLowerCase();
-  const isDirectXml = lowerFilename.endsWith('.mscx') || lowerFilename.endsWith('.mxml') || lowerFilename.endsWith('.mxl');
-  // .mscx, .mxml, and .mxl files can be passed directly to SheetMusicViewer without conversion
-  const { value: musicXml, error, isConverting } = useConversion(isDirectXml ? null : url, () => (
-    convertOnce(version?.id, 'musicXml', url, () => convertMsczToMusicXml(url, filename))
-  ));
+// Sheet music for files that MuseScore converts to MusicXML: .mscz, and MIDI, which brings its own player
+const ConvertedSheetMusic = ({ url, filename, version, trailingControls, player }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode; player?: ReactNode }) => {
+  const { value: musicXml, error, isConverting } = useConversion(url, () => loadConversion({
+    versionId: version?.id,
+    kind: 'musicXml',
+    renderedContent: version?.renderedContent,
+    read: readText,
+    convertInBrowser: () => convertUrlToMusicXml(url, filename),
+  }));
+  const controls = player ? null : trailingControls;
 
-  if (isDirectXml) return <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />;
-  if (isConverting) return <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting MuseScore file... {trailingControls}</div>;
-  if (error) return <div className="flex items-center justify-between gap-4 text-red-400 text-xs py-2">Conversion error: {error} {trailingControls}</div>;
-  if (!musicXml) return null;
-  return <SheetMusicViewer musicXml={musicXml} version={version} trailingControls={trailingControls} />;
+  return (
+    <>
+      {player}
+      {isConverting && <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting to sheet music... {controls}</div>}
+      {error && <div className="flex items-center justify-between gap-4 text-red-400 text-xs py-2">Conversion error: {error} {controls}</div>}
+      {musicXml && <SheetMusicViewer musicXml={musicXml} version={version} trailingControls={controls} withoutPlayer={Boolean(player)} />}
+    </>
+  );
 };
 
 const FilePreview = ({ url, pathname, version, trailingControls }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
@@ -70,11 +76,18 @@ const FilePreview = ({ url, pathname, version, trailingControls }: { url: string
     case 'musicxml':
       return <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />;
     case 'musescore':
-      return <MuseScorePreview url={url} filename={pathname} version={version} trailingControls={trailingControls} />;
+      // .mscx is MuseScore's uncompressed XML, which SheetMusicViewer reads directly
+      return pathname.toLowerCase().endsWith('.mscx')
+        ? <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />
+        : <ConvertedSheetMusic url={url} filename={pathname} version={version} trailingControls={trailingControls} />;
     case 'text':
       return <TextPreview url={url} />;
     case 'midi':
-      return <MidiPlayer key={url} loadMidi={() => fetchMidiFile(url)} trailingControls={trailingControls} />;
+      return (
+        <ConvertedSheetMusic url={url} filename={pathname} version={version} player={
+          <MidiPlayer key={url} loadMidi={() => fetchMidiFile(url)} trailingControls={trailingControls} />
+        } />
+      );
     default:
       return null;
   }

@@ -82,7 +82,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
         s.title as song_title,
         v.label,
         v.content,
-        v.rendered_content - 'lilypondMidi' - 'musicXml' as rendered_content,
+        v.rendered_content,
         s.tags
       from song_versions v
       join songs s on v.song_id = s.id

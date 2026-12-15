@@ -1,11 +1,12 @@
-// Browser-side client for the LilyPond conversion server (lilypond-server/)
+// Client for the LilyPond conversion server (lilypond-server/), usable in the browser and on our own server
 import { fetchJson, sendJson } from './fetchJson';
 
 let serverUrlLookup: Promise<string | undefined> | null = null;
 
-// Falls back to /api/config because Turbopack can serve a stale NEXT_PUBLIC_ env var
+// The browser falls back to /api/config because Turbopack can serve a stale NEXT_PUBLIC_ env var
 const lookUpServerUrl = async (): Promise<string | undefined> => {
-  if (process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL) return process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+  const configured = process.env.LILYPOND_SERVER_URL || process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+  if (configured || typeof window === 'undefined') return configured;
   const config = await fetchJson<{ lilypondServerUrl?: string }>('/api/config');
   return config.lilypondServerUrl || undefined;
 };
@@ -43,14 +44,17 @@ const conversionError = async (response: Response) => {
   }
 };
 
-// The LilyPond server also converts MuseScore files; without one, the local /api/convert does
-export const convertMsczToMusicXml = async (msczUrl: string, filename: string): Promise<string> => {
+// The server's MuseScore converts .mscz and MIDI files; without a server, the browser has /api/convert for .mscz
+export const convertFileToMusicXml = async (file: Blob, filename: string): Promise<string> => {
   const serverUrl = await getLilypondServerUrl();
-  const mscz = await (await fetch(msczUrl)).blob();
+  if (!serverUrl && typeof window === 'undefined') throw new Error('No LilyPond server configured');
   const formData = new FormData();
-  formData.append('file', new File([mscz], filename, { type: 'application/x-musescore' }));
+  formData.append('file', file, filename);
 
   const response = await fetch(serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert', { method: 'POST', body: formData });
   if (!response.ok) throw await conversionError(response);
   return response.text();
 };
+
+export const convertUrlToMusicXml = async (fileUrl: string, filename: string): Promise<string> =>
+  convertFileToMusicXml(await (await fetch(fileUrl)).blob(), filename);

@@ -169,7 +169,7 @@ const versionSelectColumns = () => sql`
   v.previous_version_id as "previousVersionId",
   v.next_version_id as "nextVersionId",
   v.original_version_id as "originalVersionId",
-  v.rendered_content - 'lilypondMidi' - 'musicXml' as "renderedContent",
+  v.rendered_content as "renderedContent",
   v.archived as "archived",
   v.list_archived as "listArchived",
   v.created_by as "createdBy",
@@ -198,7 +198,7 @@ const songVersionJoinColumns = () => sql`
   v.previous_version_id,
   v.next_version_id,
   v.original_version_id,
-  v.rendered_content - 'lilypondMidi' - 'musicXml' as rendered_content,
+  v.rendered_content,
   v.bpm,
   v.transpose,
   v.archived,
@@ -311,7 +311,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
       v.previous_version_id,
       v.next_version_id,
       v.original_version_id,
-      v.rendered_content - 'lilypondMidi' - 'musicXml' as rendered_content,
+      v.rendered_content,
       v.bpm,
       v.transpose,
       v.archived,
@@ -465,7 +465,7 @@ export const getVersionByIdWithoutContent = async (versionId: string): Promise<S
 // Get just the content and renderedContent for a version (for lazy loading)
 export const getVersionContent = async (versionId: string): Promise<{ content: string | null; renderedContent: RenderedContent | null } | null> => {
   const rows = await sql`
-    select content, rendered_content - 'lilypondMidi' - 'musicXml' as "renderedContent"
+    select content, rendered_content as "renderedContent"
     from song_versions
     where id = ${versionId} and archived = false
   `;
@@ -593,14 +593,6 @@ export const updateVersion = async (versionId: string, updates: { label?: string
   const typedRows = rows as SongVersionResult[];
   if (typedRows.length === 0) throw new Error(`Version ${versionId} not found`);
   return typedRows[0];
-};
-
-// Of these, lilypondMidi and musicXml are left out wherever versions are loaded, being too heavy to ship with every list
-export type SavedConversionKey = 'lilypond' | 'lilypondMidi' | 'musicXml';
-
-export const getSavedConversion = async (versionId: string, key: SavedConversionKey): Promise<string | null> => {
-  const rows = await sql`select rendered_content->>${key} as value from song_versions where id = ${versionId}`;
-  return (rows[0] as { value: string | null } | undefined)?.value ?? null;
 };
 
 // Merges into rendered_content, so that saving one rendering keeps the others

@@ -14,7 +14,6 @@ export const useNotePlayback = () => {
 
   const { isLoading, loadError, loadPiano, getSampler, getTone } = usePianoPlayback();
 
-  const isPlayingRef = useRef(false);
   const scheduledIdsRef = useRef<number[]>([]);
   const progressTimerRef = useRef<number | null>(null);
   const isUnmountedRef = useRef(false);
@@ -24,23 +23,21 @@ export const useNotePlayback = () => {
     progressTimerRef.current = null;
   }, []);
 
-  // Only the playing player may reset the Transport: an idle one would cut off whoever is playing
+  const { claimTransport, ownsTransport } = useTransportClaim();
+
   const stop = useCallback(() => {
     stopProgressTimer();
     const Tone = getTone();
     scheduledIdsRef.current.forEach(id => Tone?.Transport.clear(id));
     scheduledIdsRef.current = [];
-    if (Tone && isPlayingRef.current) {
+    if (Tone && ownsTransport()) {
       Tone.Transport.stop();
       Tone.Transport.position = 0;
     }
     getSampler()?.releaseAll();
-    isPlayingRef.current = false;
     setIsPlaying(false);
     setCurrentSeconds(0);
-  }, [stopProgressTimer, getTone, getSampler]);
-
-  const claimTransport = useTransportClaim(stop);
+  }, [stopProgressTimer, getTone, getSampler, ownsTransport]);
 
   const startProgressTimer = useCallback((totalSeconds: number) => {
     progressTimerRef.current = window.setInterval(() => {
@@ -59,7 +56,7 @@ export const useNotePlayback = () => {
     if (isUnmountedRef.current) return;
 
     stop();
-    claimTransport();
+    claimTransport(stop);
     Tone.Transport.stop();
     Tone.Transport.position = 0;
     scheduledIdsRef.current = notes.map(note => Tone.Transport.schedule(time => {
@@ -67,7 +64,6 @@ export const useNotePlayback = () => {
     }, note.seconds));
     Tone.Transport.start();
 
-    isPlayingRef.current = true;
     setIsPlaying(true);
     startProgressTimer(totalSeconds);
   }, [loadPiano, getSampler, getTone, stop, claimTransport, startProgressTimer]);

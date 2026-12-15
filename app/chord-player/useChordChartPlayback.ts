@@ -41,6 +41,8 @@ export const useChordChartPlayback = (bpm: number) => {
     scheduledIdsRef.current = [];
   }, []);
   
+  const { claimTransport, ownsTransport } = useTransportClaim();
+
   const handleStop = useCallback(() => {
     clearUpdateInterval();
     
@@ -55,8 +57,10 @@ export const useChordChartPlayback = (bpm: number) => {
     
     clearScheduledEvents(Tone);
     
-    Tone.Transport.stop();
-    Tone.Transport.position = 0;
+    if (ownsTransport()) {
+      Tone.Transport.stop();
+      Tone.Transport.position = 0;
+    }
     
     if (synth) {
       synth.releaseAll();
@@ -64,7 +68,7 @@ export const useChordChartPlayback = (bpm: number) => {
     
     setIsPlaying(false);
     setCurrentChordSymbol(null);
-  }, [clearScheduledEvents, clearUpdateInterval, getTone, getSampler]);
+  }, [clearScheduledEvents, clearUpdateInterval, getTone, getSampler, ownsTransport]);
   
   const updateCurrentChord = useCallback(() => {
     const Tone = getTone();
@@ -100,8 +104,6 @@ export const useChordChartPlayback = (bpm: number) => {
     };
   }, [isPlaying, updateCurrentChord, clearUpdateInterval]);
   
-  const claimTransport = useTransportClaim(handleStop);
-
   const handlePlay = useCallback(async (chordEvents: ChordChartEvent[]) => {
     if (chordEvents.length === 0) return;
     
@@ -118,7 +120,7 @@ export const useChordChartPlayback = (bpm: number) => {
     
     // Stop any previous playback
     handleStop();
-    claimTransport();
+    claimTransport(handleStop);
     
     // Set BPM
     Tone.Transport.bpm.value = bpmRef.current;
