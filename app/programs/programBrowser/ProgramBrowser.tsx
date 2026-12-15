@@ -488,6 +488,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     );
   }
 
+  const elementCount = [...collectProgramHierarchy(selectedProgramId)].reduce((count, id) => count + (programMap[id]?.elementIds.length ?? 0), 0);
   const canEditProgram = canEdit && !!selectedProgramId && (!isProgramLocked(selectedProgramId) || isAdmin);
   const isPanelOpen = !!loadingVersionId || !!selectedVersion || (isDetailsOpen && canEditProgram);
   const loadingSongTitle = loadingVersionId ? versionMap[loadingVersionId]?.songTitle ?? '' : '';
@@ -546,7 +547,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               isProgramLocked={isProgramLocked}
             />
             {showsClaude && selectedProgram && (
-              <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} onStart={openAssistant} />
+              <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />
             )}
           </div>  
           {loadingVersionId ? (
