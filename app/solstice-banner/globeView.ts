@@ -4,12 +4,11 @@ export type GlobeLayout = 'sidebar' | 'hero';
 
 type Vector = [number, number, number];
 
-const DEGREES = Math.PI / 180;
-// react-globe.gl keeps three.js's default 50° vertical field of view, so everything on screen scales with the canvas height.
-const FOCAL_LENGTH = 0.5 / Math.tan(25 * DEGREES);
+export const DEGREES = Math.PI / 180;
+const VERTICAL_FOV_DEGREES = 50; // three.js's default, which react-globe.gl keeps
+const FOCAL_LENGTH = 0.5 / Math.tan(VERTICAL_FOV_DEGREES / 2 * DEGREES);
 
 const dot = (a: Vector, b: Vector) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
-const cross = (a: Vector, b: Vector): Vector => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 
 // Same axes as three-globe, in globe radii.
 const toCartesian = (lat: number, lng: number, altitude = 0): Vector => {
@@ -19,52 +18,53 @@ const toCartesian = (lat: number, lng: number, altitude = 0): Vector => {
   return [r * Math.sin(phi) * Math.cos(theta), r * Math.cos(phi), r * Math.sin(phi) * Math.sin(theta)];
 };
 
-// The globe's radius on screen as a fraction of the canvas height, seen from `altitude` globe radii up.
-const screenRadius = (altitude: number) => FOCAL_LENGTH / Math.sqrt((1 + altitude) ** 2 - 1);
+const globeRadiusOverCanvasHeight = (altitude: number) => FOCAL_LENGTH / Math.sqrt((1 + altitude) ** 2 - 1);
 
-// Where a point above the globe lands on screen, in globe radii right of and below the globe's centre,
-// or null where three-globe would hide it behind the globe.
-export const projectOntoGlobe = (point: { lat: number; lng: number; altitude?: number }, pov: PointOfView) => {
+// In units of the globe's on-screen radius, from its center; null where three-globe hides a point behind the globe.
+export const projectToScreen = (point: { lat: number; lng: number; altitude?: number }, pov: PointOfView) => {
   const cameraDistance = 1 + pov.altitude;
-  const towardsCamera = toCartesian(pov.lat, pov.lng);
-  const right = cross([0, 1, 0], towardsCamera);
-  const rightLength = Math.hypot(...right);
-  const up = cross(towardsCamera, right);
-  const position = toCartesian(point.lat, point.lng, point.altitude);
-  const depth = cameraDistance - dot(position, towardsCamera);
   const horizonDistance = Math.sqrt(cameraDistance ** 2 - 1);
-  const distance = Math.sqrt(cameraDistance ** 2 + dot(position, position) - 2 * cameraDistance * dot(position, towardsCamera));
-  if (distance >= horizonDistance) {
-    const angleFromCentre = Math.acos((cameraDistance ** 2 + distance ** 2 - dot(position, position)) / (2 * cameraDistance * distance));
-    if (angleFromCentre < Math.acos(horizonDistance / cameraDistance)) return null;
-  }
+  const position = toCartesian(point.lat, point.lng, point.altitude);
+
+  const right = dot(position, toCartesian(0, pov.lng + 90));
+  const up = dot(position, toCartesian(pov.lat + 90, pov.lng));
+  const depth = cameraDistance - dot(position, toCartesian(pov.lat, pov.lng));
+
+  const distanceFromCamera = Math.hypot(right, up, depth);
+  if (distanceFromCamera >= horizonDistance && depth / distanceFromCamera > horizonDistance / cameraDistance) return null;
+
   const scale = horizonDistance / depth;
-  return { x: dot(position, right) / rightLength * scale, y: -dot(position, up) / rightLength * scale, depth };
+  return { x: right * scale, y: -up * scale, depth };
 };
 
-const HERO_MIN_ALTITUDE = 3.4;
-// On portrait screens the hero globe backs away to stay about as wide as the screen.
-export const heroAltitude = (heightOverWidth: number) => Math.max(HERO_MIN_ALTITUDE, 2.4 * heightOverWidth - 1);
-
-// The poster stands in for every phone, so it is drawn for a typical one; other shapes differ by a pixel or two.
-const TYPICAL_PHONE_HEIGHT_OVER_WIDTH = 2.16;
 const SIDEBAR_ALTITUDE = 2.2;
+const HERO_MIN_ALTITUDE = 3.4;
+const HERO_ALTITUDE_PER_HEIGHT_OVER_WIDTH = 2.4;
 
-const percent = (fraction: number) => (100 * fraction).toFixed(3);
+// On tall screens the hero globe backs away to stay about as wide as the screen.
+export const heroAltitude = (heightOverWidth: number) =>
+  Math.max(HERO_MIN_ALTITUDE, HERO_ALTITUDE_PER_HEIGHT_OVER_WIDTH * heightOverWidth - 1);
 
-// How each layout frames the globe before the viewport is known: the canvas is as tall as the viewport, centred in the
-// banner, so the globe's centre and radius can be written in CSS units for the server-rendered poster.
-export const GLOBE_VIEWS: Record<GlobeLayout, { pov: PointOfView; radius: string; centreTop: string; activeMedia: string }> = {
+const tallestHeroAtMinAltitude = (HERO_MIN_ALTITUDE + 1) / HERO_ALTITUDE_PER_HEIGHT_OVER_WIDTH;
+
+const cssNumber = (fraction: number) => (100 * fraction).toFixed(3);
+
+const sidebarRadius = `${cssNumber(globeRadiusOverCanvasHeight(SIDEBAR_ALTITUDE))}vh`;
+const heroRadiusByHeight = `${cssNumber(globeRadiusOverCanvasHeight(HERO_MIN_ALTITUDE))}svh`;
+const heroRadiusByWidth = `${cssNumber(tallestHeroAtMinAltitude * globeRadiusOverCanvasHeight(HERO_MIN_ALTITUDE))}vw`;
+
+// The globe's radius in CSS units, for the poster: the canvas is one viewport tall and everything in it scales with that.
+// The hero poster is drawn from the minimum altitude, which is what phone browsers with their toolbars showing get.
+// activeMedia must match the banner's lg:hidden / min-[1100px]:block in GlobeBanner.
+export const GLOBE_VIEWS: Record<GlobeLayout, { pov: PointOfView; radius: string; activeMedia: string }> = {
   sidebar: {
     pov: { lat: 20, lng: -70, altitude: SIDEBAR_ALTITUDE },
-    radius: `${percent(screenRadius(SIDEBAR_ALTITUDE))}vh`,
-    centreTop: '50vh',
+    radius: sidebarRadius,
     activeMedia: '(min-width: 1100px)',
   },
   hero: {
-    pov: { lat: 30, lng: -85, altitude: heroAltitude(TYPICAL_PHONE_HEIGHT_OVER_WIDTH) },
-    radius: `min(${percent(screenRadius(HERO_MIN_ALTITUDE))}svh, ${percent(TYPICAL_PHONE_HEIGHT_OVER_WIDTH * screenRadius(heroAltitude(TYPICAL_PHONE_HEIGHT_OVER_WIDTH)))}vw)`,
-    centreTop: '50svh',
+    pov: { lat: 30, lng: -85, altitude: HERO_MIN_ALTITUDE },
+    radius: `min(${heroRadiusByHeight}, ${heroRadiusByWidth})`,
     activeMedia: 'not all and (min-width: 1024px)',
   },
 };

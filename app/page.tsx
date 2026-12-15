@@ -1,8 +1,10 @@
 import { promises as fs } from 'fs';
+import { after } from 'next/server';
 import path from 'path';
 import { listSongsWithVersionsPaginated } from '@/lib/songsRepository';
 import { listPrograms } from '@/lib/programsRepository';
 import { getSolsticeEvents } from '@/lib/solsticeEvents';
+import { orNull } from '@/lib/asyncUtils';
 import HomePage from "./HomePage";
 
 // Render per request so new songs and programs appear without a redeploy.
@@ -10,15 +12,14 @@ export const dynamic = 'force-dynamic';
 
 const SOLSTICE_EVENTS_TIMEOUT_MS = 1000;
 
-// The cached list resolves at once. Only a cold cache has to ask LessWrong; if that is slow or fails,
-// the page renders without the events and the browser fetches them instead.
-const solsticeEventsForRender = () => Promise.race([
-  getSolsticeEvents().catch((error) => {
-    console.error('Failed to load solstice events for the home page:', error);
-    return null;
-  }),
-  new Promise<null>((resolve) => setTimeout(() => resolve(null), SOLSTICE_EVENTS_TIMEOUT_MS)),
-]);
+// A cold cache must not hold the page for LessWrong; the browser fetches instead.
+const solsticeEventsIfReadyInTime = () => {
+  const events = orNull(getSolsticeEvents(), 'solstice events');
+  const timeout = new Promise<null>((resolve) => setTimeout(() => resolve(null), SOLSTICE_EVENTS_TIMEOUT_MS));
+  // Without this a serverless function is frozen once the page is sent, before a slow fetch has filled the cache.
+  after(() => events);
+  return Promise.race([events, timeout]);
+};
 
 export default async function Home() {
   const [{ songs }, programs, homeContent, aboutContent, solsticeEvents] = await Promise.all([
@@ -26,7 +27,7 @@ export default async function Home() {
     listPrograms(),
     fs.readFile(path.join(process.cwd(), 'public', 'home.md'), 'utf-8').catch(() => ''),
     fs.readFile(path.join(process.cwd(), 'public', 'about.md'), 'utf-8').catch(() => ''),
-    solsticeEventsForRender(),
+    solsticeEventsIfReadyInTime(),
   ]);
   return <HomePage initialSongs={songs} initialPrograms={programs} initialSolsticeEvents={solsticeEvents} homeContent={homeContent} aboutContent={aboutContent} />;
 }

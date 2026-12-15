@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
-import { listPrograms } from '../../../../lib/programsRepository';
-import { toProgramsWithLocations } from '../../../../lib/programLocations';
+import { listPrograms } from '@/lib/programsRepository';
+import { toProgramsWithLocations } from '@/lib/programLocations';
 
 export async function GET() {
   try {

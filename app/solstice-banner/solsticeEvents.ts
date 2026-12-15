@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SolsticeEvent, SolsticeGlobePoint } from './types';
-import { fetchJson } from '../../lib/fetchJson';
+import { fetchJson } from '@/lib/fetchJson';
 
 // Nov 1 – Dec 31: the homepage features upcoming Solstice events.
 export const isSolsticeSeason = (now = new Date()) => now.getMonth() >= 10;
@@ -12,23 +12,25 @@ export const isEventPast = (event: SolsticeEvent, now = Date.now()) => {
 
 const NO_EVENTS: SolsticeEvent[] = [];
 
-// The events normally arrive with the page; they are fetched here only when the server didn't have them in time.
-export const useSolsticeEvents = (initialEvents: SolsticeEvent[] | null) => {
-  const [events, setEvents] = useState(initialEvents);
+const fetchSolsticeEvents = () => fetchJson<{ events: SolsticeEvent[] }>('/api/solstice-events')
+  .then(({ events }) => events, (error) => {
+    console.error('Error fetching solstice events:', error);
+    return NO_EVENTS;
+  });
+
+// Fetches only when the events didn't arrive with the page.
+export const useSolsticeEvents = (eventsFromServer: SolsticeEvent[] | null) => {
+  const [events, setEvents] = useState(eventsFromServer);
+
   useEffect(() => {
-    if (initialEvents) return;
+    if (eventsFromServer) return;
     let cancelled = false;
-    fetchJson<{ events?: SolsticeEvent[] }>('/api/solstice-events')
-      .then((data) => data.events ?? [])
-      .catch((error) => {
-        console.error('Error fetching solstice events:', error);
-        return [];
-      })
-      .then((result) => {
-        if (!cancelled) setEvents(result);
-      });
+    fetchSolsticeEvents().then((fetched) => {
+      if (!cancelled) setEvents(fetched);
+    });
     return () => { cancelled = true; };
-  }, [initialEvents]);
+  }, [eventsFromServer]);
+
   return { events: events ?? NO_EVENTS, loading: events === null };
 };
 

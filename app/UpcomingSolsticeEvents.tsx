@@ -9,8 +9,7 @@ const formatEventDate = (dateStr: string, timeZone?: string) =>
   new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone });
 
 const UpcomingSolsticeEvents = ({ events, loading }: { events: SolsticeEvent[]; loading: boolean }) => {
-  // Dates are shown in the visitor's time zone, which the server can't know: the server-rendered list holds
-  // their place with UTC dates kept invisible until the browser takes over.
+  // The server can't know the visitor's time zone: its UTC dates are invisible placeholders.
   const isClient = useIsClient();
   const [expanded, setExpanded] = useState(false);
   const upcoming = useMemo(() => events

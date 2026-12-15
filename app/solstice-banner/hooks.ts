@@ -1,8 +1,7 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 import { createDayNightShaderMaterial } from './shader';
-import { CONTRAST_AMOUNT, BRIGHTNESS_BOOST, BRIGHTNESS_ADD, DEFAULT_SUN_POSITION } from './solsticeSeasonConstants';
-import { findMeshWithTexture } from './utils';
+import { CONTRAST_AMOUNT, BRIGHTNESS_BOOST, BRIGHTNESS_ADD, DEFAULT_SUN_POSITION, DEFAULT_DAY_IMAGE_URL, DEFAULT_NIGHT_IMAGE_URL, DEFAULT_LUMINOSITY_IMAGE_URL, DEFAULT_NIGHT_SKY_IMAGE_URL } from './solsticeSeasonConstants';
 import { PointOfView } from './types';
 
 // Where react-globe.gl puts its own sky, well inside the camera's far plane.
@@ -23,97 +22,66 @@ export const useGlobeDayNightMaterial = (): React.MutableRefObject<any> => {
   return globeMaterialRef;
 };
 
+const loadTexture = async (url: string) => {
+  const texture = await new THREE.TextureLoader().loadAsync(url);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  return texture;
+};
+
+const skySphere = (texture: THREE.Texture) =>
+  new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS), new THREE.MeshBasicMaterial({ map: texture, side: THREE.BackSide }));
+
 export const useGlobeReadyEffects = (
   isGlobeReady: boolean,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   globeRef: React.MutableRefObject<any>,
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   globeMaterialRef: React.MutableRefObject<any>,
-  dayImageUrl: string | undefined,
-  nightImageUrl: string | undefined,
-  luminosityImageUrl: string | undefined,
-  skyImageUrl: string | undefined,
   pov: PointOfView,
-  onReady?: () => void,
-  onTexturesLoaded?: () => void
+  onTexturesLoaded: () => void
 ) => {
-  const onReadyRef = useRef(onReady);
   const onTexturesLoadedRef = useRef(onTexturesLoaded);
-  useEffect(() => { onReadyRef.current = onReady; }, [onReady]);
   useEffect(() => { onTexturesLoadedRef.current = onTexturesLoaded; }, [onTexturesLoaded]);
 
   useEffect(() => {
-    if (!isGlobeReady || !globeRef.current) return;
+    if (!isGlobeReady || !globeRef.current || !globeMaterialRef.current) return;
 
-    const globeObj = globeRef.current;
-    const globeMesh = findMeshWithTexture(globeObj.scene);
-    if (globeMesh?.material && globeMaterialRef.current) {
-      globeMesh.material = globeMaterialRef.current;
-    }
-
-    const loader = new THREE.TextureLoader();
-    let loadedCount = 0;
+    const globe = globeRef.current;
+    const { uniforms } = globeMaterialRef.current;
     let disposed = false;
     let sky: THREE.Mesh | undefined;
-    const expectedTextures = [dayImageUrl, nightImageUrl, luminosityImageUrl, skyImageUrl].filter(Boolean).length;
-    
-    const checkAllTexturesLoaded = () => {
-      if (loadedCount >= expectedTextures) {
-        onTexturesLoadedRef.current?.();
-      }
-    };
-    
-    if (expectedTextures === 0) {
-      onTexturesLoadedRef.current?.();
-    }
-    
-    const loadTexture = (url: string | undefined, apply: (texture: THREE.Texture) => void) => {
-      if (!url || !globeMaterialRef.current) return;
-      loader.load(
-        url,
-        (texture: THREE.Texture) => {
-          if (disposed) return;
-          texture.colorSpace = THREE.SRGBColorSpace;
-          apply(texture);
-          loadedCount++;
-          checkAllTexturesLoaded();
-        },
-        undefined,
-        (error: unknown) => {
-          console.error(`Failed to load texture ${url}:`, error);
-          loadedCount++;
-          checkAllTexturesLoaded();
-        }
-      );
-    };
-    const setUniform = (uniformName: 'dayTexture' | 'nightTexture' | 'luminosityTexture') => (texture: THREE.Texture) => {
+
+    const setGlobeTexture = (uniformName: 'dayTexture' | 'nightTexture' | 'luminosityTexture') => (texture: THREE.Texture) => {
       texture.wrapS = THREE.RepeatWrapping;
       texture.wrapT = THREE.ClampToEdgeWrapping;
-      if (globeMaterialRef.current) {
-        globeMaterialRef.current.uniforms[uniformName].value = texture;
-      }
+      uniforms[uniformName].value = texture;
     };
-    loadTexture(dayImageUrl, setUniform('dayTexture'));
-    loadTexture(nightImageUrl, setUniform('nightTexture'));
-    loadTexture(luminosityImageUrl, setUniform('luminosityTexture'));
-    // The sky is added here, not through the globe's backgroundImageUrl, so that it counts towards onTexturesLoaded.
-    loadTexture(skyImageUrl, (texture) => {
-      sky = new THREE.Mesh(new THREE.SphereGeometry(SKY_RADIUS), new THREE.MeshBasicMaterial({ map: texture, side: THREE.BackSide }));
-      globeObj.scene().add(sky);
-    });
 
-    globeRef.current.pointOfView({ lat: pov.lat, lng: pov.lng, altitude: pov.altitude }, 0);
-    
-    if (globeMaterialRef.current?.uniforms?.sunPosition) {
-      globeMaterialRef.current.uniforms.sunPosition.value.set(DEFAULT_SUN_POSITION.lng, DEFAULT_SUN_POSITION.lat);
-    }
-    
-    onReadyRef.current?.();
+    // Not backgroundImageUrl: loading the sky here makes the fade-in wait for it too.
+    const addSky = (texture: THREE.Texture) => {
+      if (disposed) return;
+      sky = skySphere(texture);
+      globe.scene().add(sky);
+    };
+
+    // A globe texture that fails leaves the poster up; a sky that fails only loses the stars.
+    Promise.all([
+      loadTexture(DEFAULT_DAY_IMAGE_URL).then(setGlobeTexture('dayTexture')),
+      loadTexture(DEFAULT_NIGHT_IMAGE_URL).then(setGlobeTexture('nightTexture')),
+      loadTexture(DEFAULT_LUMINOSITY_IMAGE_URL).then(setGlobeTexture('luminosityTexture')),
+      loadTexture(DEFAULT_NIGHT_SKY_IMAGE_URL).then(addSky, (error) => console.error('Failed to load the night sky:', error)),
+    ]).then(() => {
+      if (!disposed) onTexturesLoadedRef.current();
+    }, (error) => console.error('Failed to load a globe texture:', error));
+
+    globe.pointOfView({ lat: pov.lat, lng: pov.lng, altitude: pov.altitude }, 0);
+    uniforms.sunPosition.value.set(DEFAULT_SUN_POSITION.lng, DEFAULT_SUN_POSITION.lat);
+
     return () => {
       disposed = true;
       sky?.removeFromParent();
     };
-  }, [isGlobeReady, globeRef, globeMaterialRef, dayImageUrl, nightImageUrl, luminosityImageUrl, skyImageUrl, pov.lat, pov.lng, pov.altitude]);
+  }, [isGlobeReady, globeRef, globeMaterialRef, pov.lat, pov.lng, pov.altitude]);
 };
 
 export const useEventListener = <K extends keyof WindowEventMap>(

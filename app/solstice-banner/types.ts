@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEventHandler } from 'react';
+import type { MouseEventHandler } from 'react';
 
 export type SolsticeEvent = {
   _id: string;
@@ -33,23 +33,16 @@ export type PointHoverCallback = (point: SolsticeGlobePoint | null, screenCoords
 
 export type MarkerStyle = 'pins' | 'beams';
 
+export type CanvasSize = { width: number; height: number };
+
 export type SolsticeGlobe3DProps = {
   pointsData: Array<SolsticeGlobePoint>;
   defaultPointOfView: PointOfView;
+  canvasSize: CanvasSize;
   onPointClick?: PointClickCallback;
   onPointHover?: PointHoverCallback;
-  onReady?: () => void;
-  onFullyLoaded?: () => void;
   onFadedIn?: () => void;
-  onFpsChange?: (fps: number) => void;
-  className?: string;
-  style?: CSSProperties;
   onClick?: MouseEventHandler<HTMLDivElement>;
-  dayImageUrl?: string;
-  nightImageUrl?: string;
-  luminosityImageUrl?: string;
-  altitudeScale?: number;
-  initialAltitudeMultiplier?: number;
   markerStyle?: MarkerStyle;
   lockTilt?: boolean;
 }
