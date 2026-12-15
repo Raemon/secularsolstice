@@ -9,15 +9,6 @@ export type SolsticeEvent = {
   url?: string;
   lat?: number;
   lng?: number;
-  googleLocation?: {
-    geometry?: {
-      location?: {
-        lat: number;
-        lng: number;
-      };
-    };
-    formatted_address?: string;
-  };
 };
 
 export type SolsticeGlobePoint = {
@@ -49,6 +40,7 @@ export type SolsticeGlobe3DProps = {
   onPointHover?: PointHoverCallback;
   onReady?: () => void;
   onFullyLoaded?: () => void;
+  onFadedIn?: () => void;
   onFpsChange?: (fps: number) => void;
   className?: string;
   style?: CSSProperties;

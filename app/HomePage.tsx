@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { marked } from 'marked';
 import RecentSongs from './RecentSongs';
 import RecentPrograms from './RecentPrograms';
@@ -7,32 +7,35 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CreateSongButton from './components/CreateSongButton';
 import NewProgramButton from './programs/programBrowser/components/NewProgramButton';
-import { GlobeBanner, isSolsticeSeason, type GlobeDataSource } from './solstice-banner';
+import { GlobeBanner, isSolsticeSeason, useSolsticeEvents, type GlobeDataSource, type SolsticeEvent } from './solstice-banner';
 import UpcomingSolsticeEvents from './UpcomingSolsticeEvents';
-import useIsMobile from './hooks/useIsMobile';
 import Tooltip from './components/Tooltip';
+import { toProgramsWithLocations } from '../lib/programLocations';
 import type { Song } from './songs/types';
 import type { Program } from './programs/types';
 
 type HomePageProps = {
   initialSongs?: Song[];
   initialPrograms?: Program[];
+  initialSolsticeEvents?: SolsticeEvent[] | null;
   homeContent?: string;
   aboutContent?: string;
 };
 
 const newButtonClass = 'text-xs leading-tight px-3 py-2 md:py-1.5 border border-white/25 rounded-md text-gray-200 hover:text-white hover:border-white/50 whitespace-nowrap';
 
-const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutContent = '' }: HomePageProps) => {
-  const isMobile = useIsMobile();
+const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents = null, homeContent = '', aboutContent = '' }: HomePageProps) => {
   const [inSolsticeSeason] = useState(() => isSolsticeSeason());
   const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>(inSolsticeSeason ? 'lesswrong-events' : 'programs');
   const router = useRouter();
+  const { events: solsticeEvents, loading: solsticeEventsLoading } = useSolsticeEvents(initialSolsticeEvents);
+  const programLocations = useMemo(() => toProgramsWithLocations(initialPrograms ?? []), [initialPrograms]);
+  const globe = { dataSource: globeDataSource, events: solsticeEvents, programs: programLocations };
 
   return (
     <>
     <div className="bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
-    {isMobile && <GlobeBanner dataSource={globeDataSource} layout="hero" />}
+    <GlobeBanner {...globe} layout="hero" />
     <div className="max-lg:flex max-lg:flex-col">
       <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
         <div className="max-w-xl pt-4 lg:pt-12 mx-auto ">
@@ -101,7 +104,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
                   </a>
                 </Tooltip>
               </div>
-              <UpcomingSolsticeEvents />
+              <UpcomingSolsticeEvents events={solsticeEvents} loading={solsticeEventsLoading} />
             </div>}
             <div>
               <div className="flex items-center justify-between gap-3 mb-3 px-3 sm:px-4">
@@ -127,7 +130,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
         </div>
       </div>
     </div>
-    {!isMobile && <GlobeBanner dataSource={globeDataSource} />}
+    <GlobeBanner {...globe} />
     <div className="hidden lg:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
       <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-75'} text-2xs tracking-wider mr-3`}>PROGRAMS</button>
       <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-75'} text-2xs tracking-wider`}>EVENTS</button>

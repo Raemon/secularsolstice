@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SolsticeEvent, SolsticeGlobePoint } from './types';
+import { fetchJson } from '../../lib/fetchJson';
 
 // Nov 1 – Dec 31: the homepage features upcoming Solstice events.
 export const isSolsticeSeason = (now = new Date()) => now.getMonth() >= 10;
@@ -9,48 +10,26 @@ export const isEventPast = (event: SolsticeEvent, now = Date.now()) => {
   return !!end && new Date(end).getTime() < now;
 };
 
-type RawSolsticeEvent = SolsticeEvent & { pageUrl?: string };
+const NO_EVENTS: SolsticeEvent[] = [];
 
-const toSolsticeEvent = (event: RawSolsticeEvent): SolsticeEvent => ({
-  _id: event._id,
-  title: event.title,
-  startTime: event.startTime,
-  endTime: event.endTime,
-  location: event.googleLocation?.formatted_address || event.location,
-  url: event.pageUrl || `https://www.lesswrong.com/events/${event._id}`,
-  lat: event.googleLocation?.geometry?.location?.lat,
-  lng: event.googleLocation?.geometry?.location?.lng,
-  googleLocation: event.googleLocation,
-});
-
-// Shared across components so the globe and the events list make one request.
-let eventsPromise: Promise<SolsticeEvent[]> | null = null;
-const fetchSolsticeEvents = () => {
-  eventsPromise ??= fetch('/api/solstice-events')
-    .then((response) => {
-      if (!response.ok) throw new Error('Failed to fetch events');
-      return response.json();
-    })
-    .then((data) => (data.events || []).map(toSolsticeEvent))
-    .catch((error) => {
-      console.error('Error fetching solstice events:', error);
-      eventsPromise = null;
-      return [];
-    });
-  return eventsPromise;
-};
-
-export const useSolsticeEvents = (enabled = true) => {
-  const [events, setEvents] = useState<SolsticeEvent[] | null>(null);
+// The events normally arrive with the page; they are fetched here only when the server didn't have them in time.
+export const useSolsticeEvents = (initialEvents: SolsticeEvent[] | null) => {
+  const [events, setEvents] = useState(initialEvents);
   useEffect(() => {
-    if (!enabled) return;
+    if (initialEvents) return;
     let cancelled = false;
-    fetchSolsticeEvents().then((result) => {
-      if (!cancelled) setEvents(result);
-    });
+    fetchJson<{ events?: SolsticeEvent[] }>('/api/solstice-events')
+      .then((data) => data.events ?? [])
+      .catch((error) => {
+        console.error('Error fetching solstice events:', error);
+        return [];
+      })
+      .then((result) => {
+        if (!cancelled) setEvents(result);
+      });
     return () => { cancelled = true; };
-  }, [enabled]);
-  return { events: events ?? [], loading: enabled && events === null };
+  }, [initialEvents]);
+  return { events: events ?? NO_EVENTS, loading: events === null };
 };
 
 // Points this close render as overlapping pins at the globe's default zoom.

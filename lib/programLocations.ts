@@ -34,13 +34,6 @@ export function extractCityFromTitle(title: string): string | null {
   return null;
 }
 
-// Get coordinates for a program title
-export function getCoordsForProgram(title: string): CityCoordinates | null {
-  const city = extractCityFromTitle(title);
-  if (!city) return null;
-  return CITY_COORDINATES[city] || null;
-}
-
 // Extract year from program title
 export function extractYearFromTitle(title: string): number | null {
   const match = title.match(/\b(20\d{2})\b/);
@@ -56,6 +49,22 @@ export type ProgramWithLocation = {
   lng: number;
   createdAt?: string;
 };
+
+// Top-level programs whose title names a known city and a year
+export function toProgramsWithLocations(programs: { id: string; title: string; isSubprogram: boolean; createdAt?: string }[]): ProgramWithLocation[] {
+  return programs.flatMap((program) => {
+    const city = extractCityFromTitle(program.title);
+    if (program.isSubprogram || !city) return [];
+    return [{
+      id: program.id,
+      title: program.title,
+      city,
+      year: extractYearFromTitle(program.title),
+      ...CITY_COORDINATES[city],
+      createdAt: program.createdAt,
+    }];
+  });
+}
 
 // Group programs by location
 export function groupProgramsByLocation(programs: ProgramWithLocation[]): Map<string, ProgramWithLocation[]> {

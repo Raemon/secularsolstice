@@ -1,17 +1,19 @@
 'use client';
-import React, { useState, useMemo, useCallback, useRef, useEffect, Suspense } from 'react';
+import React, { useState, useMemo, useCallback, useRef, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import SolsticeGlobe3D from './SolsticeGlobe3D';
-import { SolsticeGlobePoint, MarkerStyle } from './types';
+import { SolsticeEvent, SolsticeGlobePoint, MarkerStyle } from './types';
 import { GlobePopup } from './GlobePopup';
+import { GlobePoster } from './GlobePoster';
 import { ProgramsPopup } from './ProgramsPopup';
 import type { ProgramWithLocation } from '../../lib/programLocations';
 import { groupProgramsByLocation } from '../../lib/programLocations';
-import { useSolsticeEvents, isEventPast, spreadOverlappingPoints } from './solsticeEvents';
-
-const MIN_BANNER_WIDTH = 1100;
+import { isEventPast, spreadOverlappingPoints } from './solsticeEvents';
+import { GLOBE_VIEWS, heroAltitude, type GlobeLayout } from './globeView';
 
 export type GlobeDataSource = 'lesswrong-events' | 'programs';
+
+const NO_POINTS: SolsticeGlobePoint[] = [];
 
 type LocationGroup = {
   city: string;
@@ -21,36 +23,34 @@ type LocationGroup = {
 };
 
 type GlobeBannerProps = {
-  dataSource?: GlobeDataSource;
-  layout?: 'sidebar' | 'hero';
+  dataSource: GlobeDataSource;
+  layout?: GlobeLayout;
+  events: SolsticeEvent[];
+  programs: ProgramWithLocation[];
 };
 
-const heroAltitudeForViewport = () => {
-  if (typeof window === 'undefined') return 3.4;
-  return Math.max(3.4, 2.4 * window.innerHeight / window.innerWidth - 1);
-};
-
-function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) {
+export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEvents, programs }: GlobeBannerProps) => {
   const router = useRouter();
-  const [shouldRender, setShouldRender] = useState(false);
+  // The banner and its poster are server-rendered and shown or hidden by CSS; the WebGL globe mounts only in a
+  // viewport that shows this layout.
+  const [isActive, setIsActive] = useState(false);
+  // The poster stays until the live globe has faded in over it.
+  const [liveGlobeVisible, setLiveGlobeVisible] = useState(false);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [popupCoords, setPopupCoords] = useState<{ x: number; y: number } | null>(null);
   const markerClickInProgressRef = useRef(false);
   const wrapperRef = useRef<HTMLDivElement>(null);
-  const [isHidden, setIsHidden] = useState(false);
-  
-  const { events: solsticeEvents } = useSolsticeEvents(dataSource === 'lesswrong-events');
-  const [programs, setPrograms] = useState<ProgramWithLocation[]>([]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const checkWidth = () => {
-      setShouldRender(window.innerWidth >= MIN_BANNER_WIDTH);
+    const media = window.matchMedia(GLOBE_VIEWS[layout].activeMedia);
+    const update = () => {
+      setIsActive(media.matches);
+      if (!media.matches) setLiveGlobeVisible(false);
     };
-    checkWidth();
-    window.addEventListener('resize', checkWidth);
-    return () => window.removeEventListener('resize', checkWidth);
-  }, []);
+    update();
+    media.addEventListener('change', update);
+    return () => media.removeEventListener('change', update);
+  }, [layout]);
 
   // Fade the globe out 1% per 1vh scrolled. Writes opacity straight to the DOM
   // (at most once per frame) so scrolling never re-renders React.
@@ -75,25 +75,14 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
       window.removeEventListener('resize', onScroll);
       cancelAnimationFrame(frame);
     };
-  }, [shouldRender, isHidden]);
-
-  useEffect(() => {
-    if (dataSource !== 'programs') return;
-    fetch('/api/programs/with-locations')
-      .then((response) => {
-        if (!response.ok) throw new Error('Failed to fetch programs');
-        return response.json();
-      })
-      .then((data) => setPrograms(data.programs || []))
-      .catch((error) => console.error('Error fetching programs:', error));
-  }, [dataSource]);
+  }, []);
 
   const isHero = layout === 'hero';
-  const defaultPointOfView = useMemo(() => ({
-    lat: isHero ? 30 : 20,
-    lng: isHero ? -85 : -70,
-    altitude: isHero ? heroAltitudeForViewport() : 2.2,
-  }), [isHero]);
+  const defaultPointOfView = useMemo(() => {
+    const { pov } = GLOBE_VIEWS[layout];
+    // The hero's altitude follows the viewport, which is known by the time the globe is active.
+    return isHero && isActive ? { ...pov, altitude: heroAltitude(window.innerHeight / window.innerWidth) } : pov;
+  }, [layout, isHero, isActive]);
 
   // Group programs by location (for programs mode)
   const locationGroups = useMemo((): LocationGroup[] => {
@@ -185,12 +174,8 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
     }
   }, [isPinned]);
 
-  if (isHidden || (layout === 'sidebar' && !shouldRender)) {
-    return null;
-  }
-
   const wrapperClassName = isHero
-    ? 'relative w-full h-[56svh] pointer-events-none overflow-hidden'
+    ? 'relative w-full h-[56svh] lg:hidden pointer-events-none overflow-hidden'
     : 'fixed top-0 right-0 w-[50vw] h-full hidden min-[1100px]:block pointer-events-none z-[1] overflow-hidden';
 
   return (
@@ -221,7 +206,8 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
       
       {/* Globe container */}
       <div className={`absolute right-0 w-full h-[calc(100vh+120px)] transition-opacity duration-300 z-0 pointer-events-auto ${isHero ? '-top-[calc(22svh-10px)]' : 'top-0'}`}>
-        <SolsticeGlobe3D 
+        {!liveGlobeVisible && <GlobePoster layout={layout} points={dataSource === 'lesswrong-events' ? pointsData : NO_POINTS} />}
+        {isActive && <SolsticeGlobe3D 
           pointsData={pointsData}
           defaultPointOfView={defaultPointOfView}
           onPointClick={(point: SolsticeGlobePoint, screenCoords: { x: number; y: number }) => {
@@ -234,10 +220,11 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
           }}
           onPointHover={handleMarkerHover}
           onClick={(event) => handleMarkerClick(event, undefined)}
+          onFadedIn={() => setLiveGlobeVisible(true)}
           style={{ width: '100%', height: '100%' }}
           markerStyle={(dataSource === 'programs' ? 'beams' : 'pins') as MarkerStyle}
           lockTilt={isHero}
-        />
+        />}
         
         {/* LessWrong event popup */}
         {dataSource === 'lesswrong-events' && selectedId && popupCoords && selectedEvent && (
@@ -265,14 +252,6 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
         )}
       </div>
     </div>
-  );
-}
-
-export const GlobeBanner = ({ dataSource = 'lesswrong-events', layout = 'sidebar' }: GlobeBannerProps) => {
-  return (
-    <Suspense fallback={null}>
-      <GlobeBannerInner dataSource={dataSource} layout={layout} />
-    </Suspense>
   );
 };
 

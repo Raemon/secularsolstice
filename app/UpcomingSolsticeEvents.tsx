@@ -1,14 +1,17 @@
 'use client';
 import { useMemo, useState } from 'react';
-import { useSolsticeEvents, isEventPast } from './solstice-banner';
+import { isEventPast, type SolsticeEvent } from './solstice-banner';
+import useIsClient from './hooks/useIsClient';
 
 const COLLAPSED_COUNT = 6;
 
-const formatEventDate = (dateStr: string) =>
-  new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+const formatEventDate = (dateStr: string, timeZone?: string) =>
+  new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric', timeZone });
 
-const UpcomingSolsticeEvents = () => {
-  const { events, loading } = useSolsticeEvents();
+const UpcomingSolsticeEvents = ({ events, loading }: { events: SolsticeEvent[]; loading: boolean }) => {
+  // Dates are shown in the visitor's time zone, which the server can't know: the server-rendered list holds
+  // their place with UTC dates kept invisible until the browser takes over.
+  const isClient = useIsClient();
   const [expanded, setExpanded] = useState(false);
   const upcoming = useMemo(() => events
     .filter((event) => event.startTime && !isEventPast(event))
@@ -31,7 +34,7 @@ const UpcomingSolsticeEvents = () => {
           className="flex items-baseline bg-black/30 gap-3 px-3 sm:px-4 py-2.5 border-b border-white/10 group"
         >
           <div className="flex-1 min-w-0 text-xl leading-[1.3] font-georgia text-white group-hover:text-gray-300">{event.title}</div>
-          <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatEventDate(event.startTime!)}</span>
+          <span className={`text-gray-400 text-2xs tabular-nums whitespace-nowrap ${isClient ? '' : 'invisible'}`}>{formatEventDate(event.startTime!, isClient ? undefined : 'UTC')}</span>
         </a>
       ))}
       {hasMore && (
