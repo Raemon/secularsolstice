@@ -9,7 +9,7 @@ import type { SongVersion } from '../../songs/types';
 import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
 import ProgramViews from './ProgramViews';
-import ProgramEditActions from './components/ProgramEditActions';
+import EditMetadataButton from './components/EditMetadataButton';
 import ImportWithClaudeButton from './components/ImportWithClaudeButton';
 import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
@@ -542,7 +542,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onCreateSubprogram={handleCreateSubprogram}
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
-              editMetadataButton={<ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
+              editMetadataButton={<EditMetadataButton canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
             />
             {showsClaude && selectedProgram && (
               <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />

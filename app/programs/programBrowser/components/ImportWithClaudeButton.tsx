@@ -3,7 +3,7 @@ import useSignInPrompt from "@/app/components/useSignInPrompt";
 import Tooltip from "@/app/components/Tooltip";
 import { ClaudeSpark } from "@/app/programs/assistant/AssistantPanel";
 import ImportProgramModal from "@/app/programs/assistant/ImportProgramModal";
-import { useShowsEditControls } from "./ProgramEditActions";
+import { useShowsEditControls } from "./useShowsEditControls";
 
 type ImportWithClaudeButtonProps = {
   program: { id: string; title: string };

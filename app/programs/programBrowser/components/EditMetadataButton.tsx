@@ -1,23 +1,16 @@
-import { useUser } from "@/app/contexts/UserContext";
 import Tooltip from "@/app/components/Tooltip";
 import useSignInPrompt from "@/app/components/useSignInPrompt";
 import ProgramActionButton from "./ProgramActionButton";
+import { useShowsEditControls } from "./useShowsEditControls";
 
-type ProgramEditActionsProps = {
+type EditMetadataButtonProps = {
   canEdit?: boolean;
   isLocked?: boolean;
   isDetailsOpen?: boolean;
   onEditClick: () => void;
 };
 
-/** Logged-out visitors see edit controls for unlocked programs; editors see them unless the program is locked (admins always). */
-export const useShowsEditControls = (canEdit: boolean | undefined, isLocked: boolean | undefined) => {
-  const { isAdmin } = useUser();
-  const { needsSignIn } = useSignInPrompt();
-  return needsSignIn ? !isLocked : !!canEdit && (!isLocked || isAdmin);
-};
-
-const ProgramEditActions = ({ canEdit, isLocked, isDetailsOpen, onEditClick }: ProgramEditActionsProps) => {
+const EditMetadataButton = ({ canEdit, isLocked, isDetailsOpen, onEditClick }: EditMetadataButtonProps) => {
   const editPrompt = useSignInPrompt();
   const { needsSignIn } = editPrompt;
   const showEditControls = useShowsEditControls(canEdit, isLocked);
@@ -44,4 +37,4 @@ const ProgramEditActions = ({ canEdit, isLocked, isDetailsOpen, onEditClick }: P
   );
 };
 
-export default ProgramEditActions;
+export default EditMetadataButton;
