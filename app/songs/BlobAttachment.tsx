@@ -8,7 +8,7 @@ import SheetMusicViewer from './SheetMusicViewer';
 import MidiPlayer from './MidiPlayer';
 import { fetchMidiFile } from './useMidiPlayback';
 import { convertMsczToMusicXml } from '@/lib/lilypondServerClient';
-import { convertOnce } from './savedConversion';
+import { convertOnce, useConversion } from './savedConversion';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
 
@@ -43,26 +43,10 @@ const TextPreview = ({ url }: { url: string }) => {
 const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
   const lowerFilename = filename.toLowerCase();
   const isDirectXml = lowerFilename.endsWith('.mscx') || lowerFilename.endsWith('.mxml') || lowerFilename.endsWith('.mxl');
-  const [musicXml, setMusicXml] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isConverting, setIsConverting] = useState(false);
-  const versionId = version?.id;
-  const savedMusicXml = version?.renderedContent?.musicXml;
-
-  useEffect(() => {
-    // .mscx, .mxml, and .mxl files can be passed directly to SheetMusicViewer without conversion
-    if (isDirectXml) return;
-    let cancelled = false;
-    setIsConverting(true);
-    setError(null);
-
-    convertOnce({ id: versionId, renderedContent: { musicXml: savedMusicXml } }, 'musicXml', url, () => convertMsczToMusicXml(url, filename))
-      .then(converted => { if (!cancelled) setMusicXml(converted); })
-      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Conversion failed'); })
-      .finally(() => { if (!cancelled) setIsConverting(false); });
-
-    return () => { cancelled = true; };
-  }, [url, filename, isDirectXml, versionId, savedMusicXml]);
+  // .mscx, .mxml, and .mxl files can be passed directly to SheetMusicViewer without conversion
+  const { value: musicXml, error, isConverting } = useConversion(isDirectXml ? null : url, () => (
+    convertOnce(version?.id, 'musicXml', url, () => convertMsczToMusicXml(url, filename))
+  ));
 
   if (isDirectXml) return <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />;
   if (isConverting) return <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting MuseScore file... {trailingControls}</div>;

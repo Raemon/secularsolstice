@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect } from 'react';
-import { useNotePlayback } from './useNotePlayback';
+import { useNotePlayback, startAudioDuringClick } from './useNotePlayback';
 import { fetchMusicXmlContent, detectMusicXmlFormat } from '../../lib/musicXmlUtils';
 
 export interface SheetMusicNote {
@@ -250,6 +250,7 @@ export const useSheetMusicPlayback = (source?: string): SheetMusicPlaybackResult
 
   const handlePlay = useCallback(async () => {
     if (notes.length === 0) return;
+    startAudioDuringClick();
     const timedNotes = notes.map(note => ({
       pitch: note.pitch,
       seconds: note.startBeat * secondsPerBeat,

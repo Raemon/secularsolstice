@@ -35,8 +35,12 @@ export const convertLilypondToMidi = async (content: string): Promise<string[]> 
 
 const conversionError = async (response: Response) => {
   const text = await response.text();
-  const data = await Promise.resolve(text).then(JSON.parse).catch(() => ({ error: text }));
-  return new Error(data.error || data.details || `Conversion failed: ${response.status}`);
+  try {
+    const { error, details } = JSON.parse(text) ?? {};
+    return new Error(error || details || `Conversion failed: ${response.status}`);
+  } catch {
+    return new Error(text || `Conversion failed: ${response.status}`);
+  }
 };
 
 // The LilyPond server also converts MuseScore files; without one, the local /api/convert does

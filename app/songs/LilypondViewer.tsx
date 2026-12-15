@@ -5,14 +5,23 @@ import ViewModeSelect from '../components/ViewModeSelect';
 import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
 import { base64ToArrayBuffer, convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
-import { convertOnce } from './savedConversion';
+import { convertOnce, useConversion } from './savedConversion';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
+const parseSavedSvgs = (saved: string | undefined): string[] | null => {
+  try {
+    return JSON.parse(saved ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+// The server saves SVGs on the version when it is created, so they usually arrive with it
+const renderSvgs = async (lilypondContent: string, versionId: string | undefined, saved: string | undefined): Promise<string[]> =>
+  parseSavedSvgs(saved) ?? convertOnce(versionId, 'lilypond', lilypondContent, () => convertLilypondToSvgs(lilypondContent));
+
 const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{lilypondContent: string | undefined, versionId?: string, print?: boolean, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
-  const [svgs, setSvgs] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('svg');
   const [hasServer, setHasServer] = useState(false);
 
@@ -47,30 +56,15 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
 
   // The legacy format stored the SVGs as the whole of renderedContent
   const savedSvgs = renderedContent?.lilypond ?? renderedContent?.legacy;
-  const savedMidi = renderedContent?.lilypondMidi;
-
-  useEffect(() => {
-    if (!lilypondContent?.trim() || viewMode !== 'svg') return;
-    let cancelled = false;
-    setIsLoading(true);
-    setError(null);
-
-    const version = { id: versionId, renderedContent: { lilypond: savedSvgs } };
-    convertOnce(version, 'lilypond', lilypondContent, () => convertLilypondToSvgs(lilypondContent))
-      .then(converted => { if (!cancelled) setSvgs(converted); })
-      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error'); })
-      .finally(() => { if (!cancelled) setIsLoading(false); });
-
-    return () => { cancelled = true; };
-  }, [lilypondContent, versionId, savedSvgs, viewMode]);
+  const svgSource = lilypondContent?.trim() && viewMode === 'svg' ? `${versionId}:${Boolean(savedSvgs)}:${lilypondContent}` : null;
+  const { value: svgs, error, isConverting } = useConversion(svgSource, () => renderSvgs(lilypondContent ?? '', versionId, savedSvgs));
 
   if (!lilypondContent || lilypondContent.trim() === '') {
     return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
   }
 
   const loadMidi = async () => {
-    const version = { id: versionId, renderedContent: { lilypondMidi: savedMidi } };
-    const midis = await convertOnce(version, 'lilypondMidi', lilypondContent, () => convertLilypondToMidi(lilypondContent));
+    const midis = await convertOnce(versionId, 'lilypondMidi', lilypondContent, () => convertLilypondToMidi(lilypondContent));
     return midis.map(base64ToArrayBuffer);
   };
 
@@ -121,7 +115,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
     }
 
     // SVG mode
-    if (isLoading) {
+    if (isConverting) {
       return <div className="text-gray-400 text-xs">Converting LilyPond to sheet music...</div>;
     }
 
@@ -137,7 +131,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
       );
     }
 
-    if (svgs.length === 0) {
+    if (!svgs || svgs.length === 0) {
       return <div className="text-gray-400 text-xs">No sheet music generated</div>;
     }
 
@@ -156,7 +150,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
 
   return (
     <div className="w-full">
-      {(hasServer || savedMidi) && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
+      {hasServer && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>
