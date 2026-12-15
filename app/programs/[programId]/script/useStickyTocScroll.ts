@@ -1,18 +1,20 @@
 import { useEffect, useRef } from 'react';
+import { useProgramViewsBar } from '../ProgramViews';
 
-const HEADER_OFFSET_PX = 50;
 const SCROLLBAR_FADE_DELAY_MS = 800;
 
 export const useStickyTocScroll = () => {
   const tocRef = useRef<HTMLDivElement>(null);
+  const { bar } = useProgramViewsBar();
 
   useEffect(() => {
     const toc = tocRef.current;
-    if (!toc) return;
+    if (!toc || !bar) return;
 
-    const followHeaderOutOfView = () => {
-      toc.style.setProperty('--toc-top', `${Math.max(0, HEADER_OFFSET_PX - window.scrollY)}px`);
+    const stayBelowViewLinks = () => {
+      toc.style.setProperty('--toc-top', `${Math.max(0, bar.getBoundingClientRect().bottom)}px`);
     };
+    const barResized = new ResizeObserver(stayBelowViewLinks);
 
     let fadeTimer: ReturnType<typeof setTimeout> | undefined;
     const revealScrollbarWhileScrolling = () => {
@@ -21,15 +23,17 @@ export const useStickyTocScroll = () => {
       fadeTimer = setTimeout(() => toc.classList.remove('is-scrolling'), SCROLLBAR_FADE_DELAY_MS);
     };
 
-    followHeaderOutOfView();
-    window.addEventListener('scroll', followHeaderOutOfView, { passive: true });
+    stayBelowViewLinks();
+    barResized.observe(bar);
+    window.addEventListener('scroll', stayBelowViewLinks, { passive: true });
     toc.addEventListener('scroll', revealScrollbarWhileScrolling, { passive: true });
     return () => {
       clearTimeout(fadeTimer);
-      window.removeEventListener('scroll', followHeaderOutOfView);
+      barResized.disconnect();
+      window.removeEventListener('scroll', stayBelowViewLinks);
       toc.removeEventListener('scroll', revealScrollbarWhileScrolling);
     };
-  }, []);
+  }, [bar]);
 
   return tocRef;
 };

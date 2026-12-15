@@ -11,8 +11,8 @@ import SlideVersionEditor from '../../../songs/SlideVersionEditor';
 import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
 import type { Program, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
+import { ProgramViewActions } from '../ProgramViews';
 import DownloadSlidesButton from './DownloadSlidesButton';
-import ProgramViews from '../../programBrowser/ProgramViews';
 import { useProgram, useProgramData } from '../../ProgramDataProvider';
 import useProgramFullVersions from '../../../hooks/useProgramFullVersions';
 import useIsClient from '../../../hooks/useIsClient';
@@ -381,10 +381,11 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
         />
       )}
       
-      <div className="fixed opacity-0 hover:opacity-100 top-4 left-4 z-10 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
-        {!isFullyLoaded && versionIds.length > 0 && (<div>Loading: {loadedVersionsCount}/{versionIds.length} songs</div>)}
-        <ProgramViews programId={programId} currentView="slides" />
-      </div>
+      {!isFullyLoaded && versionIds.length > 0 && (
+        <ProgramViewActions>
+          <span className="text-xs sm:text-sm opacity-65">Loading {loadedVersionsCount}/{versionIds.length}</span>
+        </ProgramViewActions>
+      )}
       {isExtractingFrames && (
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
           Extracting frames from video{extractingProgramId && programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...

@@ -4,10 +4,10 @@ import React, { useState } from 'react';
 import Link from 'next/link';
 import VersionContent from '@/app/songs/VersionContent';
 import ScriptFilterMenu from './ScriptFilterMenu';
+import { ProgramViewActions } from '../ProgramViews';
 import { TableOfContents } from './TableOfContents';
 import type { FullVersion } from '../../ProgramDataProvider';
 import type { Entry } from './scriptEntries';
-import ProgramViews from '../../programBrowser/ProgramViews';
 import { useStickyTocScroll } from './useStickyTocScroll';
 
 type ProgramScriptContentProps = {
@@ -55,9 +55,9 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
           .script-toc {
             position: fixed;
             left: 0;
-            top: var(--toc-top, 50px);
-            max-height: calc(100vh - var(--toc-top, 50px) - 4rem);
-            margin: 2rem 0;
+            top: var(--toc-top);
+            max-height: calc(100vh - var(--toc-top) - 3rem);
+            margin: 1rem 0 2rem;
             padding-top: 0;
             padding-bottom: 0;
             overflow-y: auto;
@@ -149,18 +149,14 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
       <div className="hidden print:block print-title-page font-georgia">
         <h1 className="text-5xl font-semibold text-center">{programTitle}</h1>
       </div>
-      <div ref={tocRef} className="w-full lg:w-auto lg:max-w-lg px-4 pt-4 pb-0 sm:px-8 lg:p-8 script-toc print-toc-container">
-        <div className="print:hidden mb-4">
-          <ProgramViews
-            programId={programId}
-            currentView="script"
-            trailingControls={<ScriptFilterMenu options={[
-              { label: 'Songs', checked: showSongs, onChange: setShowSongs },
-              { label: 'Speeches', checked: showSpeeches, onChange: setShowSpeeches },
-              { label: 'Activities', checked: showActivities, onChange: setShowActivities },
-            ]} />}
-          />
-        </div>
+      <div ref={tocRef} className="w-full lg:w-auto lg:max-w-lg px-4 pt-2 pb-0 sm:px-8 lg:px-4 script-toc print-toc-container">
+        <ProgramViewActions>
+          <ScriptFilterMenu options={[
+            { label: 'Songs', checked: showSongs, onChange: setShowSongs },
+            { label: 'Speeches', checked: showSpeeches, onChange: setShowSpeeches },
+            { label: 'Activities', checked: showActivities, onChange: setShowActivities },
+          ]} />
+        </ProgramViewActions>
         <button
           onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
           aria-expanded={isMobileTocOpen}
