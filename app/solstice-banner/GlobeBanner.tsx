@@ -36,6 +36,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [popupCoords, setPopupCoords] = useState<{ x: number; y: number } | null>(null);
   const markerClickInProgressRef = useRef(false);
+  const wrapperRef = useRef<HTMLDivElement>(null);
   const [isHidden, setIsHidden] = useState(false);
   
   const { events: solsticeEvents } = useSolsticeEvents(dataSource === 'lesswrong-events');
@@ -50,6 +51,31 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
     window.addEventListener('resize', checkWidth);
     return () => window.removeEventListener('resize', checkWidth);
   }, []);
+
+  // Fade the globe out 1% per 1vh scrolled. Writes opacity straight to the DOM
+  // (at most once per frame) so scrolling never re-renders React.
+  useEffect(() => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    let frame = 0;
+    const update = () => {
+      frame = 0;
+      const opacity = Math.max(0, 1 - window.scrollY / window.innerHeight);
+      el.style.opacity = String(opacity);
+      el.style.visibility = opacity === 0 ? 'hidden' : '';
+    };
+    const onScroll = () => {
+      if (!frame) frame = requestAnimationFrame(update);
+    };
+    update();
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll);
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      cancelAnimationFrame(frame);
+    };
+  }, [shouldRender, isHidden]);
 
   useEffect(() => {
     if (dataSource !== 'programs') return;
@@ -168,7 +194,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
     : 'fixed top-0 right-0 w-[50vw] h-full hidden min-[1100px]:block pointer-events-none z-[1] overflow-hidden';
 
   return (
-    <div className={wrapperClassName}>
+    <div ref={wrapperRef} className={wrapperClassName}>
       {/* Overlay that fades in on scroll */}
       <div className="absolute top-0 right-0 w-screen h-full bg-black opacity-0 z-10 pointer-events-none" />
       
