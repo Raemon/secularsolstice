@@ -24,7 +24,8 @@ fly logs
 ## Security
 
 LilyPond files can run arbitrary Scheme (`#(system "...")`), and anyone can save one on the site, so treat this
-server as running untrusted code. It runs as the unprivileged `node` user, runs at most 2 conversions at once
+server as running untrusted code. It starts as root only to install an nftables rule (`egress.nft`) that stops the
+`node` user opening any outbound connection, then runs as `node` with no capabilities, runs at most 2 conversions at once
 (`MAX_CONCURRENT_CONVERSIONS`), and when `LILYPOND_SERVER_SECRET` is set it refuses requests without a matching
 `x-lilypond-secret` header. Set the same value as `LILYPOND_SERVER_SECRET` on the website, whose `/api/lilypond/*`
 proxy adds it for the browser:

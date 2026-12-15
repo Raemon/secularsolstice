@@ -1,0 +1,10 @@
+# LilyPond files can run arbitrary Scheme, so the user that runs conversions may not open any connection of its own.
+# Replies to incoming requests are part of connections someone else opened, so they still go out; loopback stays
+# open for xvfb. Uses nftables' own uid match: Fly's kernel has no xt_owner, so iptables' owner match fails there.
+table inet egress {
+  chain out {
+    type filter hook output priority 0; policy accept;
+    oif "lo" accept
+    meta skuid "node" ct state new reject
+  }
+}
