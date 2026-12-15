@@ -1,17 +1,17 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { fetchJson, sendJson } from '@/lib/fetchJson';
 import type { Program, VersionOption } from './types';
 import type { SongVersion } from '../songs/types';
-import { collectProgramIds } from './programTree';
+import { byId, collectProgramIds } from './programTree';
 
 // Program data shared by every /programs view; lives in the layout so it survives navigation.
 
 export type FullVersion = SongVersion & { songTitle: string; tags?: string[] };
 type ProgramStructure = Pick<Program, 'elementIds' | 'programIds'>;
-type FullVersionCache = Record<string, FullVersion | null>;
+export type FullVersionCache = Record<string, FullVersion | null>;
 
 const FOCUS_REVALIDATE_MIN_MS = 10_000;
 const VIEWS = new Set(['script', 'slides', 'program', 'feedback', 'results']);
@@ -20,8 +20,6 @@ const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((
 
 const withProgram = (programs: Program[], program: Program) =>
   programs.some((p) => p.id === program.id) ? programs.map((p) => (p.id === program.id ? program : p)) : [...programs, program];
-
-const byId = <T extends { id: string }>(items: T[]): Record<string, T> => Object.fromEntries(items.map((item) => [item.id, item]));
 
 const songInfoChanged = (version: FullVersion | null, option?: VersionOption): option is VersionOption =>
   !!version && !!option && (version.songTitle !== option.songTitle || version.tags?.join() !== option.tags.join());
@@ -166,6 +164,14 @@ const useVersionsState = () => {
     setFullVersions((cache) => ({ ...cache, ...Object.fromEntries(ids.map((id) => [id, found[id] ?? null])) }));
   }, []);
 
+  // A server-streamed seed stands in for the batch request; if the seed failed, fetch after all.
+  const seedFullVersions = useCallback((ids: string[], seed: Promise<FullVersionCache | null>) => {
+    const missing = ids.filter((id) => !fullVersionRequests.current[id]);
+    // Promise.resolve: promises streamed from the server are thenables whose then() returns nothing.
+    const request = Promise.resolve(seed).then((found) => (found ? setFullVersions((cache) => ({ ...found, ...cache })) : fetchFullVersions(missing)));
+    missing.forEach((id) => { fullVersionRequests.current[id] = request; });
+  }, [fetchFullVersions]);
+
   const loadFullVersions = useCallback(async (ids: string[]) => {
     const missing = ids.filter((id) => !fullVersionRequests.current[id]);
     if (missing.length) {
@@ -178,8 +184,8 @@ const useVersionsState = () => {
 
   const shownError = versions ? null : versionsError;
   return useMemo(
-    () => ({ versions, versionsError: shownError, fullVersions, refreshVersions, addVersions, loadFullVersions }),
-    [versions, shownError, fullVersions, refreshVersions, addVersions, loadFullVersions],
+    () => ({ versions, versionsError: shownError, fullVersions, refreshVersions, addVersions, loadFullVersions, seedFullVersions }),
+    [versions, shownError, fullVersions, refreshVersions, addVersions, loadFullVersions, seedFullVersions],
   );
 };
 
@@ -209,10 +215,10 @@ const useProgramDataValue = (initialPrograms: Program[]) => {
 
 type ProgramDataContextValue = ReturnType<typeof useProgramDataValue>;
 
-const ProgramDataContext = createContext<ProgramDataContextValue | null>(null);
+export const ProgramDataContext = createContext<ProgramDataContextValue | null>(null);
 
-export const ProgramDataProvider = ({ initialPrograms, children }: { initialPrograms: Program[]; children: ReactNode }) => {
-  const value = useProgramDataValue(initialPrograms);
+export const ProgramDataProvider = ({ initialPrograms, children }: { initialPrograms: Promise<Program[]>; children: ReactNode }) => {
+  const value = useProgramDataValue(use(initialPrograms));
   return <ProgramDataContext.Provider value={value}>{children}</ProgramDataContext.Provider>;
 };
 

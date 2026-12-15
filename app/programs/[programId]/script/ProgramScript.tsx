@@ -15,9 +15,9 @@ const Message = ({ children }: { children: ReactNode }) => (
 );
 
 const ProgramScript = ({ programId }: { programId: string }) => {
-  const { programMap, fullVersions } = useProgramData();
+  const { programMap } = useProgramData();
   const program = useProgram(programId);
-  const { versionIds, failed } = useProgramFullVersions(programId);
+  const { versionIds, fullVersions, failed } = useProgramFullVersions(programId, { waitForServer: true });
   // Only the first load waits: songs added later (e.g. from another tab) must not reset scroll.
   const hasContent = versionIds.length === 0 || versionIds.some((id) => id in fullVersions);
 

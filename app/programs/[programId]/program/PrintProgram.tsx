@@ -12,25 +12,10 @@ type PrintProgramProps = {
 };
 
 const PrintProgram = ({ programId }: PrintProgramProps) => {
-  const { versions, programMap, versionMap, versionsError } = useProgramData();
+  const { programMap, versionMap } = useProgramData();
   const selectedProgram = useProgram(programId);
   const [isEditMode, setIsEditMode] = useState(false);
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
-  if (!versions && !versionsError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="text-gray-600">Loading...</div>
-      </div>
-    );
-  }
-
-  if (versionsError) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="text-red-600">Error: {versionsError}</div>
-      </div>
-    );
-  }
 
   if (!selectedProgram) {
     return (

@@ -15,6 +15,7 @@ import DownloadSlidesButton from './DownloadSlidesButton';
 import ProgramViews from '../../programBrowser/ProgramViews';
 import { useProgram, useProgramData } from '../../ProgramDataProvider';
 import useProgramFullVersions from '../../../hooks/useProgramFullVersions';
+import useIsClient from '../../../hooks/useIsClient';
 
 type ProgramSlidesProps = {
   programId: string;
@@ -24,10 +25,10 @@ type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; 
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
-  const { versions, programMap, versionMap, fullVersions, versionsError, replaceVersionInPrograms, refreshVersions } = useProgramData();
+  const { programMap, versionMap, replaceVersionInPrograms, refreshVersions } = useProgramData();
   const selectedProgram = useProgram(programId);
-  const { versionIds, isLoaded: isFullyLoaded, failed } = useProgramFullVersions(programId);
-  const error = versionsError ?? (failed ? 'Failed to load songs' : null);
+  const { versionIds, fullVersions, isLoaded: isFullyLoaded, failed } = useProgramFullVersions(programId, { waitForServer: true });
+  const isClient = useIsClient();
   const [currentSlide, setCurrentSlide] = useState(0);
   const [programFrames, setProgramFrames] = useState<Record<string, string[]>>({});
   const [isExtractingFrames, setIsExtractingFrames] = useState(false);
@@ -51,7 +52,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const loadedVersionsCount = versionIds.filter((id) => id in fullVersions).length;
 
   const allSlides = useMemo<SongSlideDataWithMovie[]>(() => {
-    if (!selectedProgram) return [];
+    if (!selectedProgram || !isClient) return [];
     
     const linesPerSlide = 10;
 
@@ -132,7 +133,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     };
     
     return collectSlides(selectedProgram, new Set());
-  }, [selectedProgram, versionMap, fullVersions, programMap]);
+  }, [selectedProgram, isClient, versionMap, fullVersions, programMap]);
 
   const processedSlides = useMemo(() => {
     return allSlides.map(songData => {
@@ -317,18 +318,12 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     }
   };
 
-  if (!versions && !error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-400">Loading...</div>
-      </div>
-    );
-  }
+  if (!isClient) return <div className="min-h-screen" />;
 
-  if (error) {
+  if (failed) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-600">Error: Failed to load songs</div>
       </div>
     );
   }

@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useProgramData } from '../programs/ProgramDataProvider';
+import { useSeededFullVersions } from '../programs/ProgramSeed';
 import { collectVersionIds } from '../programs/programTree';
 
 // Loads the full content of every song in a program, including its subprograms'.
-const useProgramFullVersions = (programId: string | null) => {
-  const { programMap, fullVersions, loadFullVersions } = useProgramData();
+// waitForServer: views that show song content render it on the first paint instead of "Loading".
+const useProgramFullVersions = (programId: string | null, { waitForServer = false } = {}) => {
+  const { programMap, fullVersions: cache, loadFullVersions } = useProgramData();
   const idsKey = programId ? collectVersionIds(programId, programMap).join(',') : '';
   const versionIds = useMemo(() => (idsKey ? idsKey.split(',') : []), [idsKey]);
   const [failedKey, setFailedKey] = useState<string | null>(null);
@@ -16,8 +18,10 @@ const useProgramFullVersions = (programId: string | null) => {
     });
   }, [versionIds, idsKey, loadFullVersions]);
 
+  const isCached = versionIds.every((id) => id in cache);
+  const fullVersions = useSeededFullVersions(programId ?? '', cache, isCached || !waitForServer);
   const isLoaded = versionIds.every((id) => id in fullVersions);
-  return { versionIds, isLoaded, failed: !isLoaded && failedKey === idsKey };
+  return { versionIds, fullVersions, isLoaded, failed: !isLoaded && failedKey === idsKey };
 };
 
 export default useProgramFullVersions;

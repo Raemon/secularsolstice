@@ -34,7 +34,7 @@ type PrivacyMode = 'private' | 'anonymous' | 'public';
 
 export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   const { userId, userName, user } = useUser();
-  const { versions, programMap, versionMap, fullVersions, versionsError: dataError } = useProgramData();
+  const { programMap, versionMap, fullVersions } = useProgramData();
   const selectedProgramId = initialProgramId;
   const selectedProgram = useProgram(selectedProgramId);
   useProgramFullVersions(selectedProgramId);
@@ -76,26 +76,6 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   useEffect(() => {
     loadUserFeedback();
   }, [loadUserFeedback]);
-
-  if (!versions && !dataError) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (dataError) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {dataError}</p>
-        </div>
-      </div>
-    );
-  }
 
   const handleCommentPosted = (versionId: string) => (comment: Comment) => {
     setUserComments(prev => ({

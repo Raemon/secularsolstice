@@ -625,25 +625,41 @@ export const archiveVersion = async (versionId: string): Promise<SongVersionReco
   return version;
 };
 
+type VersionOptionRecord = { id: string; songId: string; label: string; songTitle: string; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; };
+
+const versionOptionColumns = () => sql`
+  v.id,
+  v.song_id as "songId",
+  v.label,
+  s.title as "songTitle",
+  v.created_at as "createdAt",
+  v.next_version_id as "nextVersionId",
+  v.program_credits as "programCredits",
+  v.slide_movie_start as "slideMovieStart",
+  s.tags
+`;
+
 export const listAllVersionsWithSongTitles = async () => {
   const rows = await sql`
-    select
-      v.id,
-      v.song_id as "songId",
-      v.label,
-      s.title as "songTitle",
-      v.created_at as "createdAt",
-      v.next_version_id as "nextVersionId",
-      v.program_credits as "programCredits",
-      v.slide_movie_start as "slideMovieStart",
-      s.tags
+    select ${versionOptionColumns()}
     from song_versions v
     join songs s on s.id = v.song_id
     where v.archived = false
       and s.archived = false
     order by s.title asc, v.label asc
   `;
-  return rows as { id: string; songId: string; label: string; songTitle: string; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; }[];
+  return rows as VersionOptionRecord[];
+};
+
+export const listVersionOptionsByIds = async (versionIds: string[]) => {
+  if (versionIds.length === 0) return [];
+  const rows = await sql`
+    select ${versionOptionColumns()}
+    from song_versions v
+    join songs s on s.id = v.song_id
+    where v.id = ANY(${versionIds}) and v.archived = false and s.archived = false
+  `;
+  return rows as VersionOptionRecord[];
 };
 
 // Prefers text over files such as PDFs and MIDIs, which programs can't show as lyrics or slides

@@ -32,7 +32,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const showsClaude = canUseClaude || needsSignIn;
   const {
-    programs, versions, programMap, versionMap, fullVersions, versionsError,
+    programs, versions, programMap, versionMap, versionsError,
     refreshAll, refreshVersions, cacheProgram, saveProgramStructure, replaceVersionInPrograms,
   } = useProgramData();
   const [actionError, setActionError] = useState<string | null>(null);
@@ -112,8 +112,9 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     onVersionArchived: () => refreshVersions(),
   });
 
-  const error = actionError ?? versionsError;
-  useProgramFullVersions(selectedProgramId); // prefetch, so opening a song is instant
+  // Prefetches every song, so opening one is instant; a song named in the URL arrives with the page.
+  const isSongInUrl = ![undefined, 'edit'].includes(pathname.split('/')[3]);
+  const { fullVersions } = useProgramFullVersions(selectedProgramId, { waitForServer: isSongInUrl });
   const selectedProgram = useProgram(selectedProgramId);
 
   const isProgramLocked = useCallback((programId: string): boolean => {
@@ -264,21 +265,11 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     else void openVersion(subpage, { skipUrlUpdate: true });
   }, [pathname, showNothing, showProgramDetails, openVersion]);
 
-  if (!versions && !error) {
+  if (actionError) {
     return (
       <div className="min-h-screen p-4">
         <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">Loading...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {error}</p>
+          <p className="text-red-600">Error: {actionError}</p>
         </div>
       </div>
     );
@@ -329,7 +320,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
             <div className="mb-2">
               <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} />
             </div>
-            {openError && <p className="text-sm text-red-500 mb-4">{openError}</p>}
+            {(openError || versionsError) && <p className="text-sm text-red-500 mb-4">{openError || versionsError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
               programMap={programMap}
