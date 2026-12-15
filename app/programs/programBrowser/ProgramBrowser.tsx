@@ -10,6 +10,7 @@ import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
 import ProgramViews from './ProgramViews';
 import ProgramEditActions from './components/ProgramEditActions';
+import ImportWithClaudeButton from './components/ImportWithClaudeButton';
 import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
@@ -523,7 +524,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
             <div className="mb-2">
-              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} onAssistantClick={showsClaude ? () => setIsAssistantOpen((open) => !open) : undefined} />
+              <ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isDetailsOpen} onEditClick={openProgramDetails} />
             </div>
             {openError && <p className="text-sm text-red-500 mb-4">{openError}</p>}
             <ProgramStructurePanel
@@ -544,6 +545,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
             />
+            {showsClaude && (
+              <ImportWithClaudeButton canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} onClick={() => setIsAssistantOpen(true)} />
+            )}
           </div>  
           {loadingVersionId ? (
             <div className="flex-3 flex-grow min-w-0">

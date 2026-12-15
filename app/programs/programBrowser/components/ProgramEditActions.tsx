@@ -7,7 +7,6 @@ type ProgramEditActionsProps = {
   isLocked?: boolean;
   isEditing?: boolean;
   onEditClick: () => void;
-  onAssistantClick?: () => void;
 };
 
 const PencilIcon = () => (
@@ -16,18 +15,17 @@ const PencilIcon = () => (
   </svg>
 );
 
-const ClaudeSpark = () => (
-  <svg aria-hidden viewBox="0 0 24 24" className="h-3.5 w-3.5">
-    <path fill="#D97757" d="M12 1.5l1.6 7.1 5.9-4.3-4.3 5.9 7.1 1.6-7.1 1.6 4.3 5.9-5.9-4.3L12 22.5l-1.6-7.1-5.9 4.3 4.3-5.9-7.1-1.6 7.1-1.6-4.3-5.9 5.9 4.3z" />
-  </svg>
-);
-
-const ProgramEditActions = ({ canEdit, isLocked, isEditing, onEditClick, onAssistantClick }: ProgramEditActionsProps) => {
+/** Logged-out visitors see edit controls for unlocked programs; editors see them unless the program is locked (admins always). */
+export const useShowsEditControls = (canEdit: boolean | undefined, isLocked: boolean | undefined) => {
   const { isAdmin } = useUser();
+  const { needsSignIn } = useSignInPrompt();
+  return needsSignIn ? !isLocked : !!canEdit && (!isLocked || isAdmin);
+};
+
+const ProgramEditActions = ({ canEdit, isLocked, isEditing, onEditClick }: ProgramEditActionsProps) => {
   const editPrompt = useSignInPrompt();
-  const claudePrompt = useSignInPrompt({ needsPassword: true });
   const { needsSignIn } = editPrompt;
-  const showEditControls = needsSignIn ? !isLocked : canEdit && (!isLocked || isAdmin);
+  const showEditControls = useShowsEditControls(canEdit, isLocked);
 
   if (!showEditControls) {
     return null;
@@ -45,19 +43,7 @@ const ProgramEditActions = ({ canEdit, isLocked, isEditing, onEditClick, onAssis
           <PencilIcon />Edit Program Details
         </button>
       </Tooltip>
-      {onAssistantClick && (
-        <Tooltip content={needsSignIn ? 'Log in to ask Claude to edit this program' : 'Ask Claude to edit this program'} placement="bottom-start">
-          <button
-            type="button"
-            onClick={() => claudePrompt.requireSignIn(onAssistantClick)}
-            className="flex items-center gap-1.5 text-sm py-1 opacity-65 hover:opacity-100"
-          >
-            <ClaudeSpark />Edit with Claude
-          </button>
-        </Tooltip>
-      )}
       {editPrompt.signInModal}
-      {claudePrompt.signInModal}
     </div>
   );
 };
