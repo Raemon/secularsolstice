@@ -38,18 +38,17 @@ const PencilIcon = () => (
 const rowClass = (isActive: boolean) =>
   `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-300 hover:text-white hover:border-white/50'}`;
 
-const VersionRow = ({songId, version, isActive, archived, onEdit, needsSignIn}: {
+const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
   songId: string;
   version: SongVersion;
-  archived: boolean;
   isActive: boolean;
   onEdit?: (version: SongVersion) => void;
   needsSignIn: boolean;
 }) => (
   <li className="group flex items-center gap-2">
-    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs ${archived && !isActive ? 'opacity-60' : ''}`} aria-current={isActive ? 'page' : undefined}>
+    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs ${version.listArchived && !isActive ? 'opacity-60' : ''}`} aria-current={isActive ? 'page' : undefined}>
       <FilenameLabel label={version.label} />
-      {archived && <span className="ml-2 font-sans italic text-gray-500">archived</span>}
+      {version.listArchived && <span className="ml-2 font-sans italic text-gray-500">archived</span>}
     </Link>
     {onEdit && (
       <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right" wrapperClassName="hidden lg:inline">
@@ -126,7 +125,6 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
             key={version.id}
             songId={songId}
             version={version}
-            archived={version.listArchived}
             isActive={!isNewActive && version.id === activeId}
             onEdit={onEdit && !loading ? (v) => requireSignIn(() => onEdit(v)) : undefined}
             needsSignIn={needsSignIn}

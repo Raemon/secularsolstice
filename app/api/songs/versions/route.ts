@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createVersionWithLineage, updateVersionRenderedContent } from '@/lib/songsRepository';
+import { createVersionWithLineage, getVersionById, updateVersionRenderedContent } from '@/lib/songsRepository';
 import { processVersionLilypondIfNeeded } from '@/lib/lilypondRenderer';
 
 export async function POST(request: Request) {
@@ -15,6 +15,13 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'createdBy is required and must be at least 3 characters' }, { status: 400 });
     }
 
+    // Clients that don't send listArchived (assistant tools, bulk create) keep the archive status of the file they're editing
+    const inheritListArchived = async () => {
+      if (!previousVersionId) return false;
+      const previous = await getVersionById(previousVersionId);
+      return previous !== null && previous.label === label && previous.listArchived;
+    };
+
     const newVersion = await createVersionWithLineage({
       songId,
       label,
@@ -23,7 +30,7 @@ export async function POST(request: Request) {
       slidesMovieUrl: slidesMovieUrl ?? null,
       slideMovieStart: slideMovieStart ?? null,
       playMovieAudio: playMovieAudio ?? false,
-      listArchived: listArchived === true,
+      listArchived: listArchived ?? await inheritListArchived(),
       bpm: bpm ?? null,
       transpose: transpose ?? null,
       previousVersionId: previousVersionId ?? null,

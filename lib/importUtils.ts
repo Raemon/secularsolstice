@@ -291,6 +291,9 @@ export const importSongDirectory = async (
       continue;
     }
 
+    // A new version of an archived file stays archived
+    const listArchived = existingVersion?.existing.listArchived ?? false;
+
     // If timestamps match exactly, the file hasn't changed since import
     if (existingVersion?.matches) {
       const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -353,7 +356,7 @@ export const importSongDirectory = async (
             const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
             const created = await createVersionWithLineage({
               songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
-              listArchived: existingVersion?.existing.listArchived ?? false,
+              listArchived,
             });
             // Process lilypond in background
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -371,7 +374,7 @@ export const importSongDirectory = async (
             const blobUrl = await uploadToBlob(file.buffer, songId!, sourceLabel);
             const created = await createVersionWithLineage({
               songId: songId!, label, content: null, blobUrl, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
-              listArchived: existingVersion?.existing.listArchived ?? false,
+              listArchived,
             });
             // Process lilypond in background (blob could be .ly file)
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -447,6 +450,9 @@ const importTextFile = async (
     return result;
   }
 
+  // A new version of an archived file stays archived
+  const listArchived = existingVersion?.existing.listArchived ?? false;
+
   // If timestamps match exactly, the file hasn't changed since import
   if (existingVersion?.matches) {
     const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -490,7 +496,7 @@ const importTextFile = async (
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
-          listArchived: existingVersion?.existing.listArchived ?? false,
+          listArchived,
         });
         // Process lilypond in background
         processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
