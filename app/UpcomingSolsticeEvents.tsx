@@ -1,0 +1,50 @@
+'use client';
+import { useMemo, useState } from 'react';
+import { useSolsticeEvents, isEventPast } from './solstice-banner';
+
+const COLLAPSED_COUNT = 6;
+
+const formatEventDate = (dateStr: string) =>
+  new Date(dateStr).toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+
+const UpcomingSolsticeEvents = () => {
+  const { events, loading } = useSolsticeEvents();
+  const [expanded, setExpanded] = useState(false);
+  const upcoming = useMemo(() => events
+    .filter((event) => event.startTime && !isEventPast(event))
+    .sort((a, b) => new Date(a.startTime!).getTime() - new Date(b.startTime!).getTime()), [events]);
+
+  if (loading) return <div className="text-gray-400 text-sm px-3 sm:px-4">Loading...</div>;
+  if (!upcoming.length) return <div className="text-gray-400 text-sm px-3 sm:px-4">No upcoming events</div>;
+
+  const shown = expanded ? upcoming : upcoming.slice(0, COLLAPSED_COUNT);
+  return (
+    <div>
+      {shown.map((event) => (
+        <a
+          key={event._id}
+          href={event.url}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="flex items-baseline bg-black/30 gap-3 px-3 sm:px-4 py-2.5 border-b border-white/10 group"
+        >
+          <div className="flex-1 min-w-0">
+            <div className="text-xl leading-[1.3] font-georgia text-white group-hover:text-gray-300">{event.title}</div>
+            {event.location && <div className="text-gray-400 text-xs truncate">{event.location}</div>}
+          </div>
+          <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatEventDate(event.startTime!)}</span>
+        </a>
+      ))}
+      {upcoming.length > COLLAPSED_COUNT && (
+        <button
+          onClick={() => setExpanded(!expanded)}
+          className="text-gray-400 hover:text-white px-3 sm:px-4 py-3 text-xs text-right w-full block"
+        >
+          {expanded ? 'Show fewer' : `Show all ${upcoming.length}`}
+        </button>
+      )}
+    </div>
+  );
+};
+
+export default UpcomingSolsticeEvents;

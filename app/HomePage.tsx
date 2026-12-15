@@ -7,7 +7,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import CreateSongButton from './components/CreateSongButton';
 import NewProgramButton from './programs/programBrowser/components/NewProgramButton';
-import { GlobeBanner, type GlobeDataSource } from './solstice-banner';
+import { GlobeBanner, isSolsticeSeason, type GlobeDataSource } from './solstice-banner';
+import UpcomingSolsticeEvents from './UpcomingSolsticeEvents';
 import useIsMobile from './hooks/useIsMobile';
 import type { Song } from './songs/types';
 import type { Program } from './programs/types';
@@ -21,16 +22,10 @@ type HomePageProps = {
 
 const newButtonClass = 'text-xs leading-tight px-3 py-2 md:py-1.5 border border-white/25 rounded-md text-gray-200 hover:text-white hover:border-white/50 whitespace-nowrap';
 
-// Nov 1 – Dec 31: default the globe to upcoming Solstice events instead of programs.
-const defaultGlobeDataSource = (): GlobeDataSource => {
-  const now = new Date();
-  const isSolsticeSeason = now.getMonth() >= 10;
-  return isSolsticeSeason ? 'lesswrong-events' : 'programs';
-};
-
 const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutContent = '' }: HomePageProps) => {
   const isMobile = useIsMobile();
-  const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>(defaultGlobeDataSource);
+  const [inSolsticeSeason] = useState(() => isSolsticeSeason());
+  const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>(inSolsticeSeason ? 'lesswrong-events' : 'programs');
   const router = useRouter();
 
   return (
@@ -86,6 +81,10 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
             dangerouslySetInnerHTML={{ __html: marked.parse(aboutContent, { breaks: true }) as string }}
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
+            {inSolsticeSeason && <div>
+              <h2 className="font-georgia text-white text-3xl mb-3 px-3 sm:px-4">Upcoming Solstice Events</h2>
+              <UpcomingSolsticeEvents />
+            </div>}
             <div>
               <div className="flex items-center justify-between gap-3 mb-3 px-3 sm:px-4">
                 <Link href="/songs" className="font-georgia text-white hover:text-white/80 text-3xl">Songs/Speeches</Link>

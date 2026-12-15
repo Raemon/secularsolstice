@@ -38,6 +38,8 @@ type GlobeMarkerData = {
   color?: string;
   eventId?: string;
   event?: SolsticeGlobePoint['event'];
+  altitudeOffset?: number;
+  dimmed?: boolean;
   _index: number;
 };
 
@@ -48,5 +50,7 @@ export const mapPointsToMarkers = (pointsData: Array<SolsticeGlobePoint>): Globe
   color: point.color,
   eventId: point.eventId,
   event: point.event,
+  altitudeOffset: point.altitudeOffset,
+  dimmed: point.dimmed,
   _index: index,
 }));

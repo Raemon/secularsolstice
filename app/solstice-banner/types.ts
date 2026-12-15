@@ -27,6 +27,8 @@ export type SolsticeGlobePoint = {
   color?: string;
   eventId?: string;
   event?: SolsticeEvent | unknown; // Can be SolsticeEvent or LocationGroup
+  altitudeOffset?: number;
+  dimmed?: boolean;
 };
 
 export type PointOfView = {

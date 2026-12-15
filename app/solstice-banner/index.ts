@@ -5,4 +5,5 @@ export { GlobeBanner, type GlobeDataSource } from './GlobeBanner';
 export { ProgramGlobeBanner } from './ProgramGlobeBanner';
 export { ProgramsPopup } from './ProgramsPopup';
 export * from './types';
+export * from './solsticeEvents';
 export * from './solsticeSeasonConstants';

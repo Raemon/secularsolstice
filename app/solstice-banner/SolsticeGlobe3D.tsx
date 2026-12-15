@@ -27,6 +27,8 @@ type GlobeMarkerData = {
   color?: string;
   eventId?: string;
   event?: unknown;
+  altitudeOffset?: number;
+  dimmed?: boolean;
   _index: number;
   programCount?: number;
 };
@@ -316,6 +318,7 @@ export const SolsticeGlobe3D = ({
     el.setAttribute('data-globe-marker', 'true');
     el.setAttribute('data-marker-index', String(d._index));
     el.style.color = markerColor;
+    if (d.dimmed) el.style.filter = 'opacity(0.5)';
     el.innerHTML = `
       <div style="text-align: center;">
         <svg viewBox="0 0 24 24" style="width:${markerSize}px;margin:0 auto;">
@@ -330,7 +333,7 @@ export const SolsticeGlobe3D = ({
   
   const htmlAltitude = useCallback((obj: object): number => {
     const d = obj as GlobeMarkerData;
-    return (typeof d.size === 'number' ? d.size : 1) * altitudeScale * 0.01;
+    return (typeof d.size === 'number' ? d.size : 1) * altitudeScale * 0.01 + (d.altitudeOffset ?? 0);
   }, [altitudeScale]);
 
   useEffect(() => {
