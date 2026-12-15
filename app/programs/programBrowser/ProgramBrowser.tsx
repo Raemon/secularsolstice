@@ -287,21 +287,21 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
       <div className="flex flex-col gap-4">
         <div className="flex gap-4 overflow-x-scroll scrollbar-hide w-full sm:overflow-x-visible">
           <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${isPanelOpen ? 'hidden xl:block' : ''} w-full xl:w-[640px] xl:shrink-0`}>
+            <div className="mb-3">
+              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
+            </div>
             {parentProgram && (
               <div className="text-xs text-gray-400 mb-3">
                 Part of <Link href={`/programs/${parentProgram.id}`} className="text-white hover:underline">{parentProgram.title}</Link>
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-8">
               <ProgramSelector
                 programs={programs}
                 selectedProgramId={selectedProgramId}
                 onSelect={handleProgramSelect}
                 onProgramCreated={cacheProgram}
               />
-            </div>
-            <div className="mt-3 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" isLocked={isProgramLocked(selectedProgramId ?? '')} />
             </div>
             {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
