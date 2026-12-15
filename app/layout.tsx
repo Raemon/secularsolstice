@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, EB_Garamond } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import ConditionalHeader from "./ConditionalHeader";
 import { UserProvider } from "./contexts/UserContext";
@@ -7,20 +7,23 @@ import LocalDbIndicator from "./components/LocalDbIndicator";
 import MobileBottomNav from "./components/MobileBottomNav";
 import WebGPUPolyfill from "./WebGPUPolyfill";
 
-const geistSans = Geist({
+// Fonts are self-hosted: next/font/google broke on Vercel (Turbopack) when Google's font URLs gained a second query param.
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
-const ebGaramond = EB_Garamond({
+const ebGaramond = localFont({
+  src: "./fonts/EBGaramond-Variable.woff2",
   variable: "--font-eb-garamond",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  weight: "400 800",
 });
 
 export const metadata: Metadata = {
