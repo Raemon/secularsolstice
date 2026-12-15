@@ -53,8 +53,8 @@ export const generateChordmarkRenderedContent = (content: string): RenderedConte
     // Render all types
     const htmlFull = renderSongWithoutMutating(songForRendering, { chartType: 'all', accidentalsType: 'auto' });
     const htmlChordsOnly = songForChordsWithMeta 
-      ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto' })
-      : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto' });
+      ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto' })
+      : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto' });
     const htmlLyricsOnly = renderSongWithoutMutating(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto' });
     
     // Generate combined chords first lyric line version
