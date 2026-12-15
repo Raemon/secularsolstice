@@ -391,7 +391,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           Extracting frames from video{extractingProgramId && programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...
         </div>
       )}
-      <SlideViewer keyboardEnabled={!editingSong} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
+      <SlideViewer backHref={`/programs/${programId}`} keyboardEnabled={!editingSong} slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} extraControls={
         <>
           <EditSlideButton onClick={startEditing} disabledReason={editDisabledReason} />
           <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />

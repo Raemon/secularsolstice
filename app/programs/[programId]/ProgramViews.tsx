@@ -4,7 +4,6 @@ import { createPortal } from "react-dom";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Tooltip from "@/app/components/Tooltip";
-import { SiteHeaderSpacer } from "@/app/ConditionalHeader";
 import { useProgramData } from "../ProgramDataProvider";
 import { parseProgramPath, type ProgramView } from "../programPaths";
 
@@ -40,12 +39,12 @@ const ProgramViews = ({fallbackProgramId, children}: {fallbackProgramId: string;
   const context = useMemo(() => ({ bar, actionsSlot }), [bar, actionsSlot]);
 
   // Keep one element tree for every tab: the bar must not remount when switching views.
+  // On slides it sits over the slide (fullscreen hides it); phones get SlideBackButton instead.
   return (
     <ProgramViewsBarContext.Provider value={context}>
-      <div className={tab === 'slides' ? 'fixed top-0 inset-x-0 z-20 pointer-events-none text-white' : tab === 'program' ? 'sticky top-0 z-30 bg-[#11101b]' : undefined}>
-        {tab === 'slides' && <SiteHeaderSpacer />}
+      <div className={tab === 'slides' ? 'hidden lg:block fixed top-0.5 left-0 z-10 text-white' : tab === 'program' ? 'sticky top-0 z-30 bg-[#11101b]' : undefined}>
         <nav ref={setBar} aria-label="Program views" className="flex py-3.5 px-4 sm:mr-[var(--assistant-width)] print:hidden">
-          <div className={`flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1 ${tab === 'slides' ? 'pointer-events-auto -mx-3 -my-1 px-3 py-1 rounded bg-black/50 opacity-0 hover:opacity-100 transition-opacity' : ''}`}>
+          <div className={`flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-1 ${tab === 'slides' ? 'opacity-40 hover:opacity-90 transition-opacity' : ''}`}>
             <ViewLink href={`${base}/script`} isCurrent={tab === 'script'}>Script</ViewLink>
             <ViewLink href={base} isCurrent={tab === 'editor'}>Editor</ViewLink>
             <ViewLink href={`${base}/slides`} isCurrent={tab === 'slides'}>Slides</ViewLink>

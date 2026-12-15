@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SlideItem from './SlideItem';
 import SlideControlButton from './SlideControlButton';
+import SlideBackButton from './SlideBackButton';
 import type { Slide } from './types';
 
 export const isTypingTarget = (target: EventTarget | null) =>
@@ -21,9 +22,10 @@ type SlideViewerProps = {
   onSlideChange?: (slideIndex: number) => void;
   extraControls?: ReactNode;
   keyboardEnabled?: boolean;
+  backHref?: string;
 };
 
-const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls, keyboardEnabled = true}: SlideViewerProps) => {
+const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange, extraControls, keyboardEnabled = true, backHref}: SlideViewerProps) => {
   const [currentSlide, setCurrentSlide] = useState(0);
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [userClickedUnlock, setUserClickedUnlock] = useState(false);
@@ -158,6 +160,11 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
             <div className="text-gray-400 text-lg">Click anywhere to start</div>
             <div className="text-gray-400 text-sm mt-2">This slideshow contains audio</div>
           </div>
+        </div>
+      )}
+      {showControls && !isFullscreen && backHref && (
+        <div className="fixed top-3 left-3 z-10 lg:hidden">
+          <SlideBackButton href={backHref} />
         </div>
       )}
       {showControls && !isFullscreen && (
