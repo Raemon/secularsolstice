@@ -65,7 +65,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
     const midis = await loadConversion({
       versionId,
       kind: 'lilypondMidi',
-        renderedContent,
+      renderedContent,
       read: readJson<string[]>,
       convertInBrowser: () => convertLilypondToMidi(content),
     });
