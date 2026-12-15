@@ -592,7 +592,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 {!openError && (
                   <p>
                     Select a song or speech{canEditProgram && (
-                      <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s details</button></>
+                      <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s metadata</button></>
                     )}.
                   </p>
                 )}
