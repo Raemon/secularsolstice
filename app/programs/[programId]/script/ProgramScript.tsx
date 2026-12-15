@@ -17,16 +17,18 @@ const Message = ({ children }: { children: ReactNode }) => (
 const ProgramScript = ({ programId }: { programId: string }) => {
   const { programMap, fullVersions } = useProgramData();
   const program = useProgram(programId);
-  const { isLoaded, failed } = useProgramFullVersions(programId);
+  const { versionIds, failed } = useProgramFullVersions(programId);
+  // Only the first load waits: songs added later (e.g. from another tab) must not reset scroll.
+  const hasContent = versionIds.length === 0 || versionIds.some((id) => id in fullVersions);
 
   const entries = useMemo(
-    () => (program && isLoaded ? buildProgramEntries(program, fullVersions, programMap) : []),
-    [program, isLoaded, fullVersions, programMap],
+    () => (program ? buildProgramEntries(program, fullVersions, programMap) : []),
+    [program, fullVersions, programMap],
   );
 
-  if (failed) return <Message>Error: Failed to load songs</Message>;
+  if (failed && !hasContent) return <Message>Error: Failed to load songs</Message>;
   if (!program) return <Message>Program not found</Message>;
-  if (!isLoaded) return <Message><span className="text-gray-400">Loading...</span></Message>;
+  if (!hasContent) return <Message><span className="text-gray-400">Loading...</span></Message>;
 
   return (
     <div className="min-h-screen bg-[#11101b] text-gray-100 flex flex-col lg:flex-row mx-auto lg:justify-center print:block print:bg-white print:text-black">

@@ -6,6 +6,7 @@ import { useUser } from '@/app/contexts/UserContext';
 import TiptapEditor from './TiptapEditor';
 import type { SongVersion } from '@/app/songs/types';
 import { fetchJson, sendJson } from '@/lib/fetchJson';
+import { collectVersionIds } from '../../programTree';
 import { useProgramData } from '../../ProgramDataProvider';
 
 type ProgramEditorProps = {
@@ -78,7 +79,7 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEdi
   const { versionMap, programMap, patchProgram, addVersions, replaceVersionInPrograms } = useProgramData();
   const [editedProgram, setEditedProgram] = useState<Program>({...selectedProgram});
   const [editedVersions, setEditedVersions] = useState<Record<string, string>>(() =>
-    Object.fromEntries(Object.values(versionMap).map((v) => [v.id, v.programCredits || ''])),
+    Object.fromEntries(collectVersionIds(programId, programMap).map((id) => [id, versionMap[id]?.programCredits || ''])),
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -94,7 +95,7 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEdi
   };
 
   const saveCredits = async () => {
-    const changed = Object.entries(editedVersions).filter(([id, credits]) => credits !== (versionMap[id]?.programCredits || ''));
+    const changed = Object.entries(editedVersions).filter(([id, credits]) => versionMap[id] && credits !== (versionMap[id].programCredits || ''));
     const created = await Promise.all(changed.map(([id, credits]) => createVersionWithCredits(id, credits)));
     addVersions(created);
     await Promise.all(created.map((version, i) => replaceVersionInPrograms(programId, changed[i][0], version.id)));

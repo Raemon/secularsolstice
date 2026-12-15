@@ -24,11 +24,9 @@ const ASSISTANT_WIDTH = 'min(440px, 42vw)';
 
 type ProgramBrowserProps = {
   initialProgramId: string;
-  initialVersionId?: string;
-  initialEditMode?: boolean;
 };
 
-const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
+const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   const pathname = usePathname();
   const { userName, canEdit, canUseClaude, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
@@ -39,12 +37,11 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
   } = useProgramData();
   const [actionError, setActionError] = useState<string | null>(null);
   const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId);
-  const [isDetailsOpen, setIsDetailsOpen] = useState(!!initialEditMode);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
   const [loadingVersionId, setLoadingVersionId] = useState<string | null>(null);
   const [openError, setOpenError] = useState<string | null>(null);
   const openRequest = useRef(0);
   const knownPathname = useRef<string | null>(null);
-  const hasHydratedInitialVersion = useRef(false);
   const getBasePath = useCallback(
     () => (selectedProgramId ? `/programs/${selectedProgramId}` : '/programs'),
     [selectedProgramId],
@@ -256,17 +253,10 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }
   }, [saveProgramStructure]);
 
-  useEffect(() => {
-    if (!initialVersionId || hasHydratedInitialVersion.current) return;
-    hasHydratedInitialVersion.current = true;
-    void openVersion(initialVersionId, { skipUrlUpdate: true });
-  }, [initialVersionId, openVersion]);
-
+  // The URL decides what's open, including on mount (Back can restore /programs/X/<song> into a fresh page).
   useEffect(() => {
     if (knownPathname.current === pathname) return;
-    const isFirstRender = knownPathname.current === null;
     knownPathname.current = pathname;
-    if (isFirstRender) return;
     const [section, , subpage] = pathname.split('/').filter(Boolean);
     if (section !== 'programs') return;
     if (!subpage) showNothing();

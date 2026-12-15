@@ -23,13 +23,15 @@ const withProgram = (programs: Program[], program: Program) =>
 
 const byId = <T extends { id: string }>(items: T[]): Record<string, T> => Object.fromEntries(items.map((item) => [item.id, item]));
 
-// Song titles and tags can change after a version was cached.
+const songInfoChanged = (version: FullVersion | null, option?: VersionOption): option is VersionOption =>
+  !!version && !!option && (version.songTitle !== option.songTitle || version.tags?.join() !== option.tags.join());
+
+// Song titles and tags can change after a version was cached. Unchanged caches keep their identity.
 const withFreshSongInfo = (cache: FullVersionCache, options: VersionOption[]): FullVersionCache => {
   const optionMap = byId(options);
-  return Object.fromEntries(Object.entries(cache).map(([id, version]) => {
-    const option = optionMap[id];
-    return [id, version && option ? { ...version, songTitle: option.songTitle, tags: option.tags } : version];
-  }));
+  const stale = Object.entries(cache).filter(([id, version]) => songInfoChanged(version, optionMap[id]));
+  if (!stale.length) return cache;
+  return { ...cache, ...Object.fromEntries(stale.map(([id, version]) => [id, { ...version!, songTitle: optionMap[id].songTitle, tags: optionMap[id].tags }])) };
 };
 
 // A response may only commit if no newer refresh or local write started after it.
@@ -68,6 +70,7 @@ const useProgramsState = (initialPrograms: Program[]) => {
   const [programs, setPrograms] = useState(initialPrograms);
   const programsRef = useRef(initialPrograms);
   const saveQueue = useRef<Record<string, Promise<unknown>>>({});
+  const localWriteCount = useRef(0);
   const startProgramsChange = useNewestWins();
 
   const commit = useCallback((next: Program[]) => {
@@ -76,19 +79,26 @@ const useProgramsState = (initialPrograms: Program[]) => {
   }, []);
 
   const cacheProgram = useCallback((program: Program) => {
+    localWriteCount.current++;
     startProgramsChange();
     commit(withProgram(programsRef.current, program));
   }, [startProgramsChange, commit]);
 
+  // A response overtaken by a local save is retried, so server-side changes (e.g. the assistant's) still land.
   const refreshPrograms = useCallback(async () => {
-    await Promise.allSettled(Object.values(saveQueue.current));
-    const isNewest = startProgramsChange();
-    const data = await fetchJson<{ programs: Program[] }>('/api/programs').catch((err) => console.error('Failed to load programs:', err));
-    if (data && isNewest()) commit(data.programs);
+    for (let attempt = 0; attempt < 3; attempt++) {
+      await Promise.allSettled(Object.values(saveQueue.current));
+      const isNewest = startProgramsChange();
+      const writesBefore = localWriteCount.current;
+      const data = await fetchJson<{ programs: Program[] }>('/api/programs').catch((err) => console.error('Failed to load programs:', err));
+      if (data && isNewest()) return commit(data.programs);
+      if (!data || localWriteCount.current === writesBefore) return;
+    }
   }, [startProgramsChange, commit]);
 
   // Saves to one program run one at a time, each computed from the previous save's result.
   const enqueueSave = useCallback(<T,>(programId: string, save: () => Promise<T>): Promise<T> => {
+    localWriteCount.current++;
     startProgramsChange();
     const queued = (saveQueue.current[programId] ?? Promise.resolve()).catch(() => undefined).then(save);
     saveQueue.current[programId] = queued;
