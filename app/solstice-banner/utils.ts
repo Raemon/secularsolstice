@@ -31,26 +31,7 @@ export const findMeshWithTexture = (obj: THREE.Object3D | null | undefined): THR
   return null;
 };
 
-type GlobeMarkerData = {
-  lat: number;
-  lng: number;
-  size: number;
-  color?: string;
-  eventId?: string;
-  event?: SolsticeGlobePoint['event'];
-  altitudeOffset?: number;
-  dimmed?: boolean;
-  _index: number;
-};
+export type GlobeMarkerData = SolsticeGlobePoint & { _index: number; programCount?: number };
 
-export const mapPointsToMarkers = (pointsData: Array<SolsticeGlobePoint>): GlobeMarkerData[] => pointsData.map((point, index) => ({
-  lat: point.lat,
-  lng: point.lng,
-  size: point.size,
-  color: point.color,
-  eventId: point.eventId,
-  event: point.event,
-  altitudeOffset: point.altitudeOffset,
-  dimmed: point.dimmed,
-  _index: index,
-}));
+export const mapPointsToMarkers = (pointsData: Array<SolsticeGlobePoint>): GlobeMarkerData[] =>
+  pointsData.map((point, index) => ({ ...point, _index: index }));
