@@ -545,8 +545,8 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
             />
-            {showsClaude && (
-              <ImportWithClaudeButton canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} onClick={() => setIsAssistantOpen(true)} />
+            {showsClaude && selectedProgram && (
+              <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} onStart={openAssistant} />
             )}
           </div>  
           {loadingVersionId ? (
