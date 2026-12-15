@@ -9,6 +9,7 @@ import { useSongs } from './SongsContext';
 import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
 import { sectionHeadingClass } from './sectionHeadingClass';
+import FilenameLabel from './FilenameLabel';
 
 const README = 'README.md';
 
@@ -32,7 +33,7 @@ const PencilIcon = () => (
 );
 
 const rowClass = (isActive: boolean) =>
-  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-400 hover:text-white hover:border-white/50'}`;
+  `flex-1 min-w-0 truncate py-1 pl-3 border-l ${isActive ? 'border-white text-white' : 'border-white/15 text-gray-300 hover:text-white hover:border-white/50'}`;
 
 const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
   songId: string;
@@ -43,7 +44,7 @@ const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
 }) => (
   <li className="group flex items-center gap-2">
     <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs`} aria-current={isActive ? 'page' : undefined}>
-      {version.label}
+      <FilenameLabel label={version.label} />
     </Link>
     {onEdit && (
       <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right" wrapperClassName="hidden lg:inline">
