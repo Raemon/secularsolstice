@@ -99,6 +99,8 @@ const buildRenderedChordLines = (parsedSong: ReturnType<typeof parseSong> | null
 
 type HtmlTransform = (doc: Document) => void;
 
+const CHORD_LINE_SELECTOR = '.cmChordLine, .cmChordLyricLine';
+
 const transformHtml = (html: string, ...transforms: HtmlTransform[]): string => {
   if (!html) return html;
   const parser = getDomParser();
@@ -113,7 +115,7 @@ const transformHtml = (html: string, ...transforms: HtmlTransform[]): string => 
 // Tags each rendered chord line with its source line index, so playback can highlight it
 // and "play from here" buttons know where to start. Assumes chord lines render in source order.
 const tagChordLines = (chordLines: RenderedChordLine[]): HtmlTransform => (doc) => {
-  doc.querySelectorAll('.cmChordLine, .cmChordLyricLine').forEach((element, renderIndex) => {
+  doc.querySelectorAll(CHORD_LINE_SELECTOR).forEach((element, renderIndex) => {
     const chordLine = chordLines[renderIndex];
     if (!chordLine) return;
     element.setAttribute('data-line-index', String(chordLine.lineIndex));
@@ -132,7 +134,16 @@ const tagBracketMetaLines: HtmlTransform = (doc) => {
   });
 };
 
-const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines);
+// A lone measure renders as "|C |"; the bars only help when they separate measures.
+const tagSingleMeasureLines: HtmlTransform = (doc) => {
+  doc.querySelectorAll(CHORD_LINE_SELECTOR).forEach((element) => {
+    if (element.querySelectorAll('.cmBarSeparator').length <= 2) {
+      element.classList.add('cmSingleMeasure');
+    }
+  });
+};
+
+const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines, tagSingleMeasureLines);
 
 const taggedLineIndex = (element: Element | null | undefined) => element?.querySelector('[data-line-index]')?.getAttribute('data-line-index') ?? null;
 

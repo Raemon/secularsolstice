@@ -40,6 +40,10 @@ export const CHORDMARK_STYLES = `
     white-space: inherit;
     color: #aaa;
   }
+  /* Hidden rather than removed, so chords stay aligned with the lyrics below */
+  .styled-chordmark .cmSong .cmSingleMeasure .cmBarSeparator {
+    visibility: hidden;
+  }
   .styled-chordmark .cmSong .cmSectionLabel {
     font-weight: 600;
   }
