@@ -1,6 +1,7 @@
 'use client';
 import Link from 'next/link';
 import MyTooltip from '@/app/components/Tooltip';
+import useIsClient from '@/app/hooks/useIsClient';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import type { Program } from './types';
 
@@ -17,6 +18,7 @@ type ProgramItemProps = {
 };
 
 const ProgramItem = ({program, linkPrefix = '/programs', href: hrefOverride}: ProgramItemProps) => {
+  const isClient = useIsClient();
   const firstVersionId = program.elementIds[0];
   const href = hrefOverride ?? (firstVersionId
     ? `${linkPrefix}/${program.id}/${firstVersionId}`
@@ -27,7 +29,7 @@ const ProgramItem = ({program, linkPrefix = '/programs', href: hrefOverride}: Pr
         {program.title}
       </Link>
       {program.createdAt && (
-        <MyTooltip content={<div>{formatDate(program.createdAt)}{program.createdBy && ` - ${program.createdBy}`}</div>} placement="left">
+        <MyTooltip content={<div>{isClient && formatDate(program.createdAt)}{program.createdBy && ` - ${program.createdBy}`}</div>} placement="left">
           <span className="text-gray-400 text-2xs tabular-nums">{formatRelativeTimestamp(program.createdAt)}</span>
         </MyTooltip>
       )}

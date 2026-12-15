@@ -5,10 +5,8 @@ import ChevronArrow from '@/app/components/ChevronArrow';
 import Tooltip from '@/app/components/Tooltip';
 import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
-import MidiPlayer from './MidiPlayer';
-import { fetchMidiFile } from './useMidiPlayback';
-import { convertUrlToMusicXml } from '@/lib/lilypondServerClient';
-import { loadConversion, readText, useConversion } from './savedConversion';
+import ConvertedSheetMusic from './ConvertedSheetMusic';
+import MidiViewer from './MidiViewer';
 import type { SongVersion } from './types';
 import { SUPPORTED_EXTENSIONS, extensionOf, formatFor } from '@/lib/fileExtensions';
 import { originalFilename } from '@/lib/storedFilename';
@@ -29,28 +27,7 @@ const TextPreview = ({ url }: { url: string }) => {
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
 };
 
-// Sheet music for files that MuseScore converts to MusicXML: .mscz, and MIDI, which brings its own player
-const ConvertedSheetMusic = ({ url, filename, version, trailingControls, player }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode; player?: ReactNode }) => {
-  const { value: musicXml, error, isConverting } = useConversion(url, () => loadConversion({
-    versionId: version?.id,
-    kind: 'musicXml',
-    renderedContent: version?.renderedContent,
-    read: readText,
-    convertInBrowser: () => convertUrlToMusicXml(url, filename),
-  }));
-  const controls = player ? null : trailingControls;
-
-  return (
-    <>
-      {player}
-      {isConverting && <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting to sheet music... {controls}</div>}
-      {error && !player && <div className="flex items-center justify-between gap-4 text-red-400 text-xs py-2">Conversion error: {error} {controls}</div>}
-      {musicXml && <SheetMusicViewer musicXml={musicXml} version={version} trailingControls={controls} withoutPlayer={Boolean(player)} />}
-    </>
-  );
-};
-
-const FilePreview = ({ url, pathname, version, trailingControls }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
+const FilePreview = ({ url, pathname, version, trailingControls, print }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode; print?: boolean }) => {
   const fileType = getFileType(pathname);
   if (!fileType) return <div className="text-gray-400 text-sm py-2">Cannot preview this file type</div>;
   switch (fileType) {
@@ -72,11 +49,7 @@ const FilePreview = ({ url, pathname, version, trailingControls }: { url: string
     case 'text':
       return <TextPreview url={url} />;
     case 'midi':
-      return (
-        <ConvertedSheetMusic url={url} filename={pathname} version={version} player={
-          <MidiPlayer key={url} loadMidi={() => fetchMidiFile(url)} trailingControls={trailingControls} />
-        } />
-      );
+      return <MidiViewer key={url} url={url} filename={pathname} version={version} trailingControls={trailingControls} print={print} />;
     default:
       return null;
   }
@@ -97,7 +70,7 @@ const DownloadButton = ({filename, downloading, onClick}: {filename: string; dow
   </Tooltip>
 );
 
-const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null }) => {
+const BlobAttachment = ({ blobUrl, defaultExpanded = false, version, print }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null; print?: boolean }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [downloading, setDownloading] = useState(false);
   const filename = originalFilename(blobUrl) || 'Attached file';
@@ -130,7 +103,7 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
 
   // Sheet music or MIDI that is the version's only content reads like a chord sheet: no file row, just its player bar.
   if (defaultExpanded && (fileType === 'musicxml' || fileType === 'musescore' || fileType === 'midi')) {
-    return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} />;
+    return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} print={print} />;
   }
 
   return (
@@ -146,7 +119,7 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
       </div>
       {expanded && canPreview && (
         <div className="mt-4">
-          <FilePreview url={blobUrl} pathname={filename} version={version} />
+          <FilePreview url={blobUrl} pathname={filename} version={version} print={print} />
         </div>
       )}
     </div>

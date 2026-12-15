@@ -4,44 +4,35 @@ import { SolsticeGlobe3DProps, SolsticeGlobePoint } from './types';
 import { useGlobeDayNightMaterial, useGlobeReadyEffects, useEventListener } from './hooks';
 import { mapPointsToMarkers, type GlobeMarkerData } from './utils';
 import { createLightBeams, setBeamHovered } from './LightBeams';
-import { DEFAULT_DAY_IMAGE_URL, DEFAULT_NIGHT_IMAGE_URL, DEFAULT_LUMINOSITY_IMAGE_URL, DEFAULT_ALTITUDE_SCALE, DEFAULT_INITIAL_ALTITUDE_MULTIPLIER, DEFAULT_NIGHT_SKY_IMAGE_URL } from './solsticeSeasonConstants';
-import { type GlobeMethods } from 'react-globe.gl';
-import dynamic from 'next/dynamic';
-
-const Globe = dynamic(() => import('react-globe.gl').then(mod => mod.default), { ssr: false });
+import { pinMarkerHtml, pinAltitude } from './pinMarker';
+import { DEGREES } from './globeView';
+import Globe, { type GlobeMethods } from 'react-globe.gl';
 
 const TAP_RADIUS_PX = 36;
 const MAX_TAP_ARC_DEGREES = 30;
 
 const arcDegreesBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-  const toRad = Math.PI / 180;
-  const cosArc = Math.sin(a.lat * toRad) * Math.sin(b.lat * toRad)
-    + Math.cos(a.lat * toRad) * Math.cos(b.lat * toRad) * Math.cos((a.lng - b.lng) * toRad);
-  return Math.acos(Math.min(1, Math.max(-1, cosArc))) / toRad;
+  const cosArc = Math.sin(a.lat * DEGREES) * Math.sin(b.lat * DEGREES)
+    + Math.cos(a.lat * DEGREES) * Math.cos(b.lat * DEGREES) * Math.cos((a.lng - b.lng) * DEGREES);
+  return Math.acos(Math.min(1, Math.max(-1, cosArc))) / DEGREES;
 };
 
+const afterNextPaint = (callback: () => void) => requestAnimationFrame(() => requestAnimationFrame(callback));
 
+// Loaded only in the browser (see GlobeBanner): react-globe.gl needs window as soon as it is imported.
 export const SolsticeGlobe3D = ({
   pointsData,
   defaultPointOfView,
+  canvasSize,
   onPointClick,
   onPointHover,
-  onReady,
-  onFullyLoaded,
-  className,
-  style,
+  onFadedIn,
   onClick,
-  dayImageUrl = DEFAULT_DAY_IMAGE_URL,
-  nightImageUrl = DEFAULT_NIGHT_IMAGE_URL,
-  luminosityImageUrl = DEFAULT_LUMINOSITY_IMAGE_URL,
-  altitudeScale = DEFAULT_ALTITUDE_SCALE,
-  initialAltitudeMultiplier = DEFAULT_INITIAL_ALTITUDE_MULTIPLIER,
   markerStyle = 'pins',
   lockTilt = false,
 }: SolsticeGlobe3DProps) => {
   const [isGlobeReady, setIsGlobeReady] = useState(false);
   const [isFullyLoaded, setIsFullyLoaded] = useState(false);
-  const [screenHeight, setScreenHeight] = useState(typeof window !== 'undefined' ? window.innerHeight : 1000);
   const [isHoveringMarker, setIsHoveringMarker] = useState(false);
   const globeRef = useRef<GlobeMethods | undefined>(undefined);
   const globeMaterialRef = useGlobeDayNightMaterial();
@@ -50,16 +41,8 @@ export const SolsticeGlobe3D = ({
   const shouldIgnoreClickRef = useRef(false);
   const clickIgnoreTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
-  const initialPov = useMemo(() => ({
-    lat: defaultPointOfView.lat,
-    lng: defaultPointOfView.lng,
-    altitude: defaultPointOfView.altitude * initialAltitudeMultiplier,
-  }), [defaultPointOfView.lat, defaultPointOfView.lng, defaultPointOfView.altitude, initialAltitudeMultiplier]);
-
-  useGlobeReadyEffects(isGlobeReady, globeRef, globeMaterialRef, dayImageUrl, nightImageUrl, luminosityImageUrl, initialPov, onReady, () => {
-    setIsFullyLoaded(true);
-    onFullyLoaded?.();
-  });
+  // The canvas fades in over the poster once a frame has been drawn with every texture.
+  useGlobeReadyEffects(isGlobeReady, globeRef, globeMaterialRef, defaultPointOfView, () => afterNextPaint(() => setIsFullyLoaded(true)));
 
   // Disable zoom on the globe's orbit controls
   useEffect(() => {
@@ -68,13 +51,13 @@ export const SolsticeGlobe3D = ({
     if (controls) {
       controls.enableZoom = false;
       if (lockTilt) {
-        const polarAngle = (90 - initialPov.lat) * Math.PI / 180;
+        const polarAngle = (90 - defaultPointOfView.lat) * DEGREES;
         controls.minPolarAngle = polarAngle;
         controls.maxPolarAngle = polarAngle;
       }
     }
     globeRef.current.renderer().domElement.style.touchAction = 'pan-y';
-  }, [isGlobeReady, lockTilt, initialPov.lat]);
+  }, [isGlobeReady, lockTilt, defaultPointOfView.lat]);
   
   const findMarkerElement = useCallback((element: HTMLElement | null, clientX?: number, clientY?: number): HTMLElement | null => {
     const allMarkers = Array.from(document.querySelectorAll('div[data-globe-marker]'));
@@ -302,61 +285,38 @@ export const SolsticeGlobe3D = ({
 
   const renderHtmlElement = useCallback((obj: object): HTMLElement => {
     const d = obj as GlobeMarkerData;
-    const eventId = d.event && typeof d.event === 'object' && '_id' in d.event && typeof d.event._id === 'string' ? d.event._id : null;
-    const isSpecialMarker = eventId === "FjHG3XcrhXkGWTDwf" || eventId === "YcKFwMLjCrr9hnerm";
-    const markerSize = isSpecialMarker ? 45 : 30;
-    const markerColor = isSpecialMarker ? "white" : "rgb(206, 233, 255)";
     const el = document.createElement('div');
     el.setAttribute('data-globe-marker', 'true');
     el.setAttribute('data-marker-index', String(d._index));
-    el.style.color = markerColor;
-    if (d.dimmed) el.style.filter = 'opacity(0.2)';
-    el.innerHTML = `
-      <div style="text-align: center;">
-        <svg viewBox="0 0 24 24" style="width:${markerSize}px;margin:0 auto;">
-          <path fill="currentColor" d="M12 2C8.13 2 5 5.13 5 9c0 3.25 2.5 6.75 7 11.54 4.5-4.79 7-8.29 7-11.54 0-3.87-3.13-7-7-7zm0 9.5c-1.38 0-2.5-1.12-2.5-2.5S10.62 6.5 12 6.5s2.5 1.12 2.5 2.5S13.38 11.5 12 11.5z"/>
-        </svg>
-      </div>
-    `;
+    el.innerHTML = pinMarkerHtml(d);
     
     return el;
   }, []);
 
-  
-  const htmlAltitude = useCallback((obj: object): number => {
-    const d = obj as GlobeMarkerData;
-    return (typeof d.size === 'number' ? d.size : 1) * altitudeScale * 0.01 + (d.altitudeOffset ?? 0);
-  }, [altitudeScale]);
-
-  useEffect(() => {
-    const handleResize = () => {
-      setScreenHeight(window.innerHeight);
-    };
-    window.addEventListener('resize', handleResize);
-    return () => window.removeEventListener('resize', handleResize);
-  }, []);
-
   return (
     <div
-      style={{ ...style, height: screenHeight }}
-      className={`${className || ''} w-full relative transition-opacity duration-800 ${isHoveringMarker ? 'cursor-pointer' : 'cursor-grab'} ${isFullyLoaded ? 'opacity-100' : 'opacity-0'}`}
+      className={`w-full h-full relative transition-opacity duration-700 ${isHoveringMarker ? 'cursor-pointer' : 'cursor-grab'} ${isFullyLoaded ? 'opacity-100' : 'opacity-0'}`}
       onMouseDown={handleMouseDown}
       onClick={handleClick}
+      onTransitionEnd={(event) => {
+        if (event.target === event.currentTarget && isFullyLoaded) onFadedIn?.();
+      }}
     >
       <div className="flex justify-center">
         <Globe
           ref={globeRef}
+          width={canvasSize.width}
+          height={canvasSize.height}
           globeImageUrl={undefined}
-          backgroundImageUrl={DEFAULT_NIGHT_SKY_IMAGE_URL}
           globeMaterial={globeMaterialRef.current}
           onGlobeReady={() => setIsGlobeReady(true)}
-          animateIn={true}
+          animateIn={false}
           polygonsTransitionDuration={0}
           polygonAltitude={0.03}
           htmlElementsData={markerStyle === 'pins' ? markerData : []}
           htmlLat={(d) => (d as GlobeMarkerData).lat}
           htmlLng={(d) => (d as GlobeMarkerData).lng}
-          htmlAltitude={htmlAltitude}
+          htmlAltitude={(d) => pinAltitude(d as GlobeMarkerData)}
           htmlElement={renderHtmlElement}
           objectsData={markerStyle === 'beams' ? markerData : []}
           objectThreeObject={markerStyle === 'beams' ? createLightBeams : undefined}

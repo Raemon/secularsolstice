@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import type { SolsticeEvent, SolsticeGlobePoint } from './types';
+import { fetchJson } from '@/lib/fetchJson';
 
 // Nov 1 – Dec 31: the homepage features upcoming Solstice events.
 export const isSolsticeSeason = (now = new Date()) => now.getMonth() >= 10;
@@ -9,48 +10,28 @@ export const isEventPast = (event: SolsticeEvent, now = Date.now()) => {
   return !!end && new Date(end).getTime() < now;
 };
 
-type RawSolsticeEvent = SolsticeEvent & { pageUrl?: string };
+const NO_EVENTS: SolsticeEvent[] = [];
 
-const toSolsticeEvent = (event: RawSolsticeEvent): SolsticeEvent => ({
-  _id: event._id,
-  title: event.title,
-  startTime: event.startTime,
-  endTime: event.endTime,
-  location: event.googleLocation?.formatted_address || event.location,
-  url: event.pageUrl || `https://www.lesswrong.com/events/${event._id}`,
-  lat: event.googleLocation?.geometry?.location?.lat,
-  lng: event.googleLocation?.geometry?.location?.lng,
-  googleLocation: event.googleLocation,
-});
+const fetchSolsticeEvents = () => fetchJson<{ events: SolsticeEvent[] }>('/api/solstice-events')
+  .then(({ events }) => events, (error) => {
+    console.error('Error fetching solstice events:', error);
+    return NO_EVENTS;
+  });
 
-// Shared across components so the globe and the events list make one request.
-let eventsPromise: Promise<SolsticeEvent[]> | null = null;
-const fetchSolsticeEvents = () => {
-  eventsPromise ??= fetch('/api/solstice-events')
-    .then((response) => {
-      if (!response.ok) throw new Error('Failed to fetch events');
-      return response.json();
-    })
-    .then((data) => (data.events || []).map(toSolsticeEvent))
-    .catch((error) => {
-      console.error('Error fetching solstice events:', error);
-      eventsPromise = null;
-      return [];
-    });
-  return eventsPromise;
-};
+// Fetches only when the events didn't arrive with the page.
+export const useSolsticeEvents = (eventsFromServer: SolsticeEvent[] | null) => {
+  const [events, setEvents] = useState(eventsFromServer);
 
-export const useSolsticeEvents = (enabled = true) => {
-  const [events, setEvents] = useState<SolsticeEvent[] | null>(null);
   useEffect(() => {
-    if (!enabled) return;
+    if (eventsFromServer) return;
     let cancelled = false;
-    fetchSolsticeEvents().then((result) => {
-      if (!cancelled) setEvents(result);
+    fetchSolsticeEvents().then((fetched) => {
+      if (!cancelled) setEvents(fetched);
     });
     return () => { cancelled = true; };
-  }, [enabled]);
-  return { events: events ?? [], loading: enabled && events === null };
+  }, [eventsFromServer]);
+
+  return { events: events ?? NO_EVENTS, loading: events === null };
 };
 
 // Points this close render as overlapping pins at the globe's default zoom.

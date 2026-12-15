@@ -7,6 +7,7 @@ import HighlightMatch from '@/app/components/HighlightMatch';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import { groupBy, map } from 'lodash';
 import useIsMobile from '@/app/hooks/useIsMobile';
+import useIsClient from '@/app/hooks/useIsClient';
 
 const MOBILE_MAX_LABEL_CHARS = 12;
 
@@ -46,6 +47,7 @@ const TruncatedFilename = ({label: fullLabel, className, searchTerm}: {label: st
 };
 
 const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVersion; songId: string; isSelected: boolean; searchTerm?: string}) => {
+  const isClient = useIsClient();
   return (
     <Link 
       href={`/songs/${songId}/${version.id}`}
@@ -55,7 +57,7 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
       <span className={`w-[12ch] shrink-0 lg:shrink lg:flex-1 lg:w-[100px] font-mono text-xs min-w-0 ${isSelected ? 'font-medium' : ''}`}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
       </span>
-      <MyTooltip content={<div>{formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
+      <MyTooltip content={<div>{isClient && formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
         <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatRelativeTimestamp(version.createdAt)}</span>
       </MyTooltip>
     </Link>

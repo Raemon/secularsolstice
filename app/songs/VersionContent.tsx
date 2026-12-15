@@ -124,7 +124,7 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
     <>
       <VersionTextContent versionId={versionId} label={label} content={content || ''} renderedContent={renderedContent} bpm={bpm} transpose={transpose} print={print} audioLinkUrl={audioLinkUrl} />
       {hasBlob && blobUrl && (
-        <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} version={{
+        <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} print={print} version={{
           ...createFallbackSongVersion({ id: versionId, songId: '', label, createdAt: '' }),
           content, renderedContent, bpm, transpose, blobUrl,
         }} />
@@ -192,7 +192,7 @@ const VersionContent = ({version, print}: {
           </DeferredRender>
           {hasBlob && (
             <DeferredRender fallback={loadingFallback}>
-              <BlobAttachment blobUrl={version.blobUrl!} defaultExpanded={!hasContent} version={version} />
+              <BlobAttachment blobUrl={version.blobUrl!} defaultExpanded={!hasContent} version={version} print={print} />
             </DeferredRender>
           )}
         </>
