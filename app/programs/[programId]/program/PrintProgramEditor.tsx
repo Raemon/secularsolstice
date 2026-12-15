@@ -6,7 +6,6 @@ import { useUser } from '@/app/contexts/UserContext';
 import TiptapEditor from './TiptapEditor';
 import type { SongVersion } from '@/app/songs/types';
 import { fetchJson, sendJson } from '@/lib/fetchJson';
-import { collectVersionIds } from '../../programTree';
 import { useProgramData } from '../../ProgramDataProvider';
 
 type ProgramEditorProps = {
@@ -37,7 +36,7 @@ const PrintProgramEditor = ({program, level = 0, visited = new Set(), versionMap
     const version = versionMap[versionId];
     if (!version) return null;
     
-    const creditsValue = editedVersions[versionId] ?? '';
+    const creditsValue = editedVersions[versionId] ?? version.programCredits ?? '';
     return (
       <div key={`version-${versionId}`} className="mb-1">
         <div style={{fontFamily: 'Georgia, serif', fontSize: '14px'}}>{version.songTitle}</div>
@@ -78,9 +77,8 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEdi
   const { userName } = useUser();
   const { versionMap, programMap, patchProgram, addVersions, replaceVersionInPrograms } = useProgramData();
   const [editedProgram, setEditedProgram] = useState<Program>({...selectedProgram});
-  const [editedVersions, setEditedVersions] = useState<Record<string, string>>(() =>
-    Object.fromEntries(collectVersionIds(programId, programMap).map((id) => [id, versionMap[id]?.programCredits || ''])),
-  );
+  // Only credits the user has typed, so songs whose data arrives later are never "changed" by accident.
+  const [editedVersions, setEditedVersions] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

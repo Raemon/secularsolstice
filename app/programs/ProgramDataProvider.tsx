@@ -145,10 +145,11 @@ const useVersionsState = () => {
     }
   }, [startVersionsChange]);
 
+  // Shows just-created versions at once; the refresh then brings the server's list (also if it hadn't loaded yet).
   const addVersions = useCallback((added: VersionOption[]) => {
-    startVersionsChange();
-    setVersions((prev) => [...(prev ?? []).filter((v) => !added.some((a) => a.id === v.id)), ...added]);
-  }, [startVersionsChange]);
+    setVersions((prev) => prev && [...prev.filter((v) => !added.some((a) => a.id === v.id)), ...added]);
+    void refreshVersions();
+  }, [refreshVersions]);
 
   // Ids the batch doesn't return (archived) are cached as null, so they count as loaded.
   const fetchFullVersions = useCallback(async (ids: string[]) => {
