@@ -25,7 +25,7 @@ const PlayerBar = ({isPlaying, isLoading, onToggle, trailingControls, children}:
   trailingControls?: ReactNode;
   children?: ReactNode;
 }) => (
-  <div data-player-bar className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-white/25 rounded-xl p-1.5 mb-4">
+  <div data-player-bar className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-white/25 rounded-xl p-1.5 mb-4 print:hidden">
     <button
       onClick={onToggle}
       disabled={isLoading}

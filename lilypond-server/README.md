@@ -43,6 +43,24 @@ Converts LilyPond content to SVG.
 }
 ```
 
+### POST /convert-mscz
+
+Converts an uploaded MuseScore (`.mscz`) or MIDI (`.mid`, `.midi`) file to MusicXML with MuseScore. Send the file as multipart form field `file`; the response body is the MusicXML.
+
+### POST /convert-midi
+
+Converts LilyPond content to MIDI for playback. Repeats are played out. If any score has its own `\midi` block, only those scores are converted; otherwise every score is, so files without `\midi` blocks play too.
+
+**Request:** same as `/convert`.
+
+**Response:** one base64-encoded MIDI file per score, in score order.
+```json
+{
+  "success": true,
+  "midis": ["TVRoZAAAAAYAAQ..."]
+}
+```
+
 ### GET /health
 
 Health check endpoint.

@@ -16,43 +16,26 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// Pre-validation: catch known invalid patterns before invoking LilyPond (instant feedback)
-function preValidateLilypond(content) {
-  const errors = [];
-  const lines = content.split('\n');
-  
-  // Pattern: trailing dash after numeric chord modifiers like :1.3- or :1.4.6-
-  // Valid: :1.3 :1.4.6 :m :dim :5  Invalid: :1.3- :1.4.6- (dash not followed by digit)
-  const trailingDashPattern = /:(\d+\.)*\d+-(?!\d)/g;
-  lines.forEach((line, idx) => {
-    let match;
-    while ((match = trailingDashPattern.exec(line)) !== null) {
-      const suggestion = match[0].slice(0, -1); // Remove trailing dash
-      errors.push(`Line ${idx + 1}: Invalid chord modifier "${match[0]}" - trailing dash is not valid. Did you mean "${suggestion}"?`);
-    }
-  });
-  
-  return errors;
-}
-
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'lilypond-converter' });
 });
 
-// Convert MuseScore (.mscz) to MusicXML
+// Convert a MuseScore (.mscz) or MIDI (.mid, .midi) file to MusicXML. Named for the first format it took.
+const MUSICXML_SOURCE_EXTENSIONS = ['.mscz', '.mid', '.midi'];
+
 app.post('/convert-mscz', upload.single('file'), async (req, res) => {
   let tempDir = null;
   try {
     if (!req.file) {
       return res.status(400).json({ error: 'No file provided' });
     }
-    const originalName = req.file.originalname || 'input.mscz';
-    if (!originalName.toLowerCase().endsWith('.mscz')) {
-      return res.status(400).json({ error: 'File must be a .mscz file' });
+    const extension = path.extname(req.file.originalname || '').toLowerCase();
+    if (!MUSICXML_SOURCE_EXTENSIONS.includes(extension)) {
+      return res.status(400).json({ error: 'File must be a .mscz or MIDI file' });
     }
 
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'musescore-'));
-    const inputPath = path.join(tempDir, 'input.mscz');
+    const inputPath = path.join(tempDir, `input${extension}`);
     const outputPath = path.join(tempDir, 'output.musicxml');
 
     await fs.writeFile(inputPath, req.file.buffer);
@@ -93,11 +76,6 @@ app.post('/check', async (req, res) => {
     if (!content) {
       return res.status(400).json({ error: 'Missing LilyPond content' });
     }
-    // Fast pre-validation for known patterns
-    const preErrors = preValidateLilypond(content);
-    if (preErrors.length > 0) {
-      return res.status(400).json({ valid: false, errors: preErrors.join('\n') });
-    }
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lilypond-'));
     const inputFile = path.join(tempDir, 'input.ly');
     await fs.writeFile(inputFile, content, 'utf-8');
@@ -130,83 +108,103 @@ app.post('/check', async (req, res) => {
   }
 });
 
-app.post('/convert', async (req, res) => {
-  let tempDir = null;
+// output.svg, output-1.svg, output-2.svg, ... (the unnumbered one comes first)
+const outputIndex = (file) => Number(file.match(/-(\d+)\.\w+$/)?.[1] ?? 0);
 
+async function readOutputFiles(dir, extension, encoding) {
+  const files = (await fs.readdir(dir))
+    .filter(file => file.endsWith(`.${extension}`))
+    .sort((a, b) => outputIndex(a) - outputIndex(b) || a.localeCompare(b));
+  return Promise.all(files.map(file => fs.readFile(path.join(dir, file), encoding)));
+}
+
+// 120s timeout for complex scores
+async function runLilypond(source, flags, extension, encoding) {
+  const tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lilypond-'));
   try {
-    const { content } = req.body;
-
-    if (!content) {
-      return res.status(400).json({ error: 'Missing LilyPond content' });
-    }
-
-    // Fast pre-validation for known invalid patterns (instant feedback)
-    const preErrors = preValidateLilypond(content);
-    if (preErrors.length > 0) {
-      return res.status(400).json({ error: 'Invalid LilyPond content', details: preErrors.join('\n') });
-    }
-
-    // Create a temporary directory
-    tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lilypond-'));
     const inputFile = path.join(tempDir, 'input.ly');
-    const outputBasename = 'output';
-
-    // Write the LilyPond content to a temporary file
-    await fs.writeFile(inputFile, content, 'utf-8');
-
-    // Run LilyPond to convert to SVG (120s timeout for complex scores)
-    try {
-      await execAsync(`lilypond -dbackend=svg -o "${path.join(tempDir, outputBasename)}" "${inputFile}"`, {
-        cwd: tempDir,
-        timeout: 120000,
-      });
-    } catch (error) {
-      console.error('LilyPond conversion error:', error);
-      return res.status(500).json({
-        error: 'Failed to convert LilyPond to SVG',
-        details: error.message || 'Unknown error'
-      });
-    }
-
-    // Read the generated SVG file(s)
-    const files = await fs.readdir(tempDir);
-    const svgFiles = files.filter(f => f.endsWith('.svg')).sort();
-
-    if (svgFiles.length === 0) {
-      return res.status(500).json({
-        error: 'No SVG output generated by LilyPond',
-        details: 'LilyPond conversion completed but no SVG files were created'
-      });
-    }
-
-    // Read all SVG files
-    const svgContents = await Promise.all(
-      svgFiles.map(file => fs.readFile(path.join(tempDir, file), 'utf-8'))
-    );
-
-    res.json({
-      success: true,
-      svgs: svgContents,
-      pageCount: svgContents.length
-    });
-
-  } catch (error) {
-    console.error('Error converting LilyPond to SVG:', error);
-    res.status(500).json({
-      error: 'Failed to convert LilyPond to SVG',
-      details: error.message || 'Unknown error'
-    });
+    await fs.writeFile(inputFile, source, 'utf-8');
+    await execAsync(`lilypond ${flags} -o "${path.join(tempDir, 'output')}" "${inputFile}"`, { cwd: tempDir, timeout: 120000 });
+    return await readOutputFiles(tempDir, extension, encoding);
   } finally {
-    // Clean up temporary directory
-    if (tempDir) {
-      try {
-        await fs.rm(tempDir, { recursive: true, force: true });
-      } catch (error) {
-        console.error('Error cleaning up temp directory:', error);
-      }
-    }
+    await fs.rm(tempDir, { recursive: true, force: true }).catch(() => {});
   }
-});
+}
+
+// preludes: each is put before the source in turn until one produces output
+const convertRoute = ({ target, flags, preludes = [''], extension, encoding, toResponse }) => async (req, res) => {
+  const { content } = req.body;
+  if (!content) {
+    return res.status(400).json({ error: 'Missing LilyPond content' });
+  }
+  try {
+    let outputs = [];
+    for (const prelude of preludes) {
+      outputs = await runLilypond(prelude + content, flags, extension, encoding);
+      if (outputs.length > 0) break;
+    }
+    if (outputs.length === 0) {
+      return res.status(500).json({ error: `No ${target} output generated by LilyPond` });
+    }
+    res.json({ success: true, ...toResponse(outputs) });
+  } catch (error) {
+    console.error(`Error converting LilyPond to ${target}:`, error);
+    res.status(500).json({ error: `Failed to convert LilyPond to ${target}`, details: error.message || 'Unknown error' });
+  }
+};
+
+// Replaces LilyPond's score handlers so that scores output only MIDI, with their repeats played out.
+// Music caches its length, which must be forgotten after unfolding or playback stops at the folded length.
+// Collapsed to one line so that LilyPond's error messages keep the line numbers of the source.
+// Relies on LilyPond internals: tested on 2.24.
+const MIDI_PRELUDE = `
+#(define (solstice-midi-def? def) (eq? (ly:output-def-lookup def 'output-def-kind) 'midi))
+#(define (solstice-forget-length music) (set! (ly:music-property music 'length) '()) music)
+#(define (solstice-unfolded music)
+   (music-map solstice-forget-length (unfold-repeats '() (ly:music-deep-copy music))))
+#(define (solstice-midi-score score midi-defs)
+   (let ((midi-score (ly:make-score (solstice-unfolded (ly:score-music score)))))
+     (for-each (lambda (def) (ly:score-add-output-def! midi-score def)) midi-defs)
+     midi-score))
+#(define (solstice-midi-defs score)
+   (let ((own-defs (filter solstice-midi-def? (ly:score-output-defs score))))
+     (if (and (null? own-defs) solstice-midi-for-every-score) (list (ly:output-def-clone $defaultmidi)) own-defs)))
+#(define (solstice-add-midi-only add-to-book score)
+   (if (not (ly:score? score))
+       (add-to-book score)
+       (let ((midi-defs (solstice-midi-defs score)))
+         (if (pair? midi-defs) (add-to-book (solstice-midi-score score midi-defs))))))
+#(define toplevel-score-handler (lambda (score) (solstice-add-midi-only collect-scores-for-book score)))
+#(define toplevel-music-handler (lambda (music) (collect-music-aux toplevel-score-handler music)))
+#(define book-score-handler
+   (lambda (book score) (solstice-add-midi-only (lambda (s) (ly:book-add-score! book s)) score)))
+#(define bookpart-score-handler book-score-handler)
+#(define book-music-handler
+   (lambda (book music) (collect-music-aux (lambda (score) (book-score-handler book score)) music)))
+#(define bookpart-music-handler book-music-handler)
+`.replace(/\s+/g, ' ');
+
+// A file's own \\midi blocks say which scores are for listening (often one with the repeats written out, beside
+// one for the page), so those are tried first. A file with none has every score played.
+const MIDI_PRELUDES = ['#f', '#t'].map(everyScore => `#(define solstice-midi-for-every-score ${everyScore})${MIDI_PRELUDE}`);
+
+app.post('/convert', convertRoute({
+  target: 'SVG',
+  flags: '-dbackend=svg',
+  extension: 'svg',
+  encoding: 'utf-8',
+  toResponse: svgs => ({ svgs, pageCount: svgs.length }),
+}));
+
+// One base64 MIDI file per score, in score order
+app.post('/convert-midi', convertRoute({
+  target: 'MIDI',
+  flags: '-dno-print-pages',
+  preludes: MIDI_PRELUDES,
+  extension: 'midi',
+  encoding: 'base64',
+  toResponse: midis => ({ midis }),
+}));
 
 // Pre-warm MuseScore on startup to avoid cold-start delays
 async function warmupMuseScore() {

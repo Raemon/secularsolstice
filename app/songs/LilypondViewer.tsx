@@ -2,15 +2,29 @@
 
 import { useEffect, useState } from 'react';
 import ViewModeSelect from '../components/ViewModeSelect';
+import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
+import { base64ToArrayBuffer, convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
+import { conversionUrlKey } from '@/lib/conversionKinds';
+import { loadConversion, readJson, useConversion } from './savedConversion';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
-const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondContent: string | undefined, versionId?: string, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
-  const [svgs, setSvgs] = useState<string[]>([]);
-  const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+const parseSavedSvgs = (saved: string | undefined): string[] | null => {
+  try {
+    return JSON.parse(saved ?? 'null');
+  } catch {
+    return null;
+  }
+};
+
+const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{lilypondContent: string | undefined, versionId?: string, print?: boolean, renderedContent?: {lilypond?: string; legacy?: string; [key: string]: string | undefined} | null}) => {
   const [viewMode, setViewMode] = useState<ViewMode>('svg');
+  const [hasServer, setHasServer] = useState(false);
+
+  useEffect(() => {
+    getLilypondServerUrl().then(url => setHasServer(Boolean(url)));
+  }, []);
 
   const extractChordsFromLilypond = (content: string): string[] => {
     const chords: string[] = [];
@@ -37,116 +51,31 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
     return chords;
   };
 
-  useEffect(() => {
-    const convertToSvg = async () => {
-      if (!lilypondContent || lilypondContent.trim() === '') return;
-      if (viewMode !== 'svg') return; // Only convert for SVG mode
+  const content = lilypondContent ?? '';
 
-      // Check if we have cached rendered content for lilypond
-      if (renderedContent?.lilypond) {
-        console.log('[LilypondViewer] Using cached rendered content');
-        try {
-          const parsed = JSON.parse(renderedContent.lilypond);
-          setSvgs(parsed);
-          setIsLoading(false);
-          return;
-        } catch (err) {
-          console.error('[LilypondViewer] Error parsing cached lilypond content:', err);
-          // Fall through to reconvert
-        }
-      }
-      
-      // Fall back to legacy format (whole renderedContent was a JSON string)
-      if (renderedContent?.legacy) {
-        console.log('[LilypondViewer] Using cached legacy rendered content');
-        try {
-          const parsed = JSON.parse(renderedContent.legacy);
-          setSvgs(parsed);
-          setIsLoading(false);
-          return;
-        } catch (err) {
-          console.error('[LilypondViewer] Error parsing legacy cached content:', err);
-          // Fall through to reconvert
-        }
-      }
+  const loadSvgs = () => loadConversion({
+    versionId,
+    kind: 'lilypondSvg',
+    renderedContent,
+    read: readJson<string[]>,
+    convertInBrowser: () => convertLilypondToSvgs(content),
+  });
 
-      console.log('[LilypondViewer] Starting conversion, content length:', lilypondContent.length);
-      setIsLoading(true);
-      setError(null);
+  const loadMidi = async () => {
+    const midis = await loadConversion({
+      versionId,
+      kind: 'lilypondMidi',
+      renderedContent,
+      read: readJson<string[]>,
+      convertInBrowser: () => convertLilypondToMidi(content),
+    });
+    return midis.map(base64ToArrayBuffer);
+  };
 
-      try {
-        // Fetch config from server to get the lilypond server URL (avoids Turbopack env var caching issues)
-        let lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-        if (!lilypondServerUrl) {
-          try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-              const config = await configRes.json();
-              lilypondServerUrl = config.lilypondServerUrl;
-            }
-          } catch (e) {
-            console.warn('[LilypondViewer] Failed to fetch config:', e);
-          }
-        }
-        const endpoint = lilypondServerUrl 
-          ? `${lilypondServerUrl}/convert`
-          : '/api/lilypond-to-svg';
-        const isExternalServer = !!lilypondServerUrl;
-
-        console.log('[LilypondViewer] Sending request to', endpoint);
-        const response = await fetch(endpoint, {
-          method: 'POST',
-          ...(isExternalServer 
-            ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ content: lilypondContent }) }
-            : { body: (() => { const fd = new FormData(); fd.append('content', lilypondContent); return fd; })() }
-        ),
-        });
-
-        console.log('[LilypondViewer] Response status:', response.status, response.statusText);
-
-        if (!response.ok) {
-          const responseText = await response.text();
-          console.error('[LilypondViewer] Error response:', responseText);
-          
-          let errorData;
-          try {
-            errorData = JSON.parse(responseText);
-          } catch {
-            throw new Error(`Server error (${response.status}): ${responseText.substring(0, 200)}`);
-          }
-          
-          console.error('[LilypondViewer] API Error:', errorData);
-          throw new Error(errorData.error || 'Failed to convert LilyPond to SVG');
-        }
-
-        const data = await response.json();
-        console.log('[LilypondViewer] Conversion successful:', data.pageCount, 'pages');
-        const svgArray = data.svgs || [];
-        setSvgs(svgArray);
-
-        if (versionId && svgArray.length > 0) {
-          console.log('[LilypondViewer] Saving rendered content to database');
-          try {
-            await fetch(`/api/songs/versions/${versionId}/rendered-content`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ renderedContent: { lilypond: JSON.stringify(svgArray) } }),
-            });
-            console.log('[LilypondViewer] Successfully cached rendered content');
-          } catch (cacheErr) {
-            console.error('[LilypondViewer] Failed to cache rendered content:', cacheErr);
-          }
-        }
-      } catch (err) {
-        console.error('[LilypondViewer] Error converting LilyPond to SVG:', err);
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    convertToSvg();
-  }, [lilypondContent, versionId, renderedContent, viewMode]);
+  // SVGs used to be saved inside renderedContent, and before that as the whole of it
+  const savedSvgs = renderedContent?.lilypond ?? renderedContent?.legacy;
+  const svgSource = lilypondContent?.trim() && viewMode === 'svg' ? `${versionId}:${Boolean(savedSvgs)}:${lilypondContent}` : null;
+  const { value: svgs, error, isConverting } = useConversion(svgSource, async () => parseSavedSvgs(savedSvgs) ?? loadSvgs());
 
   if (!lilypondContent || lilypondContent.trim() === '') {
     return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
@@ -199,7 +128,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
     }
 
     // SVG mode
-    if (isLoading) {
+    if (isConverting) {
       return <div className="text-gray-400 text-xs">Converting LilyPond to sheet music...</div>;
     }
 
@@ -215,7 +144,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
       );
     }
 
-    if (svgs.length === 0) {
+    if (!svgs || svgs.length === 0) {
       return <div className="text-gray-400 text-xs">No sheet music generated</div>;
     }
 
@@ -224,7 +153,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
         {svgs.map((svg, index) => (
           <div 
             key={index} 
-            className="w-full overflow-x-auto"
+            className="w-full [&_svg]:max-w-full [&_svg]:h-auto"
             dangerouslySetInnerHTML={{ __html: svg }}
           />
         ))}
@@ -234,6 +163,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
 
   return (
     <div className="w-full">
+      {(hasServer || renderedContent?.[conversionUrlKey('lilypondMidi')]) && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>

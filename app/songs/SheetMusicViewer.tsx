@@ -17,7 +17,7 @@ const VIEW_MODES: {id: ViewMode, label: string}[] = [
   { id: 'raw-mxml', label: 'Raw MusicXML' },
 ];
 
-const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode}) => {
+const SheetMusicViewer = ({musicXml, url, version, trailingControls, withoutPlayer}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode; withoutPlayer?: boolean}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const osmdRef = useRef<any>(null);
@@ -37,7 +37,6 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
     if (!source || isChordmark) return; // Skip if already chordmark
     const lowerSource = source.toLowerCase();
     const isMusicXmlUrl = lowerSource.endsWith('.mxl') || lowerSource.endsWith('.musicxml') || lowerSource.endsWith('.xml') || lowerSource.endsWith('.mxml');
-    const isMsczUrl = lowerSource.endsWith('.mscz');
     // Check if it's already XML content passed as string (MusicXML or MuseScore format)
     const isXmlContent = typeof musicXml === 'string' && detectMusicXmlFormat(musicXml) !== null;
     if (isXmlContent && musicXml) {
@@ -47,46 +46,6 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
       return;
     }
     if (!url) return;
-    // Handle .mscz files - need to convert via API
-    if (isMsczUrl) {
-      const convertMscz = async () => {
-        try {
-          // Get the lilypond server URL from config
-          let serverUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-          if (!serverUrl) {
-            try {
-              const configRes = await fetch('/api/config');
-              if (configRes.ok) {
-                const config = await configRes.json();
-                serverUrl = config.lilypondServerUrl;
-              }
-            } catch (e) {
-              console.warn('Failed to fetch config:', e);
-            }
-          }
-          // Fetch the .mscz file
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const filename = url.split('/').pop() || 'file.mscz';
-          const file = new File([blob], filename, { type: 'application/x-musescore' });
-          const formData = new FormData();
-          formData.append('file', file);
-          // Use remote server if available, otherwise fall back to local API
-          const endpoint = serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert';
-          const convertResponse = await fetch(endpoint, { method: 'POST', body: formData });
-          if (!convertResponse.ok) return;
-          const xmlContent = await convertResponse.text();
-          setRawXml(xmlContent);
-          const chordmark = convertMusicXmlToChordmark(xmlContent);
-          setXmlChordmark(chordmark);
-        } catch (err) {
-          console.error('Failed to convert .mscz to MusicXML:', err);
-        }
-      };
-      convertMscz();
-      return;
-    }
     if (!isMusicXmlUrl) return;
     const fetchAndConvert = async () => {
       try {
@@ -132,6 +91,7 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
         if (cancelled) return;
 
         // Render after successful load
+        if (osmd.Sheet?.TitleString === 'Untitled Score') osmd.setOptions({ drawTitle: false });
         osmd.zoom = 0.75;
         osmd.render();
         setIsLoading(false);
@@ -180,12 +140,14 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls}:{musicXml?:
 
   return (
     <div>
-      <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
-        {isPlaying && totalBeats > 0 && (
-          <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
-        )}
-        {loadError && <span className="text-red-400">{loadError}</span>}
-      </PlayerBar>
+      {!withoutPlayer && (
+        <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
+          {isPlaying && totalBeats > 0 && (
+            <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
+          )}
+          {loadError && <span className="text-red-400">{loadError}</span>}
+        </PlayerBar>
+      )}
       {viewSelect && <div className="mb-2">{viewSelect}</div>}
       {viewMode === 'sheet-music' && (
         <>
