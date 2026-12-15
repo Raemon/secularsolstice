@@ -16,25 +16,6 @@ const upload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 50 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
 
-// Pre-validation: catch known invalid patterns before invoking LilyPond (instant feedback)
-function preValidateLilypond(content) {
-  const errors = [];
-  const lines = content.split('\n');
-  
-  // Pattern: trailing dash after numeric chord modifiers like :1.3- or :1.4.6-
-  // Valid: :1.3 :1.4.6 :m :dim :5  Invalid: :1.3- :1.4.6- (dash not followed by digit)
-  const trailingDashPattern = /:(\d+\.)*\d+-(?!\d)/g;
-  lines.forEach((line, idx) => {
-    let match;
-    while ((match = trailingDashPattern.exec(line)) !== null) {
-      const suggestion = match[0].slice(0, -1); // Remove trailing dash
-      errors.push(`Line ${idx + 1}: Invalid chord modifier "${match[0]}" - trailing dash is not valid. Did you mean "${suggestion}"?`);
-    }
-  });
-  
-  return errors;
-}
-
 app.get('/health', (req, res) => {
   res.json({ status: 'ok', service: 'lilypond-converter' });
 });
@@ -95,11 +76,6 @@ app.post('/check', async (req, res) => {
     if (!content) {
       return res.status(400).json({ error: 'Missing LilyPond content' });
     }
-    // Fast pre-validation for known patterns
-    const preErrors = preValidateLilypond(content);
-    if (preErrors.length > 0) {
-      return res.status(400).json({ valid: false, errors: preErrors.join('\n') });
-    }
     tempDir = await fs.mkdtemp(path.join(os.tmpdir(), 'lilypond-'));
     const inputFile = path.join(tempDir, 'input.ly');
     await fs.writeFile(inputFile, content, 'utf-8');
@@ -159,10 +135,6 @@ const convertRoute = ({ target, flags, prelude = '', extension, encoding, toResp
   const { content } = req.body;
   if (!content) {
     return res.status(400).json({ error: 'Missing LilyPond content' });
-  }
-  const preErrors = preValidateLilypond(content);
-  if (preErrors.length > 0) {
-    return res.status(400).json({ error: 'Invalid LilyPond content', details: preErrors.join('\n') });
   }
   try {
     const outputs = await runLilypond(prelude + content, flags, extension, encoding);
