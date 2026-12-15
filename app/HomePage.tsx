@@ -21,9 +21,16 @@ type HomePageProps = {
 
 const newButtonClass = 'text-xs leading-tight px-3 py-2 md:py-1.5 border border-white/25 rounded-md text-gray-200 hover:text-white hover:border-white/50 whitespace-nowrap';
 
+// Nov 20 – Dec 31: default the globe to upcoming Solstice events instead of programs.
+const defaultGlobeDataSource = (): GlobeDataSource => {
+  const now = new Date();
+  const isSolsticeSeason = now.getMonth() === 11 || (now.getMonth() === 10 && now.getDate() >= 20);
+  return isSolsticeSeason ? 'lesswrong-events' : 'programs';
+};
+
 const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutContent = '' }: HomePageProps) => {
   const isMobile = useIsMobile();
-  const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>('programs');
+  const [globeDataSource, setGlobeDataSource] = useState<GlobeDataSource>(defaultGlobeDataSource);
   const router = useRouter();
 
   return (
