@@ -1,4 +1,5 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
+import { useTransportClaim } from '../chordmark-converter/useTransportClaim';
 import { usePianoPlayback } from '../chordmark-converter/usePianoPlayback';
 import { chordToNotes } from '../chordmark-converter/chordUtils';
 
@@ -99,6 +100,8 @@ export const useChordChartPlayback = (bpm: number) => {
     };
   }, [isPlaying, updateCurrentChord, clearUpdateInterval]);
   
+  const claimTransport = useTransportClaim(handleStop);
+
   const handlePlay = useCallback(async (chordEvents: ChordChartEvent[]) => {
     if (chordEvents.length === 0) return;
     
@@ -115,6 +118,7 @@ export const useChordChartPlayback = (bpm: number) => {
     
     // Stop any previous playback
     handleStop();
+    claimTransport();
     
     // Set BPM
     Tone.Transport.bpm.value = bpmRef.current;

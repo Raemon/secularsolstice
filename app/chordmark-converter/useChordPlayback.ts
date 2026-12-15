@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import type { ChordEvent } from './types';
+import { useTransportClaim } from './useTransportClaim';
 import { usePianoPlayback } from './usePianoPlayback';
 
 type ToneModule = typeof import('tone');
@@ -206,6 +207,8 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     };
   }, [isPlaying, updateCurrentChord, clearUpdateInterval]);
   
+  const claimTransport = useTransportClaim(handleStop);
+
   const handlePlay = async () => {
     if (chordEvents.length === 0) return;
     
@@ -222,6 +225,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     
     // Stop any previous playback
     handleStop();
+    claimTransport();
     
     // Set BPM
     Tone.Transport.bpm.value = bpm;

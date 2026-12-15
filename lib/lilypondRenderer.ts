@@ -1,5 +1,5 @@
 import { detectFileType } from './lyricsExtractor';
-import { updateVersionRenderedContent, getVersionById, type RenderedContent } from './songsRepository';
+import { mergeVersionRenderedContent, getVersionById } from './songsRepository';
 
 /**
  * Convert LilyPond content to SVG using the external LilyPond server
@@ -108,12 +108,7 @@ export const processVersionLilypondIfNeeded = async (versionId: string): Promise
       console.warn('[lilypondRenderer] No SVGs generated for version:', versionId);
       return;
     }
-    // Update rendered_content
-    const newRenderedContent: RenderedContent = {
-      ...(version.renderedContent || {}),
-      lilypond: JSON.stringify(svgs),
-    };
-    await updateVersionRenderedContent(versionId, newRenderedContent);
+    await mergeVersionRenderedContent(versionId, { lilypond: JSON.stringify(svgs) });
     console.log('[lilypondRenderer] Saved rendered lilypond for version:', versionId, 'pages:', svgs.length);
   } catch (err) {
     console.error('[lilypondRenderer] Error processing lilypond for version:', versionId, err);

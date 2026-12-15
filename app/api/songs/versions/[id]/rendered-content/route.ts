@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { updateVersionRenderedContent } from '@/lib/songsRepository';
+import { mergeVersionRenderedContent } from '@/lib/songsRepository';
 import type { RenderedContent } from '@/lib/songsRepository';
 
 export async function PATCH(_: Request, context: { params: Promise<{ id: string }> }) {
@@ -12,7 +12,7 @@ export async function PATCH(_: Request, context: { params: Promise<{ id: string 
       return NextResponse.json({ error: 'renderedContent is required and must be an object' }, { status: 400 });
     }
     
-    const updatedVersion = await updateVersionRenderedContent(params.id, renderedContent);
+    const updatedVersion = await mergeVersionRenderedContent(params.id, renderedContent);
     return NextResponse.json({ version: updatedVersion });
   } catch (error) {
     console.error('Failed to update rendered content:', error);

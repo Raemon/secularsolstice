@@ -570,6 +570,8 @@ export const updateVersion = async (versionId: string, updates: { label?: string
   const finalSlideCredits = updates.slideCredits !== undefined ? updates.slideCredits : current.slideCredits;
   const finalProgramCredits = updates.programCredits !== undefined ? updates.programCredits : current.programCredits;
   const finalBlobUrl = updates.blobUrl !== undefined ? updates.blobUrl : current.blobUrl;
+  // Conversions saved in rendered_content (sheet music SVGs, MIDI, MusicXML) are stale once their source changes
+  const sourceChanged = finalContent !== current.content || finalBlobUrl !== current.blobUrl;
 
   const rows = await sql`
     update song_versions
@@ -586,7 +588,8 @@ export const updateVersion = async (versionId: string, updates: { label?: string
       next_version_id = ${finalNextVersionId},
       slide_credits = ${finalSlideCredits},
       program_credits = ${finalProgramCredits},
-      blob_url = ${finalBlobUrl}
+      blob_url = ${finalBlobUrl},
+      rendered_content = case when ${sourceChanged}::boolean then rendered_content - 'lilypond' - 'lilypondMidi' - 'musicXml' - 'legacy' else rendered_content end
     where id = ${versionId}
     returning ${versionReturningClause}
   `;
@@ -595,9 +598,10 @@ export const updateVersion = async (versionId: string, updates: { label?: string
   return typedRows[0];
 };
 
-export const updateVersionRenderedContent = async (versionId: string, renderedContent: RenderedContent): Promise<SongVersionRecord> => {
+// Merges into rendered_content, so that saving one rendering keeps the others
+export const mergeVersionRenderedContent = async (versionId: string, renderedContent: RenderedContent): Promise<SongVersionRecord> => {
   const rows = await sql`
-    update song_versions set rendered_content = ${JSON.stringify(renderedContent)}::jsonb where id = ${versionId}
+    update song_versions set rendered_content = coalesce(rendered_content, '{}'::jsonb) || ${JSON.stringify(renderedContent)}::jsonb where id = ${versionId}
     returning ${versionReturningClause}
   `;
   const typedRows = rows as SongVersionResult[];

@@ -7,7 +7,8 @@ import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
 import MidiPlayer from './MidiPlayer';
 import { fetchMidiFile } from './useMidiPlayback';
-import { getLilypondServerUrl } from '@/lib/lilypondServerClient';
+import { convertMsczToMusicXml } from '@/lib/lilypondServerClient';
+import { convertOnce } from './savedConversion';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
 
@@ -45,42 +46,23 @@ const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: s
   const [musicXml, setMusicXml] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [isConverting, setIsConverting] = useState(false);
+  const versionId = version?.id;
+  const savedMusicXml = version?.renderedContent?.musicXml;
 
   useEffect(() => {
     // .mscx, .mxml, and .mxl files can be passed directly to SheetMusicViewer without conversion
     if (isDirectXml) return;
-    const convert = async () => {
-      setIsConverting(true);
-      setError(null);
-      try {
-        // The LilyPond server also converts .mscz
-        const serverUrl = await getLilypondServerUrl();
-        // Fetch the .mscz file
-        const response = await fetch(url);
-        const blob = await response.blob();
-        const file = new File([blob], filename, { type: 'application/x-musescore' });
-        const formData = new FormData();
-        formData.append('file', file);
-        // Use remote server if available, otherwise fall back to local API
-        const endpoint = serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert';
-        const convertResponse = await fetch(endpoint, { method: 'POST', body: formData });
-        if (!convertResponse.ok) {
-          const errText = await convertResponse.text();
-          let errData;
-          try { errData = JSON.parse(errText); } catch { errData = { error: errText }; }
-          throw new Error(errData.error || errData.details || `Conversion failed: ${convertResponse.status}`);
-        }
-        const xmlContent = await convertResponse.text();
-        setMusicXml(xmlContent);
-      } catch (err) {
-        console.error('MuseScore conversion error:', err);
-        setError(err instanceof Error ? err.message : 'Conversion failed');
-      } finally {
-        setIsConverting(false);
-      }
-    };
-    convert();
-  }, [url, filename, isDirectXml]);
+    let cancelled = false;
+    setIsConverting(true);
+    setError(null);
+
+    convertOnce({ id: versionId, renderedContent: { musicXml: savedMusicXml } }, 'musicXml', url, () => convertMsczToMusicXml(url, filename))
+      .then(converted => { if (!cancelled) setMusicXml(converted); })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Conversion failed'); })
+      .finally(() => { if (!cancelled) setIsConverting(false); });
+
+    return () => { cancelled = true; };
+  }, [url, filename, isDirectXml, versionId, savedMusicXml]);
 
   if (isDirectXml) return <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />;
   if (isConverting) return <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting MuseScore file... {trailingControls}</div>;

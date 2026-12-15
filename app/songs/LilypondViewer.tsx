@@ -4,7 +4,8 @@ import { useEffect, useState } from 'react';
 import ViewModeSelect from '../components/ViewModeSelect';
 import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
-import { convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
+import { base64ToArrayBuffer, convertLilypondToMidi, convertLilypondToSvgs, getLilypondServerUrl } from '@/lib/lilypondServerClient';
+import { convertOnce } from './savedConversion';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
@@ -44,75 +45,34 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
     return chords;
   };
 
+  // The legacy format stored the SVGs as the whole of renderedContent
+  const savedSvgs = renderedContent?.lilypond ?? renderedContent?.legacy;
+  const savedMidi = renderedContent?.lilypondMidi;
+
   useEffect(() => {
-    const convertToSvg = async () => {
-      if (!lilypondContent || lilypondContent.trim() === '') return;
-      if (viewMode !== 'svg') return; // Only convert for SVG mode
+    if (!lilypondContent?.trim() || viewMode !== 'svg') return;
+    let cancelled = false;
+    setIsLoading(true);
+    setError(null);
 
-      // Check if we have cached rendered content for lilypond
-      if (renderedContent?.lilypond) {
-        console.log('[LilypondViewer] Using cached rendered content');
-        try {
-          const parsed = JSON.parse(renderedContent.lilypond);
-          setSvgs(parsed);
-          setIsLoading(false);
-          return;
-        } catch (err) {
-          console.error('[LilypondViewer] Error parsing cached lilypond content:', err);
-          // Fall through to reconvert
-        }
-      }
-      
-      // Fall back to legacy format (whole renderedContent was a JSON string)
-      if (renderedContent?.legacy) {
-        console.log('[LilypondViewer] Using cached legacy rendered content');
-        try {
-          const parsed = JSON.parse(renderedContent.legacy);
-          setSvgs(parsed);
-          setIsLoading(false);
-          return;
-        } catch (err) {
-          console.error('[LilypondViewer] Error parsing legacy cached content:', err);
-          // Fall through to reconvert
-        }
-      }
+    const version = { id: versionId, renderedContent: { lilypond: savedSvgs } };
+    convertOnce(version, 'lilypond', lilypondContent, () => convertLilypondToSvgs(lilypondContent))
+      .then(converted => { if (!cancelled) setSvgs(converted); })
+      .catch(err => { if (!cancelled) setError(err instanceof Error ? err.message : 'Unknown error'); })
+      .finally(() => { if (!cancelled) setIsLoading(false); });
 
-      console.log('[LilypondViewer] Starting conversion, content length:', lilypondContent.length);
-      setIsLoading(true);
-      setError(null);
-
-      try {
-        const svgArray = await convertLilypondToSvgs(lilypondContent);
-        console.log('[LilypondViewer] Conversion successful:', svgArray.length, 'pages');
-        setSvgs(svgArray);
-
-        if (versionId && svgArray.length > 0) {
-          console.log('[LilypondViewer] Saving rendered content to database');
-          try {
-            await fetch(`/api/songs/versions/${versionId}/rendered-content`, {
-              method: 'PATCH',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ renderedContent: { lilypond: JSON.stringify(svgArray) } }),
-            });
-            console.log('[LilypondViewer] Successfully cached rendered content');
-          } catch (cacheErr) {
-            console.error('[LilypondViewer] Failed to cache rendered content:', cacheErr);
-          }
-        }
-      } catch (err) {
-        console.error('[LilypondViewer] Error converting LilyPond to SVG:', err);
-        setError(err instanceof Error ? err.message : 'Unknown error');
-      } finally {
-        setIsLoading(false);
-      }
-    };
-
-    convertToSvg();
-  }, [lilypondContent, versionId, renderedContent, viewMode]);
+    return () => { cancelled = true; };
+  }, [lilypondContent, versionId, savedSvgs, viewMode]);
 
   if (!lilypondContent || lilypondContent.trim() === '') {
     return <div className="text-gray-400 text-xs">No LilyPond content available</div>;
   }
+
+  const loadMidi = async () => {
+    const version = { id: versionId, renderedContent: { lilypondMidi: savedMidi } };
+    const midis = await convertOnce(version, 'lilypondMidi', lilypondContent, () => convertLilypondToMidi(lilypondContent));
+    return midis.map(base64ToArrayBuffer);
+  };
 
   const viewModeOptions: { id: ViewMode; label: string }[] = [
     { id: 'svg', label: 'Sheet Music' },
@@ -196,7 +156,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
 
   return (
     <div className="w-full">
-      {hasServer && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={() => convertLilypondToMidi(lilypondContent)} />}
+      {(hasServer || savedMidi) && !error && !print && <MidiPlayer key={lilypondContent} loadMidi={loadMidi} />}
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>

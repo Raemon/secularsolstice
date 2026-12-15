@@ -1,24 +1,20 @@
 import { useState, useRef, useCallback, useEffect } from 'react';
 import { usePianoPlayback } from '../chordmark-converter/usePianoPlayback';
+import { useTransportClaim } from '../chordmark-converter/useTransportClaim';
 
 export type TimedNote = { pitch: string; seconds: number; durationSeconds: number; velocity: number };
 
-type Player = { stop: () => void };
-
-// Tone.Transport is global, so only one player's notes may be scheduled on it at a time
-let activePlayer: Player | null = null;
-
-// Safari only starts audio during the click, so call this before awaiting anything slow
+// Safari only starts audio soon after a click, so call this before awaiting anything slow
 export const startAudioDuringClick = () => void import('tone').then(Tone => Tone.start());
 
-// Plays timed notes on the piano, tracking progress and stopping whichever other player was active
+// Plays timed notes on the piano, tracking progress
 export const useNotePlayback = () => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSeconds, setCurrentSeconds] = useState(0);
 
   const { isLoading, loadError, loadPiano, getSampler, getTone } = usePianoPlayback();
 
-  const self = useRef<Player>({ stop: () => {} });
+  const isPlayingRef = useRef(false);
   const scheduledIdsRef = useRef<number[]>([]);
   const progressTimerRef = useRef<number | null>(null);
   const isUnmountedRef = useRef(false);
@@ -28,34 +24,33 @@ export const useNotePlayback = () => {
     progressTimerRef.current = null;
   }, []);
 
-  const releaseTransport = useCallback(() => {
-    const Tone = getTone();
-    if (!Tone || activePlayer !== self.current) return;
-    scheduledIdsRef.current.forEach(id => Tone.Transport.clear(id));
-    Tone.Transport.stop();
-    Tone.Transport.position = 0;
-    activePlayer = null;
-  }, [getTone]);
-
+  // Only the playing player may reset the Transport: an idle one would cut off whoever is playing
   const stop = useCallback(() => {
     stopProgressTimer();
-    releaseTransport();
+    const Tone = getTone();
+    scheduledIdsRef.current.forEach(id => Tone?.Transport.clear(id));
     scheduledIdsRef.current = [];
+    if (Tone && isPlayingRef.current) {
+      Tone.Transport.stop();
+      Tone.Transport.position = 0;
+    }
     getSampler()?.releaseAll();
+    isPlayingRef.current = false;
     setIsPlaying(false);
     setCurrentSeconds(0);
-  }, [stopProgressTimer, releaseTransport, getSampler]);
+  }, [stopProgressTimer, getTone, getSampler]);
+
+  const claimTransport = useTransportClaim(stop);
 
   const startProgressTimer = useCallback((totalSeconds: number) => {
     progressTimerRef.current = window.setInterval(() => {
       const seconds = getTone()?.Transport.seconds ?? 0;
       setCurrentSeconds(seconds);
-      if (seconds >= totalSeconds) stop();
+      if (totalSeconds > 0 && seconds >= totalSeconds) stop();
     }, 50);
   }, [getTone, stop]);
 
   const play = useCallback(async (notes: TimedNote[], totalSeconds: number) => {
-    startAudioDuringClick();
     const loaded = await loadPiano();
     const sampler = getSampler();
     const Tone = getTone();
@@ -63,19 +58,21 @@ export const useNotePlayback = () => {
     if (Tone.context.state !== 'running') await Tone.start();
     if (isUnmountedRef.current) return;
 
-    activePlayer?.stop();
-    activePlayer = self.current;
+    stop();
+    claimTransport();
+    Tone.Transport.stop();
+    Tone.Transport.position = 0;
     scheduledIdsRef.current = notes.map(note => Tone.Transport.schedule(time => {
       sampler.triggerAttackRelease(note.pitch, note.durationSeconds, time, note.velocity);
     }, note.seconds));
     Tone.Transport.start();
 
+    isPlayingRef.current = true;
     setIsPlaying(true);
     startProgressTimer(totalSeconds);
-  }, [loadPiano, getSampler, getTone, startProgressTimer]);
+  }, [loadPiano, getSampler, getTone, stop, claimTransport, startProgressTimer]);
 
   useEffect(() => {
-    self.current.stop = stop;
     isUnmountedRef.current = false;
     return () => {
       isUnmountedRef.current = true;
