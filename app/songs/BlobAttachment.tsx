@@ -55,7 +55,7 @@ const ConvertedSheetMusic = ({ url, filename, version, trailingControls, player 
     <>
       {player}
       {isConverting && <div className="flex items-center justify-between gap-4 text-gray-400 text-xs py-2">Converting to sheet music... {controls}</div>}
-      {error && <div className="flex items-center justify-between gap-4 text-red-400 text-xs py-2">Conversion error: {error} {controls}</div>}
+      {error && !player && <div className="flex items-center justify-between gap-4 text-red-400 text-xs py-2">Conversion error: {error} {controls}</div>}
       {musicXml && <SheetMusicViewer musicXml={musicXml} version={version} trailingControls={controls} withoutPlayer={Boolean(player)} />}
     </>
   );
