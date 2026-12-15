@@ -132,7 +132,16 @@ const tagBracketMetaLines: HtmlTransform = (doc) => {
   });
 };
 
-const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines);
+// A lone measure renders as "|C |"; the bars only help when they separate measures.
+const tagSingleMeasureLines: HtmlTransform = (doc) => {
+  doc.querySelectorAll('.cmChordLine, .cmChordLyricLine').forEach((element) => {
+    if (element.querySelectorAll('.cmBarSeparator').length <= 2) {
+      element.classList.add('cmSingleMeasure');
+    }
+  });
+};
+
+const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines, tagSingleMeasureLines);
 
 const taggedLineIndex = (element: Element | null | undefined) => element?.querySelector('[data-line-index]')?.getAttribute('data-line-index') ?? null;
 
