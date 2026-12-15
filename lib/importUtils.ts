@@ -490,7 +490,7 @@ const importTextFile = async (
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
-              listArchived: existingVersion?.existing.listArchived ?? false,
+          listArchived: existingVersion?.existing.listArchived ?? false,
         });
         // Process lilypond in background
         processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
