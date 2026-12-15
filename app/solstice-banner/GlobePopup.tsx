@@ -98,7 +98,7 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
         {document.startTime && (
           <div className="text-xs opacity-80 leading-tight">
             <div>{formatDate(document.startTime, "MMM D")}</div>
-            {isEventPast(document) && <em>Event is past</em>}
+            {isEventPast(document) && <em className="block mt-1">Event is past</em>}
           </div>
         )}
       </a>
