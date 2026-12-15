@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import { archiveProgram } from '@/lib/programsRepository';
-import { getSessionUser } from '@/lib/session';
+import { authorizeProgramWrite } from '@/lib/programAuth';
 
 export async function POST(request: Request, context: { params: Promise<{ id: string }> }) {
   try {
     const { id } = await context.params;
-    const username = (await getSessionUser(request))?.username ?? null;
-    const program = await archiveProgram(id, username);
+    const auth = await authorizeProgramWrite(request, id);
+    if (auth.error) return auth.error;
+    const program = await archiveProgram(id, auth.user?.username ?? null);
     return NextResponse.json({ program });
   } catch (error) {
     console.error('Failed to archive program:', error);

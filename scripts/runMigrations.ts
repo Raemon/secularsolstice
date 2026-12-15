@@ -218,11 +218,16 @@ const runMigrations = async () => {
     }
 
     console.log(`Running migration ${file}...`);
-    const statements = splitSqlStatements(fileContents);
-    for (const statement of statements) {
-      await sql`${sql.unsafe(`${statement};`)}`;
+    const statements = splitSqlStatements(fileContents).map(statement => sql`${sql.unsafe(`${statement};`)}`);
+    const record = sql`insert into schema_migrations (filename, checksum) values (${file}, ${checksum});`;
+    if (/\bconcurrently\b/i.test(fileContents)) {
+      // Postgres refuses CREATE INDEX CONCURRENTLY inside a transaction, so these run one by one
+      for (const statement of statements) await statement;
+      await record;
+    } else {
+      // All or nothing: a failure partway leaves the database as it was, and the migration unrecorded
+      await sql.transaction([...statements, record]);
     }
-    await sql`insert into schema_migrations (filename, checksum) values (${file}, ${checksum});`;
     console.log(`Finished migration ${file}`);
   }
 

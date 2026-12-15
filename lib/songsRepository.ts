@@ -507,6 +507,9 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
   
   if (params.previousVersionId) {
     const previousVersion = await getVersionById(params.previousVersionId);
+    if (previousVersion && previousVersion.songId !== params.songId) {
+      throw new Error(`Version ${params.previousVersionId} belongs to a different song`);
+    }
     if (previousVersion) {
       originalVersionId = previousVersion.originalVersionId || previousVersion.id;
     }

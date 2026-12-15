@@ -1,11 +1,15 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 import { mergeVersionRenderedContent } from '@/lib/songsRepository';
 import type { RenderedContent } from '@/lib/songsRepository';
 
-export async function PATCH(_: Request, context: { params: Promise<{ id: string }> }) {
+// Admin only: rendered_content holds HTML and URLs that other people's browsers load. Only the import tool uses this.
+export async function PATCH(request: Request, context: { params: Promise<{ id: string }> }) {
+  const adminError = await requireAdmin(request);
+  if (adminError) return adminError;
   try {
     const params = await context.params;
-    const body = await _.json();
+    const body = await request.json();
     const { renderedContent } = body as { renderedContent: RenderedContent };
     
     if (!renderedContent || typeof renderedContent !== 'object') {
@@ -23,8 +27,3 @@ export async function PATCH(_: Request, context: { params: Promise<{ id: string 
     }, { status: 500 });
   }
 }
-
-
-
-
-

@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { authorOf } from '@/lib/adminAuth';
 import { createProgram, listPrograms } from '@/lib/programsRepository';
 
 export async function GET() {
@@ -21,7 +22,7 @@ export async function POST(request: Request) {
   try {
     const body = await request.json();
     const rawTitle = typeof body.title === 'string' ? body.title.trim() : '';
-    const createdBy = body.createdBy ?? null;
+    const createdBy = await authorOf(request, body.createdBy);
     const isSubprogram = body.isSubprogram === true;
     if (!rawTitle) {
       return NextResponse.json({ error: 'title is required' }, { status: 400 });

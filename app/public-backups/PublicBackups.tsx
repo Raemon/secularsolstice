@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PublicBackupInfo } from '@/app/api/public-backups/route';
 import DownloadAllSongsButton from '../songs/DownloadAllSongsButton';
+import { useUser } from '@/app/contexts/UserContext';
 
 const formatFileSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -18,6 +19,7 @@ const formatDate = (dateStr: string | Date) => {
 const GITHUB_ACTIONS_URL = 'https://github.com/Raemon/secularsolstice/actions/workflows/public-backup.yml';
 
 const PublicBackups = () => {
+  const { isAdmin } = useUser();
   const [backups, setBackups] = useState<PublicBackupInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isTriggering, setIsTriggering] = useState(false);
@@ -75,13 +77,13 @@ const PublicBackups = () => {
         <div className="mb-6 px-4 py-2 text-sm border border-blue-600">
           <DownloadAllSongsButton />
         </div>
-        <button
+        {isAdmin && <button
           onClick={handleTriggerBackup}
           disabled={isTriggering}
           className={`mb-6 px-4 py-2 text-sm border border-blue-600 ${isTriggering ? 'opacity-50 cursor-not-allowed' : 'text-blue-400 hover:bg-blue-900/30'}`}
         >
           {isTriggering ? 'Triggering...' : 'Create New Backup'}
-        </button>
+        </button>}
       </div>
 
       {status && (

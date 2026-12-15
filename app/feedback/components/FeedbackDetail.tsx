@@ -5,6 +5,7 @@ import VoteWidget from './VoteWidget';
 import { generateChordmarkRenderedContent } from '../../chordmark-converter/clientRenderUtils';
 import { CHORDMARK_STYLES } from '../../chordmark-converter/ChordmarkRenderer';
 import { detectFileType } from '../../../lib/lyricsExtractor';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 const FEEDBACK_LYRICS_STYLES = `
   .feedback-lyrics .styled-chordmark { font-size: var(--text-chart); }
@@ -83,7 +84,7 @@ const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailPr
           {isChordmarkFile && lyricsHtml ? (
             <div className="feedback-lyrics">
               <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES + FEEDBACK_LYRICS_STYLES }} />
-              <div className="styled-chordmark lyrics-wrap" dangerouslySetInnerHTML={{ __html: lyricsHtml }} />
+              <div className="styled-chordmark lyrics-wrap" dangerouslySetInnerHTML={{ __html: sanitizeHtml(lyricsHtml) }} />
             </div>
           ) : (
             <div className="whitespace-pre-wrap font-mono text-chart">

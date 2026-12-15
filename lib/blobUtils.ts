@@ -20,3 +20,13 @@ export const getProgramBlobPrefix = async (programId: string): Promise<string> =
   const title = programs[0]?.title;
   return title ? `${slugify(title)}-${programId}` : `program-${programId}`;
 };
+
+/** Uploads go to Vercel Blob. The server later fetches a version's blobUrl, so it must not point anywhere else. */
+export const isBlobStorageUrl = (url: string): boolean => {
+  try {
+    const { protocol, hostname } = new URL(url);
+    return protocol === 'https:' && hostname.endsWith('.blob.vercel-storage.com');
+  } catch {
+    return false;
+  }
+};

@@ -13,6 +13,7 @@ import { generateSlidesFromChordmark } from '../../src/components/slides/slideGe
 import TransposeControls from './TransposeControls';
 import ResizableSplit from './ResizableSplit';
 import PlayableTextarea from './PlayableTextarea';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 interface ChordmarkEditorProps {
   value: string;
@@ -277,11 +278,11 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
                   <div className="flex gap-4 h-full">
                     <div className="flex-0 min-w-0">
                       <div className="text-gray-400 mb-1 text-xs">Chords</div>
-                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly || '' }} />
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlChordsOnly || '') }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-gray-400 mb-1 text-xs">Lyrics</div>
-                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly || '' }} />
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlLyricsOnly || '') }} />
                     </div>
                   </div>
                 ) : (
@@ -291,7 +292,7 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
               {previewMode === 'full' && (
                 <div className="styled-chordmark">
                   {previewContent ? (
-                    <div dangerouslySetInnerHTML={{ __html: previewContent }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewContent) }} />
                   ) : (
                     examplePreview
                   )}
