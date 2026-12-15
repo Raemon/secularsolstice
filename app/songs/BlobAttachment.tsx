@@ -1,14 +1,15 @@
 'use client';
 
-import { useState, useEffect, type ReactNode } from 'react';
+import { useState, useEffect, useCallback, type ReactNode } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
 import Tooltip from '@/app/components/Tooltip';
 import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
+import MidiPlayer, { fetchMidiFile } from './MidiPlayer';
 import { SUPPORTED_EXTENSIONS } from './types';
 import type { SongVersion } from './types';
 
-const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | null => {
+const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | 'midi' | null => {
   const ext = pathname.split('.').pop()?.toLowerCase();
   if (!ext) return null;
   if (SUPPORTED_EXTENSIONS.image.includes(ext)) return 'image';
@@ -18,6 +19,7 @@ const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 't
   if (SUPPORTED_EXTENSIONS.musicxml.includes(ext)) return 'musicxml';
   if (SUPPORTED_EXTENSIONS.musescore.includes(ext)) return 'musescore';
   if (SUPPORTED_EXTENSIONS.text.includes(ext)) return 'text';
+  if (SUPPORTED_EXTENSIONS.midi.includes(ext)) return 'midi';
   return null;
 };
 
@@ -33,6 +35,11 @@ const TextPreview = ({ url }: { url: string }) => {
   if (error) return <div className="text-red-400 text-sm py-2">Failed to load text</div>;
   if (content === null) return <div className="text-gray-400 text-sm py-2">Loading...</div>;
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
+};
+
+const MidiFilePlayer = ({ url, trailingControls }: { url: string; trailingControls?: ReactNode }) => {
+  const loadMidi = useCallback(() => fetchMidiFile(url), [url]);
+  return <MidiPlayer loadMidi={loadMidi} trailingControls={trailingControls} />;
 };
 
 const MuseScorePreview = ({ url, filename, version, trailingControls }: { url: string; filename: string; version?: SongVersion | null; trailingControls?: ReactNode }) => {
@@ -114,6 +121,8 @@ const FilePreview = ({ url, pathname, version, trailingControls }: { url: string
       return <MuseScorePreview url={url} filename={pathname} version={version} trailingControls={trailingControls} />;
     case 'text':
       return <TextPreview url={url} />;
+    case 'midi':
+      return <MidiFilePlayer url={url} trailingControls={trailingControls} />;
     default:
       return null;
   }
@@ -172,8 +181,8 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
 
   const downloadButton = <DownloadButton filename={filename} downloading={downloading} onClick={handleDownload} />;
 
-  // Sheet music that is the version's only content reads like a chord sheet: no file row, just its player bar.
-  if (defaultExpanded && (fileType === 'musicxml' || fileType === 'musescore')) {
+  // Sheet music or MIDI that is the version's only content reads like a chord sheet: no file row, just its player bar.
+  if (defaultExpanded && (fileType === 'musicxml' || fileType === 'musescore' || fileType === 'midi')) {
     return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} />;
   }
 

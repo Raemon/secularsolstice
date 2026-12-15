@@ -1,8 +1,10 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import ViewModeSelect from '../components/ViewModeSelect';
+import MidiPlayer from './MidiPlayer';
 import { extractLyricsFromLilypond } from '@/lib/lyricsExtractor';
+import { convertLilypondToMidi, getLilypondServerUrl } from '@/lib/lilypondServerClient';
 
 type ViewMode = 'svg' | 'raw' | 'lyrics' | 'lyrics-chords';
 
@@ -11,6 +13,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('svg');
+  const loadMidi = useCallback(() => convertLilypondToMidi(lilypondContent ?? ''), [lilypondContent]);
 
   const extractChordsFromLilypond = (content: string): string[] => {
     const chords: string[] = [];
@@ -75,19 +78,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
       setError(null);
 
       try {
-        // Fetch config from server to get the lilypond server URL (avoids Turbopack env var caching issues)
-        let lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
-        if (!lilypondServerUrl) {
-          try {
-            const configRes = await fetch('/api/config');
-            if (configRes.ok) {
-              const config = await configRes.json();
-              lilypondServerUrl = config.lilypondServerUrl;
-            }
-          } catch (e) {
-            console.warn('[LilypondViewer] Failed to fetch config:', e);
-          }
-        }
+        const lilypondServerUrl = await getLilypondServerUrl();
         const endpoint = lilypondServerUrl 
           ? `${lilypondServerUrl}/convert`
           : '/api/lilypond-to-svg';
@@ -234,6 +225,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent}:{lilypondC
 
   return (
     <div className="w-full">
+      <MidiPlayer loadMidi={loadMidi} />
       <div className="mb-2">
         <ViewModeSelect value={viewMode} options={viewModeOptions} onChange={setViewMode} />
       </div>

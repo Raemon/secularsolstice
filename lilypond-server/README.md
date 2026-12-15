@@ -43,6 +43,20 @@ Converts LilyPond content to SVG.
 }
 ```
 
+### POST /convert-midi
+
+Converts LilyPond content to MIDI for playback. Every score gets a MIDI output (scores that already have a `\midi` block keep theirs), so files without `\midi` blocks play too.
+
+**Request:** same as `/convert`.
+
+**Response:** one base64-encoded MIDI file per score, in score order.
+```json
+{
+  "success": true,
+  "midis": ["TVRoZAAAAAYAAQ..."]
+}
+```
+
 ### GET /health
 
 Health check endpoint.
