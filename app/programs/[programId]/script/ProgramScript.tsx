@@ -15,15 +15,15 @@ const Message = ({ children }: { children: ReactNode }) => (
 );
 
 const ProgramScript = ({ programId }: { programId: string }) => {
-  const { programMap } = useProgramData();
+  const { programMap, versionMap } = useProgramData();
   const program = useProgram(programId);
   const { versionIds, fullVersions, failed } = useProgramFullVersions(programId, { waitForServer: true });
   // Only the first load waits: songs added later (e.g. from another tab) must not reset scroll.
   const hasContent = versionIds.length === 0 || versionIds.some((id) => id in fullVersions);
 
   const entries = useMemo(
-    () => (program ? buildProgramEntries(program, fullVersions, programMap) : []),
-    [program, fullVersions, programMap],
+    () => (program ? buildProgramEntries(program, fullVersions, programMap, versionMap) : []),
+    [program, fullVersions, programMap, versionMap],
   );
 
   if (failed && !hasContent) return <Message>Error: Failed to load songs</Message>;

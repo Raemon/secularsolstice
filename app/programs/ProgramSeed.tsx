@@ -1,8 +1,8 @@
 'use client';
 
-import { createContext, use, useContext, useLayoutEffect, useMemo, type ReactNode } from 'react';
+import { createContext, use, useContext, useMemo, type ReactNode } from 'react';
 import { ProgramDataContext, useProgramData, type FullVersionCache } from './ProgramDataProvider';
-import { byId, collectVersionIds } from './programTree';
+import { byId } from './programTree';
 import type { VersionOption } from './types';
 
 type ProgramSeedProps = {
@@ -17,14 +17,9 @@ const ProgramSeedContext = createContext<{ programId: string; fullVersions: Prom
 // Server-streamed data for one program, so its views paint without waiting on client requests.
 export const ProgramSeed = ({ programId, versionOptions, fullVersions, children }: ProgramSeedProps) => {
   const store = useProgramData();
-  const seededOptions = use(versionOptions);
-  const { programMap, seedFullVersions } = store;
+  const seededOptions = store.versions ? null : use(versionOptions);
 
-  // Layout effect: runs before the views' own (passive) fetch effects, so they reuse the seed.
-  useLayoutEffect(() => {
-    seedFullVersions(collectVersionIds(programId, programMap), fullVersions);
-  }, [programId, programMap, fullVersions, seedFullVersions]);
-
+  // Overrides the store's context: the only way to have titles in the server-rendered HTML.
   const versionMap = useMemo(() => ({ ...byId(seededOptions ?? []), ...store.versionMap }), [seededOptions, store.versionMap]);
   const value = useMemo(() => ({ ...store, versionMap }), [store, versionMap]);
   const seed = useMemo(() => ({ programId, fullVersions }), [programId, fullVersions]);
@@ -38,9 +33,7 @@ export const ProgramSeed = ({ programId, versionOptions, fullVersions, children 
   );
 };
 
-// For views that show song content: during the first render, wait for the server's copy.
-export const useSeededFullVersions = (programId: string, cache: FullVersionCache, isLoaded: boolean) => {
+export const useSeededFullVersions = (programId: string | null) => {
   const seed = useContext(ProgramSeedContext);
-  const seeded = !isLoaded && seed?.programId === programId ? use(seed.fullVersions) : null;
-  return seeded ? { ...seeded, ...cache } : cache;
+  return seed?.programId === programId ? seed.fullVersions : undefined;
 };

@@ -19,6 +19,7 @@ import { takeSeed } from '../assistant/storage';
 import { useProgram, useProgramData } from '../ProgramDataProvider';
 import useProgramFullVersions from '../../hooks/useProgramFullVersions';
 import { sendJson } from '@/lib/fetchJson';
+import { parseProgramPath } from '../programPaths';
 
 const ASSISTANT_WIDTH = 'min(440px, 42vw)';
 
@@ -113,7 +114,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   });
 
   // Prefetches every song, so opening one is instant; a song named in the URL arrives with the page.
-  const isSongInUrl = ![undefined, 'edit'].includes(pathname.split('/')[3]);
+  const isSongInUrl = !!parseProgramPath(pathname).versionId;
   const { fullVersions } = useProgramFullVersions(selectedProgramId, { waitForServer: isSongInUrl });
   const selectedProgram = useProgram(selectedProgramId);
 
@@ -258,11 +259,11 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   useEffect(() => {
     if (knownPathname.current === pathname) return;
     knownPathname.current = pathname;
-    const [section, , subpage] = pathname.split('/').filter(Boolean);
-    if (section !== 'programs') return;
-    if (!subpage) showNothing();
-    else if (subpage === 'edit') showProgramDetails();
-    else void openVersion(subpage, { skipUrlUpdate: true });
+    const { programId, isEdit, versionId } = parseProgramPath(pathname);
+    if (!programId) return;
+    if (versionId) void openVersion(versionId, { skipUrlUpdate: true });
+    else if (isEdit) showProgramDetails();
+    else showNothing();
   }, [pathname, showNothing, showProgramDetails, openVersion]);
 
   if (actionError) {

@@ -11,7 +11,7 @@ type ProgramViewsProps = {
 };
 
 const ViewLink = ({ href, isCurrent, children }: { href: string; isCurrent: boolean; children: ReactNode }) => (
-  <Link href={href} className={`text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${isCurrent ? 'underline' : 'opacity-65'}`}>
+  <Link href={href} prefetch className={`text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${isCurrent ? 'underline' : 'opacity-65'}`}>
     {children}
   </Link>
 );

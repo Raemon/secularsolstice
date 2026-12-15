@@ -34,10 +34,10 @@ type PrivacyMode = 'private' | 'anonymous' | 'public';
 
 export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   const { userId, userName, user } = useUser();
-  const { programMap, versionMap, fullVersions } = useProgramData();
+  const { programMap, versionMap } = useProgramData();
   const selectedProgramId = initialProgramId;
   const selectedProgram = useProgram(selectedProgramId);
-  useProgramFullVersions(selectedProgramId);
+  const { fullVersions } = useProgramFullVersions(selectedProgramId);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
   const [userComments, setUserComments] = useState<Record<string, Comment[]>>({});
   const [userVotes, setUserVotes] = useState<Record<string, Vote[]>>({});

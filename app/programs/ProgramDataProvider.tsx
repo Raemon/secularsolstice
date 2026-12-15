@@ -6,6 +6,8 @@ import { fetchJson, sendJson } from '@/lib/fetchJson';
 import type { Program, VersionOption } from './types';
 import type { SongVersion } from '../songs/types';
 import { byId, collectProgramIds } from './programTree';
+import { parseProgramPath } from './programPaths';
+import useRevalidateOnFocus from '../hooks/useRevalidateOnFocus';
 
 // Program data shared by every /programs view; lives in the layout so it survives navigation.
 
@@ -13,23 +15,22 @@ export type FullVersion = SongVersion & { songTitle: string; tags?: string[] };
 type ProgramStructure = Pick<Program, 'elementIds' | 'programIds'>;
 export type FullVersionCache = Record<string, FullVersion | null>;
 
-const FOCUS_REVALIDATE_MIN_MS = 10_000;
-const VIEWS = new Set(['script', 'slides', 'program', 'feedback', 'results']);
-
 const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
 
 const withProgram = (programs: Program[], program: Program) =>
   programs.some((p) => p.id === program.id) ? programs.map((p) => (p.id === program.id ? program : p)) : [...programs, program];
 
-const songInfoChanged = (version: FullVersion | null, option?: VersionOption): option is VersionOption =>
-  !!version && !!option && (version.songTitle !== option.songTitle || version.tags?.join() !== option.tags.join());
+// Unchanged items keep their identity, so a refresh that changed nothing re-renders nothing.
+const keepUnchanged = <T extends { id: string }>(prev: T[], next: T[]): T[] => {
+  const old = byId(prev);
+  const merged = next.map((item) => (JSON.stringify(old[item.id]) === JSON.stringify(item) ? old[item.id] : item));
+  return merged.length === prev.length && merged.every((item, i) => item === prev[i]) ? prev : merged;
+};
 
-// Song titles and tags can change after a version was cached. Unchanged caches keep their identity.
-const withFreshSongInfo = (cache: FullVersionCache, options: VersionOption[]): FullVersionCache => {
-  const optionMap = byId(options);
-  const stale = Object.entries(cache).filter(([id, version]) => songInfoChanged(version, optionMap[id]));
-  if (!stale.length) return cache;
-  return { ...cache, ...Object.fromEntries(stale.map(([id, version]) => [id, { ...version!, songTitle: optionMap[id].songTitle, tags: optionMap[id].tags }])) };
+// Program and view, but not which song is open: opening songs shouldn't refetch.
+const useCurrentView = () => {
+  const { programId, view } = parseProgramPath(usePathname());
+  return `${programId}/${view}`;
 };
 
 // A response may only commit if no newer refresh or local write started after it.
@@ -39,29 +40,6 @@ const useNewestWins = () => {
     const mine = ++newest.current;
     return () => mine === newest.current;
   }, []);
-};
-
-// Program and view, but not which song is open: opening songs shouldn't refetch.
-const useCurrentView = () => {
-  const [, , programId, subpage] = usePathname().split('/');
-  return VIEWS.has(subpage) ? `${programId}/${subpage}` : programId;
-};
-
-const useRevalidateOnFocus = (revalidate: () => void) => {
-  useEffect(() => {
-    let last = Date.now();
-    const onFocus = () => {
-      if (document.visibilityState !== 'visible' || Date.now() - last < FOCUS_REVALIDATE_MIN_MS) return;
-      last = Date.now();
-      revalidate();
-    };
-    document.addEventListener('visibilitychange', onFocus);
-    window.addEventListener('focus', onFocus);
-    return () => {
-      document.removeEventListener('visibilitychange', onFocus);
-      window.removeEventListener('focus', onFocus);
-    };
-  }, [revalidate]);
 };
 
 const useProgramsState = (initialPrograms: Program[]) => {
@@ -89,7 +67,7 @@ const useProgramsState = (initialPrograms: Program[]) => {
       const isNewest = startProgramsChange();
       const writesBefore = localWriteCount.current;
       const data = await fetchJson<{ programs: Program[] }>('/api/programs').catch((err) => console.error('Failed to load programs:', err));
-      if (data && isNewest()) return commit(data.programs);
+      if (data && isNewest()) return commit(keepUnchanged(programsRef.current, data.programs));
       if (!data || localWriteCount.current === writesBefore) return;
     }
   }, [startProgramsChange, commit]);
@@ -144,9 +122,8 @@ const useVersionsState = () => {
     try {
       const data = await fetchJson<{ versions: VersionOption[] }>('/api/song-versions');
       if (!isNewest()) return;
-      setVersions(data.versions);
+      setVersions((prev) => keepUnchanged(prev ?? [], data.versions));
       setVersionsError(null);
-      setFullVersions((cache) => withFreshSongInfo(cache, data.versions));
     } catch (err) {
       console.error('Failed to load song versions:', err);
       if (isNewest()) setVersionsError(err instanceof Error ? err.message : 'Failed to load song versions');
@@ -164,18 +141,17 @@ const useVersionsState = () => {
     setFullVersions((cache) => ({ ...cache, ...Object.fromEntries(ids.map((id) => [id, found[id] ?? null])) }));
   }, []);
 
-  // A server-streamed seed stands in for the batch request; if the seed failed, fetch after all.
-  const seedFullVersions = useCallback((ids: string[], seed: Promise<FullVersionCache | null>) => {
-    const missing = ids.filter((id) => !fullVersionRequests.current[id]);
-    // Promise.resolve: promises streamed from the server are thenables whose then() returns nothing.
-    const request = Promise.resolve(seed).then((found) => (found ? setFullVersions((cache) => ({ ...found, ...cache })) : fetchFullVersions(missing)));
-    missing.forEach((id) => { fullVersionRequests.current[id] = request; });
-  }, [fetchFullVersions]);
-
-  const loadFullVersions = useCallback(async (ids: string[]) => {
+  // Song versions are immutable (an edit creates a new id), so each is loaded once per session.
+  // A server-streamed seed stands in for the request; ids it doesn't cover are fetched.
+  const loadFullVersions = useCallback(async (ids: string[], seed?: Promise<FullVersionCache | null>) => {
     const missing = ids.filter((id) => !fullVersionRequests.current[id]);
     if (missing.length) {
-      const request = fetchFullVersions(missing);
+      // Promise.resolve: promises streamed from the server are thenables whose then() returns nothing.
+      const request = Promise.resolve(seed ?? null).then((found) => {
+        if (found) setFullVersions((cache) => ({ ...found, ...cache }));
+        const uncovered = missing.filter((id) => !found || !(id in found));
+        return uncovered.length ? fetchFullVersions(uncovered) : undefined;
+      });
       missing.forEach((id) => { fullVersionRequests.current[id] = request; });
       request.catch(() => missing.forEach((id) => { delete fullVersionRequests.current[id]; }));
     }
@@ -184,8 +160,8 @@ const useVersionsState = () => {
 
   const shownError = versions ? null : versionsError;
   return useMemo(
-    () => ({ versions, versionsError: shownError, fullVersions, refreshVersions, addVersions, loadFullVersions, seedFullVersions }),
-    [versions, shownError, fullVersions, refreshVersions, addVersions, loadFullVersions, seedFullVersions],
+    () => ({ versions, versionsError: shownError, fullVersions, refreshVersions, addVersions, loadFullVersions }),
+    [versions, shownError, fullVersions, refreshVersions, addVersions, loadFullVersions],
   );
 };
 
