@@ -18,7 +18,7 @@ export const ProgramViewActions = ({children}: {children: ReactNode}) => {
 };
 
 export const ProgramViewActionButton = ({className = 'opacity-65', ...props}: ComponentProps<'button'>) => (
-  <button {...props} className={`flex items-center text-xs sm:text-sm text-nowrap hover:opacity-100 disabled:opacity-40 ${className}`} />
+  <button {...props} className={`flex items-center gap-1.5 text-xs sm:text-sm text-nowrap hover:opacity-100 disabled:opacity-40 ${className}`} />
 );
 
 const tabFor = (view?: ProgramView) => view === 'results' ? 'feedback' : view ?? 'editor';

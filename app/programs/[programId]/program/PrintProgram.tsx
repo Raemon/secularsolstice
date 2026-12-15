@@ -27,8 +27,9 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
     );
   }
   const editButton = (
-    <ProgramViewActionButton onClick={() => requireSignIn(() => setIsEditMode(true))} aria-label="Edit">
+    <ProgramViewActionButton onClick={() => requireSignIn(() => setIsEditMode(true))}>
       <EditIcon />
+      Edit
     </ProgramViewActionButton>
   );
 
@@ -64,12 +65,11 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
         ) : (
           <>
             <ProgramViewActions>
-              <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="bottom">{editButton}</Tooltip>
-              <Tooltip content="Print" placement="bottom">
-                <ProgramViewActionButton onClick={() => window.print()} aria-label="Print">
-                  <PrintIcon />
-                </ProgramViewActionButton>
-              </Tooltip>
+              {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom">{editButton}</Tooltip> : editButton}
+              <ProgramViewActionButton onClick={() => window.print()}>
+                <PrintIcon />
+                Print
+              </ProgramViewActionButton>
             </ProgramViewActions>
             {signInModal}
             
