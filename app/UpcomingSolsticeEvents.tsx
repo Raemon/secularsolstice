@@ -18,8 +18,10 @@ const UpcomingSolsticeEvents = () => {
   if (!upcoming.length) return <div className="text-gray-400 text-sm px-3 sm:px-4">No upcoming events</div>;
 
   const shown = expanded ? upcoming : upcoming.slice(0, COLLAPSED_COUNT);
+  const hasMore = upcoming.length > COLLAPSED_COUNT;
+  // Without the footer button, pad to match the "View all" row under the other sections.
   return (
-    <div>
+    <div className={hasMore ? undefined : 'pb-10'}>
       {shown.map((event) => (
         <a
           key={event._id}
@@ -28,14 +30,11 @@ const UpcomingSolsticeEvents = () => {
           rel="noopener noreferrer"
           className="flex items-baseline bg-black/30 gap-3 px-3 sm:px-4 py-2.5 border-b border-white/10 group"
         >
-          <div className="flex-1 min-w-0">
-            <div className="text-xl leading-[1.3] font-georgia text-white group-hover:text-gray-300">{event.title}</div>
-            {event.location && <div className="text-gray-400 text-xs truncate">{event.location}</div>}
-          </div>
+          <div className="flex-1 min-w-0 text-xl leading-[1.3] font-georgia text-white group-hover:text-gray-300">{event.title}</div>
           <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatEventDate(event.startTime!)}</span>
         </a>
       ))}
-      {upcoming.length > COLLAPSED_COUNT && (
+      {hasMore && (
         <button
           onClick={() => setExpanded(!expanded)}
           className="text-gray-400 hover:text-white px-3 sm:px-4 py-3 text-xs text-right w-full block"

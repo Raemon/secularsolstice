@@ -53,31 +53,39 @@ export const useSolsticeEvents = (enabled = true) => {
   return { events: events ?? [], loading: enabled && events === null };
 };
 
-const OVERLAP_PRECISION_DEGREES = 0.01;
+// Points this close render as overlapping pins at the globe's default zoom.
+const OVERLAP_THRESHOLD_DEGREES = 0.5;
 const SPREAD_RADIUS_DEGREES = 1.2;
 const SPREAD_ALTITUDE_STEP = 0.02;
 
-// Markers at the same spot are fanned out in a small ring at staggered altitudes,
-// so rotating the globe parallaxes them apart instead of leaving one hidden.
-export const spreadOverlappingPoints = <T extends SolsticeGlobePoint>(points: T[]): T[] => {
-  const groups = new Map<string, number[]>();
+const clusterNearbyPoints = (points: SolsticeGlobePoint[]): number[][] => {
+  const clusters: number[][] = [];
   points.forEach((point, index) => {
-    const key = `${Math.round(point.lat / OVERLAP_PRECISION_DEGREES)},${Math.round(point.lng / OVERLAP_PRECISION_DEGREES)}`;
-    const group = groups.get(key) ?? [];
-    group.push(index);
-    groups.set(key, group);
+    const cluster = clusters.find((c) => {
+      const anchor = points[c[0]];
+      return Math.abs(anchor.lat - point.lat) < OVERLAP_THRESHOLD_DEGREES
+        && Math.abs(anchor.lng - point.lng) < OVERLAP_THRESHOLD_DEGREES;
+    });
+    if (cluster) cluster.push(index);
+    else clusters.push([index]);
   });
+  return clusters;
+};
+
+// Markers at (nearly) the same spot are fanned out in a small ring around the first one's
+// position, at staggered altitudes, so rotating the globe parallaxes them apart.
+export const spreadOverlappingPoints = <T extends SolsticeGlobePoint>(points: T[]): T[] => {
   const spread = [...points];
-  for (const indices of groups.values()) {
+  for (const indices of clusterNearbyPoints(points)) {
     if (indices.length < 2) continue;
+    const anchor = points[indices[0]];
+    const lngScale = Math.max(Math.cos(anchor.lat * Math.PI / 180), 0.2);
     indices.forEach((pointIndex, i) => {
-      const point = points[pointIndex];
       const angle = (2 * Math.PI * i) / indices.length;
-      const lngScale = Math.max(Math.cos(point.lat * Math.PI / 180), 0.2);
       spread[pointIndex] = {
-        ...point,
-        lat: point.lat + SPREAD_RADIUS_DEGREES * Math.sin(angle),
-        lng: point.lng + SPREAD_RADIUS_DEGREES * Math.cos(angle) / lngScale,
+        ...points[pointIndex],
+        lat: anchor.lat + SPREAD_RADIUS_DEGREES * Math.sin(angle),
+        lng: anchor.lng + SPREAD_RADIUS_DEGREES * Math.cos(angle) / lngScale,
         altitudeOffset: Math.min(i, 4) * SPREAD_ALTITUDE_STEP,
       };
     });
