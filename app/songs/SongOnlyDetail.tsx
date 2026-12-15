@@ -45,6 +45,7 @@ const NewVersion = ({ song }: { song: Song }) => {
           error={creation.error}
           autosaveKey={`new-version-${song.id}`}
           songId={song.id}
+          canSetPreviousVersion
         />
       </div>
     </SongPageLayout>
