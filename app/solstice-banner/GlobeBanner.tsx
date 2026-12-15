@@ -2,11 +2,12 @@
 import React, { useState, useMemo, useCallback, useRef, useEffect, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import SolsticeGlobe3D from './SolsticeGlobe3D';
-import { SolsticeGlobePoint, SolsticeEvent, MarkerStyle } from './types';
+import { SolsticeGlobePoint, MarkerStyle } from './types';
 import { GlobePopup } from './GlobePopup';
 import { ProgramsPopup } from './ProgramsPopup';
 import type { ProgramWithLocation } from '../../lib/programLocations';
 import { groupProgramsByLocation } from '../../lib/programLocations';
+import { useSolsticeEvents, isEventPast, spreadOverlappingPoints } from './solsticeEvents';
 
 const MIN_BANNER_WIDTH = 1100;
 
@@ -37,13 +38,8 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   const markerClickInProgressRef = useRef(false);
   const [isHidden, setIsHidden] = useState(false);
   
-  // LessWrong events state
-  const [solsticeEvents, setSolsticeEvents] = useState<SolsticeEvent[]>([]);
-  
-  // Programs state
+  const { events: solsticeEvents } = useSolsticeEvents(dataSource === 'lesswrong-events');
   const [programs, setPrograms] = useState<ProgramWithLocation[]>([]);
-  
-  const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     if (typeof window === 'undefined') return;
@@ -55,39 +51,15 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
     return () => window.removeEventListener('resize', checkWidth);
   }, []);
 
-  // Fetch data based on dataSource
   useEffect(() => {
-    async function fetchData() {
-      try {
-        if (dataSource === 'lesswrong-events') {
-          const response = await fetch('/api/solstice-events');
-          if (!response.ok) throw new Error('Failed to fetch events');
-          const data = await response.json();
-          const events: SolsticeEvent[] = (data.events || []).map((event: SolsticeEvent & { pageUrl?: string }) => ({
-            _id: event._id,
-            title: event.title,
-            startTime: event.startTime,
-            endTime: event.endTime,
-            location: event.googleLocation?.formatted_address || event.location,
-            url: event.pageUrl || `https://www.lesswrong.com/events/${event._id}`,
-            lat: event.googleLocation?.geometry?.location?.lat,
-            lng: event.googleLocation?.geometry?.location?.lng,
-            googleLocation: event.googleLocation,
-          }));
-          setSolsticeEvents(events);
-        } else {
-          const response = await fetch('/api/programs/with-locations');
-          if (!response.ok) throw new Error('Failed to fetch programs');
-          const data = await response.json();
-          setPrograms(data.programs || []);
-        }
-      } catch (error) {
-        console.error('Error fetching data:', error);
-      } finally {
-        setIsLoading(false);
-      }
-    }
-    fetchData();
+    if (dataSource !== 'programs') return;
+    fetch('/api/programs/with-locations')
+      .then((response) => {
+        if (!response.ok) throw new Error('Failed to fetch programs');
+        return response.json();
+      })
+      .then((data) => setPrograms(data.programs || []))
+      .catch((error) => console.error('Error fetching programs:', error));
   }, [dataSource]);
 
   const isHero = layout === 'hero';
@@ -133,7 +105,7 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
   // Generate points data based on mode
   const pointsData = useMemo(() => {
     if (dataSource === 'lesswrong-events') {
-      return solsticeEvents
+      return spreadOverlappingPoints(solsticeEvents
         .filter((event) => event.lat !== undefined && event.lng !== undefined)
         .map((event) => ({
           lat: event.lat!,
@@ -141,7 +113,8 @@ function GlobeBannerInner({ dataSource = 'lesswrong-events', layout = 'sidebar' 
           size: 0.5,
           eventId: event._id,
           event: event,
-        }));
+          dimmed: isEventPast(event),
+        })));
     } else {
       return locationGroups.map((group) => ({
         lat: group.lat,
