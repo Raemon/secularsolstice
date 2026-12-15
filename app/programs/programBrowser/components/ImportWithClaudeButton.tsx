@@ -37,7 +37,7 @@ const ImportWithClaudeButton = ({ program, canEdit, isLocked, compact, onStart }
     <button
       type="button"
       onClick={openImport}
-      className="mt-6 w-full max-w-xl rounded-md border border-white/25 px-4 py-3 text-left transition-colors hover:border-white/50 hover:bg-white/5 focus-visible:outline-none focus-visible:border-white/60 focus-visible:ring-1 focus-visible:ring-white/40"
+      className="mt-6 w-fit max-w-[min(36rem,calc(100vw-2rem))] rounded-md border border-white/25 px-4 py-3 text-left transition-colors hover:border-white/50 hover:bg-white/5 focus-visible:outline-none focus-visible:border-white/60 focus-visible:ring-1 focus-visible:ring-white/40"
     >
       <span className="flex items-center gap-2 text-lg font-semibold text-white">
         <ClaudeSpark className="h-5 w-5" />Import with Claude
