@@ -542,7 +542,7 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
               onCreateSubprogram={handleCreateSubprogram}
               onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
-              rootActions={<ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
+              editMetadataButton={<ProgramEditActions canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
             />
             {showsClaude && selectedProgram && (
               <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />

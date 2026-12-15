@@ -21,7 +21,7 @@ export type ProgramStructurePanelProps = {
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
   onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
   isProgramLocked?: (programId: string) => boolean;
-  rootActions?: ReactNode;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructurePanel = ({
@@ -41,7 +41,7 @@ const ProgramStructurePanel = ({
   onCreateSubprogram,
   onRemoveSubprogram,
   isProgramLocked,
-  rootActions,
+  editMetadataButton,
 }: ProgramStructurePanelProps): ReactElement => {
   if (!program) {
     return (
@@ -77,7 +77,7 @@ const ProgramStructurePanel = ({
         onRemoveSubprogram={onRemoveSubprogram}
         topLevelProgramTitle={program.title}
         isProgramLocked={isProgramLocked}
-        rootActions={rootActions}
+        editMetadataButton={editMetadataButton}
       />
     </div>
   );

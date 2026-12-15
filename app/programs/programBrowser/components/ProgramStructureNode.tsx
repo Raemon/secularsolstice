@@ -32,7 +32,7 @@ export type ProgramStructureNodeProps = {
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
-  rootActions?: ReactNode;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructureNode = ({
@@ -57,7 +57,7 @@ const ProgramStructureNode = ({
   onRemove,
   topLevelProgramTitle,
   isProgramLocked,
-  rootActions,
+  editMetadataButton,
 }: ProgramStructureNodeProps): ReactElement => {
   const nextTrail = new Set(trail);
   nextTrail.add(current.id);
@@ -105,7 +105,7 @@ const ProgramStructureNode = ({
             </ProgramActionButton>
           )}
           {addElementControls}
-          {rootActions}
+          {editMetadataButton}
         </div>
       )}
       <div className="mt-2 flex flex-col">
