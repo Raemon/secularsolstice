@@ -40,7 +40,7 @@ const HomePage = ({ initialSongs, initialPrograms, homeContent = '', aboutConten
             {`
             .markdown-content h1 {
               margin-top: 0;
-              margin-bottom: 50px;
+              margin-bottom: 70px;
               font-size: 3.5em;
               font-variant: small-caps;
               letter-spacing: 0.025em;
