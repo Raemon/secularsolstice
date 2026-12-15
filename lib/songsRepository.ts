@@ -595,9 +595,10 @@ export const updateVersion = async (versionId: string, updates: { label?: string
   return typedRows[0];
 };
 
-export const updateVersionRenderedContent = async (versionId: string, renderedContent: RenderedContent): Promise<SongVersionRecord> => {
+// Merges into rendered_content, so that saving one rendering keeps the others
+export const mergeVersionRenderedContent = async (versionId: string, renderedContent: RenderedContent): Promise<SongVersionRecord> => {
   const rows = await sql`
-    update song_versions set rendered_content = ${JSON.stringify(renderedContent)}::jsonb where id = ${versionId}
+    update song_versions set rendered_content = coalesce(rendered_content, '{}'::jsonb) || ${JSON.stringify(renderedContent)}::jsonb where id = ${versionId}
     returning ${versionReturningClause}
   `;
   const typedRows = rows as SongVersionResult[];
