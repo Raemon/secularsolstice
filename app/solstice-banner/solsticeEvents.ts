@@ -1,4 +1,3 @@
-'use client';
 import { useEffect, useState } from 'react';
 import type { SolsticeEvent, SolsticeGlobePoint } from './types';
 
@@ -42,23 +41,20 @@ const fetchSolsticeEvents = () => {
 };
 
 export const useSolsticeEvents = (enabled = true) => {
-  const [events, setEvents] = useState<SolsticeEvent[]>([]);
-  const [loading, setLoading] = useState(enabled);
+  const [events, setEvents] = useState<SolsticeEvent[] | null>(null);
   useEffect(() => {
     if (!enabled) return;
     let cancelled = false;
     fetchSolsticeEvents().then((result) => {
-      if (cancelled) return;
-      setEvents(result);
-      setLoading(false);
+      if (!cancelled) setEvents(result);
     });
     return () => { cancelled = true; };
   }, [enabled]);
-  return { events, loading };
+  return { events: events ?? [], loading: enabled && events === null };
 };
 
 const OVERLAP_PRECISION_DEGREES = 0.01;
-const SPREAD_RADIUS_DEGREES = 0.6;
+const SPREAD_RADIUS_DEGREES = 0.25;
 const SPREAD_ALTITUDE_STEP = 0.008;
 
 // Markers at the same spot are fanned out in a small ring at staggered altitudes,
@@ -67,7 +63,9 @@ export const spreadOverlappingPoints = <T extends SolsticeGlobePoint>(points: T[
   const groups = new Map<string, number[]>();
   points.forEach((point, index) => {
     const key = `${Math.round(point.lat / OVERLAP_PRECISION_DEGREES)},${Math.round(point.lng / OVERLAP_PRECISION_DEGREES)}`;
-    groups.set(key, [...(groups.get(key) ?? []), index]);
+    const group = groups.get(key) ?? [];
+    group.push(index);
+    groups.set(key, group);
   });
   const spread = [...points];
   for (const indices of groups.values()) {
