@@ -17,7 +17,7 @@ const VIEW_MODES: {id: ViewMode, label: string}[] = [
   { id: 'raw-mxml', label: 'Raw MusicXML' },
 ];
 
-const SheetMusicViewer = ({musicXml, url, version, trailingControls, withoutPlayer}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode; withoutPlayer?: boolean}) => {
+const SheetMusicViewer = ({musicXml, url, version, trailingControls, embedded}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode; /** The host has its own player and view switch. */ embedded?: boolean}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const osmdRef = useRef<any>(null);
@@ -122,7 +122,7 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls, withoutPlay
     if (nextMode === 'lyrics-chords' && isPlaying) handleStop();
     setViewMode(nextMode);
   };
-  const viewSelect = hasVersion && <ViewModeSelect value={viewMode} options={VIEW_MODES} onChange={handleViewModeChange} />;
+  const viewSelect = hasVersion && !embedded && <ViewModeSelect value={viewMode} options={VIEW_MODES} onChange={handleViewModeChange} />;
 
   if (viewMode === 'lyrics-chords' && chordmarkContent) {
     return (
@@ -140,7 +140,7 @@ const SheetMusicViewer = ({musicXml, url, version, trailingControls, withoutPlay
 
   return (
     <div>
-      {!withoutPlayer && (
+      {!embedded && (
         <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
           {isPlaying && totalBeats > 0 && (
             <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
