@@ -1,5 +1,5 @@
 // Raise a kind's revision when its conversion's output changes: conversions saved by the old one stop being used
-const CONVERSION_REVISIONS = { lilypondSvg: 1, lilypondMidi: 1, musicXml: 1 } as const;
+const CONVERSION_REVISIONS = { lilypondSvg: 1, lilypondMidi: 2, musicXml: 1 } as const;
 
 export type ConversionKind = keyof typeof CONVERSION_REVISIONS;
 

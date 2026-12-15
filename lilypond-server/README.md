@@ -49,7 +49,7 @@ Converts an uploaded MuseScore (`.mscz`) or MIDI (`.mid`, `.midi`) file to Music
 
 ### POST /convert-midi
 
-Converts LilyPond content to MIDI for playback. Repeats are played out. If the file has `\midi` blocks, only the scores with one are converted; otherwise every score is, so files without `\midi` blocks play too.
+Converts LilyPond content to MIDI for playback. Repeats are played out. If any score has its own `\midi` block, only those scores are converted; otherwise every score is, so files without `\midi` blocks play too.
 
 **Request:** same as `/convert`.
 
