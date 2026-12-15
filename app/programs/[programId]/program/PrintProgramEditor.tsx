@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Program, VersionOption } from '../../types';
 import { useUser } from '@/app/contexts/UserContext';
 import TiptapEditor from './TiptapEditor';
+import { useProgramData } from '../../ProgramDataProvider';
 
 type ProgramEditorProps = {
   program: Program | null;
@@ -61,22 +62,19 @@ const PrintProgramEditor = ({program, level = 0, visited = new Set(), versionMap
 type PrintProgramEditorWrapperProps = {
   programId: string;
   selectedProgram: Program;
-  programs: Program[];
-  setPrograms: (programs: Program[]) => void;
-  versions: VersionOption[];
-  setVersions: (versions: VersionOption[]) => void;
   versionMap: Record<string, VersionOption>;
   programMap: Record<string, Program>;
   onExitEditMode: () => void;
   setError: (error: string | null) => void;
 };
 
-export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs, setPrograms, versions, setVersions, versionMap, programMap, onExitEditMode, setError}: PrintProgramEditorWrapperProps) => {
+export const PrintProgramEditorWrapper = ({programId, selectedProgram, versionMap, programMap, onExitEditMode, setError}: PrintProgramEditorWrapperProps) => {
   const { userName } = useUser();
+  const { updateProgram, addVersions } = useProgramData();
   const [editedProgram, setEditedProgram] = useState<Program>({...selectedProgram});
   const [editedVersions, setEditedVersions] = useState<Record<string, string>>(() => {
     const versionCreditsMap: Record<string, string> = {};
-    versions.forEach((v) => {
+    Object.values(versionMap).forEach((v) => {
       versionCreditsMap[v.id] = v.programCredits || '';
     });
     return versionCreditsMap;
@@ -149,13 +147,12 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
         });
         if (!response.ok) throw new Error('Failed to update program');
         const data = await response.json();
-        const updatedPrograms = programs.map(p => p.id === programId ? data.program : p);
-        setPrograms(updatedPrograms);
+        updateProgram(data.program);
       }
 
       // Update local versions state with new versions
       if (newVersionsData.length > 0) {
-        setVersions([...versions, ...newVersionsData]);
+        addVersions(newVersionsData);
       }
 
       onExitEditMode();

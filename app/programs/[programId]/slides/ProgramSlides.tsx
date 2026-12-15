@@ -9,10 +9,11 @@ import type { Slide } from '../../../../src/components/slides/types';
 import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
 import SlideVersionEditor from '../../../songs/SlideVersionEditor';
 import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
-import type { Program, VersionOption, SongSlideData } from '../../types';
+import type { Program, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
 import DownloadSlidesButton from './DownloadSlidesButton';
 import ProgramViews from '../../programBrowser/ProgramViews';
+import { useProgramData, useProgramFullVersions } from '../../ProgramDataProvider';
 
 type ProgramSlidesProps = {
   programId: string;
@@ -22,14 +23,10 @@ type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; 
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [versions, setVersions] = useState<VersionOption[]>([]);
-  const [fullVersions, setFullVersions] = useState<Record<string, SongVersion>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { programs, versions, programMap, versionMap, fullVersions, error, saveProgramStructure, refreshVersions } = useProgramData();
+  const { versionIds, isLoaded: isFullyLoaded } = useProgramFullVersions(programId);
+  const loading = !error && (!programs || !versions);
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [totalVersionsToLoad, setTotalVersionsToLoad] = useState<number | null>(null);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
   const [programFrames, setProgramFrames] = useState<Record<string, string[]>>({});
   const [isExtractingFrames, setIsExtractingFrames] = useState(false);
   const [extractingProgramId, setExtractingProgramId] = useState<string | null>(null);
@@ -37,7 +34,6 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const [backgroundMovieUrl, setBackgroundMovieUrl] = useState<string | null>(null);
   const [backgroundMovieAudio, setBackgroundMovieAudio] = useState(false);
   const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string; showsTitleOnly: boolean } | null>(null);
-  const [reloadCount, setReloadCount] = useState(0);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
     if (e.key === 'Escape' && !editingSong && !isTypingTarget(e.target)) {
@@ -50,125 +46,14 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [handleEscape]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      if (reloadCount === 0) setLoading(true);
-      try {
-        const [programsResponse, versionsResponse] = await Promise.all([
-          fetch('/api/programs'),
-          fetch('/api/song-versions'),
-        ]);
+  const selectedProgram = programMap[programId] ?? null;
 
-        if (!programsResponse.ok || !versionsResponse.ok) {
-          throw new Error('Failed to load data');
-        }
+  const programVideoMap = useMemo(
+    () => Object.fromEntries((programs ?? []).map((program) => [program.id, program.videoUrl ?? null])),
+    [programs],
+  );
 
-        const programsData = await programsResponse.json();
-        const versionsData = await versionsResponse.json();
-
-        setPrograms(programsData.programs || []);
-        setVersions(versionsData.versions || []);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to load data:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load slides');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [programId, reloadCount]);
-
-  const programMap = useMemo(() => {
-    const map: Record<string, Program> = {};
-    programs.forEach((program) => {
-      map[program.id] = program;
-    });
-    return map;
-  }, [programs]);
-
-  const versionMap = useMemo(() => {
-    const map: Record<string, VersionOption> = {};
-    versions.forEach((version) => {
-      map[version.id] = version;
-    });
-    return map;
-  }, [versions]);
-
-  const selectedProgram = programId ? programMap[programId] ?? null : null;
-
-  const programVideoMap = useMemo(() => {
-    const map: Record<string, string | null> = {};
-    programs.forEach((program) => {
-      if (program.videoUrl !== undefined) {
-        map[program.id] = program.videoUrl ?? null;
-      }
-    });
-    if (selectedProgram?.id && videoUrl !== null && videoUrl !== undefined) {
-      map[selectedProgram.id] = videoUrl;
-    }
-    return map;
-  }, [programs, selectedProgram?.id, videoUrl]);
-
-  useEffect(() => {
-    if (selectedProgram?.id) {
-      fetch(`/api/programs/${selectedProgram.id}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.program?.videoUrl) {
-            setVideoUrl(data.program.videoUrl);
-          }
-        })
-        .catch(err => console.error('Failed to fetch program details:', err));
-    }
-  }, [selectedProgram?.id]);
-
-  useEffect(() => {
-    if (!selectedProgram) return;
-
-    const collectVersionIds = (program: Program | null, visited: Set<string> = new Set()): string[] => {
-      if (!program || visited.has(program.id)) {
-        return [];
-      }
-      visited.add(program.id);
-      let ids: string[] = [...program.elementIds];
-      for (const childId of program.programIds) {
-        const childProgram = programMap[childId] || null;
-        ids = ids.concat(collectVersionIds(childProgram, visited));
-      }
-      visited.delete(program.id);
-      return ids;
-    };
-
-    const versionIdArray = Array.from(new Set<string>(collectVersionIds(selectedProgram)));
-    setTotalVersionsToLoad(versionIdArray.length);
-    
-    if (versionIdArray.length > 0) {
-      fetch('/api/songs/versions/batch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ versionIds: versionIdArray })
-      })
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error('Failed to fetch versions batch');
-          }
-          return response.json();
-        })
-        .then((data) => {
-          if (data && data.versions) {
-            setFullVersions(data.versions);
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to fetch versions batch:', err);
-        });
-    }
-  }, [selectedProgram, programMap]);
-
-  const loadedVersionsCount = Object.keys(fullVersions).length;
-  const isFullyLoaded = totalVersionsToLoad !== null && loadedVersionsCount >= totalVersionsToLoad;
+  const loadedVersionsCount = versionIds.filter((id) => fullVersions[id]).length;
 
   const allSlides = useMemo<SongSlideDataWithMovie[]>(() => {
     if (!selectedProgram) return [];
@@ -484,21 +369,11 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   };
 
   const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string, targetProgramId: string) => {
-    const program = programMap[targetProgramId];
-    if (!program) return;
     try {
-      const response = await fetch(`/api/programs/${program.id}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          elementIds: program.elementIds.map(id => (id === oldVersionId ? newVersionId : id)),
-          programIds: program.programIds,
-        }),
-      });
-      if (!response.ok) {
-        const data = await response.json().catch(() => ({}));
-        throw new Error(data.error || 'Failed to update program');
-      }
+      await saveProgramStructure(targetProgramId, (saved) => ({
+        elementIds: saved.elementIds.map(id => (id === oldVersionId ? newVersionId : id)),
+        programIds: saved.programIds,
+      }));
     } catch (err) {
       window.alert(`Saved a new version, but the program still uses the old one: ${err instanceof Error ? err.message : err}`);
     }
@@ -513,15 +388,14 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           notice={editingSong.showsTitleOnly ? 'This slideshow only shows the title slide for items not tagged "song", so this text won\'t appear in it.' : undefined}
           onCancel={() => setEditingSong(null)}
           onSaved={async (newVersionId) => {
-            await pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId);
+            await Promise.all([pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId), refreshVersions()]);
             setEditingSong(null);
-            setReloadCount(count => count + 1);
           }}
         />
       )}
       
       <div className="fixed opacity-0 hover:opacity-100 top-4 left-4 z-10 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
-        {!isFullyLoaded && totalVersionsToLoad !== null && totalVersionsToLoad > 0 && (<div>Loading: {loadedVersionsCount}/{totalVersionsToLoad} songs</div>)}
+        {!isFullyLoaded && versionIds.length > 0 && (<div>Loading: {loadedVersionsCount}/{versionIds.length} songs</div>)}
         <ProgramViews programId={programId} currentView="slides" />
       </div>
       {isExtractingFrames && (

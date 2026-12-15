@@ -1,73 +1,24 @@
 'use client';
 
-import { useEffect, useState, useMemo } from 'react';
-import type { Program, VersionOption } from '../../types';
+import { useState } from 'react';
 import PrintProgramRenderer from './PrintProgramRenderer';
 import useSignInPrompt from '@/app/components/useSignInPrompt';
 import Tooltip from '@/app/components/Tooltip';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
+import { useProgramData } from '../../ProgramDataProvider';
 
 type PrintProgramProps = {
   programId: string;
 };
 
 const PrintProgram = ({ programId }: PrintProgramProps) => {
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [versions, setVersions] = useState<VersionOption[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { programs, versions, programMap, versionMap, error: loadError } = useProgramData();
+  const [saveError, setError] = useState<string | null>(null);
   const [isEditMode, setIsEditMode] = useState(false);
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
-
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const [programsResponse, versionsResponse] = await Promise.all([
-          fetch('/api/programs'),
-          fetch('/api/song-versions'),
-        ]);
-
-        if (!programsResponse.ok || !versionsResponse.ok) {
-          throw new Error('Failed to load data');
-        }
-
-        const programsData = await programsResponse.json();
-        const versionsData = await versionsResponse.json();
-
-        const loadedPrograms = programsData.programs || [];
-        const loadedVersions = versionsData.versions || [];
-        setPrograms(loadedPrograms);
-        setVersions(loadedVersions);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to load data:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load program');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [programId]);
-
-  const programMap = useMemo(() => {
-    const map: Record<string, Program> = {};
-    programs.forEach((program) => {
-      map[program.id] = program;
-    });
-    return map;
-  }, [programs]);
-
-  const versionMap = useMemo(() => {
-    const map: Record<string, VersionOption> = {};
-    versions.forEach((version) => {
-      map[version.id] = version;
-    });
-    return map;
-  }, [versions]);
-
-  const selectedProgram = programId ? programMap[programId] ?? null : null;
+  const error = saveError ?? loadError;
+  const loading = !error && (!programs || !versions);
+  const selectedProgram = programMap[programId] ?? null;
 
   if (loading) {
     return (
@@ -125,10 +76,6 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
           <PrintProgramEditorWrapper
             programId={programId}
             selectedProgram={selectedProgram}
-            programs={programs}
-            setPrograms={setPrograms}
-            versions={versions}
-            setVersions={setVersions}
             versionMap={versionMap}
             programMap={programMap}
             onExitEditMode={() => setIsEditMode(false)}

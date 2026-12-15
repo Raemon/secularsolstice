@@ -41,6 +41,7 @@ export type SongVersionRecord = {
   createdAt: string;
   dbCreatedAt: string;
   songTitle?: string;
+  tags?: string[];
   slideCredits: string | null;
   programCredits: string | null;
   blobUrl: string | null;
@@ -468,7 +469,7 @@ export const getVersionContent = async (versionId: string): Promise<{ content: s
 export const getVersionsByIds = async (versionIds: string[]): Promise<SongVersionRecord[]> => {
   if (versionIds.length === 0) return [];
   const rows = await sql`
-    select ${versionSelectColumns()}, s.title as "songTitle"
+    select ${versionSelectColumns()}, s.title as "songTitle", s.tags
     from song_versions v
     join songs s on v.song_id = s.id
     where v.id = ANY(${versionIds}) and v.archived = false
