@@ -1,36 +1,34 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 
+type View = 'overview' | 'script' | 'slides' | 'program' | 'feedback';
+
 type ProgramViewsProps = {
   programId: string | null;
-  currentView?: 'overview' | 'script' | 'slides' | 'program' | 'feedback';
+  currentView?: View;
   isLocked?: boolean;
   trailingControls?: ReactNode;
 };
 
+const ViewLink = ({ href, isCurrent, children }: { href: string; isCurrent: boolean; children: ReactNode }) => (
+  <Link href={href} className={`text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${isCurrent ? 'underline' : 'opacity-65'}`}>
+    {children}
+  </Link>
+);
+
 const ProgramViews = ({programId, currentView, isLocked, trailingControls}: ProgramViewsProps) => {
-  const linkClass = (view: ProgramViewsProps['currentView']) => `text-xs sm:text-sm text-nowrap py-2 lg:py-0 hover:opacity-50 ${currentView !== view ? 'opacity-65' : 'underline'}`;
+  const base = `/programs/${programId}`;
   return (
     <div className="flex flex-wrap items-center gap-x-3 sm:gap-x-5 gap-y-0">
-      <Link href={`/programs/${programId}/script`} className={linkClass('script')}>
-        Script
-      </Link>
+      <ViewLink href={`${base}/script`} isCurrent={currentView === 'script'}>Script</ViewLink>
       {currentView === 'overview' ? (
-        <span className={linkClass('overview')}>Editor</span>
+        <span className="text-xs sm:text-sm text-nowrap py-2 lg:py-0 underline">Editor</span>
       ) : (
-        <Link href={`/programs/${programId}`} className={linkClass('overview')}>
-          Editor
-        </Link>
+        <ViewLink href={base} isCurrent={false}>Editor</ViewLink>
       )}
-      <Link href={`/programs/${programId}/slides`} className={linkClass('slides')}>
-        Slides
-      </Link>
-      <Link href={`/programs/${programId}/program`} className={linkClass('program')}>
-        Print Program
-      </Link>
-      <Link href={`/programs/${programId}/feedback`} className={linkClass('feedback')}>
-        Feedback
-      </Link>
+      <ViewLink href={`${base}/slides`} isCurrent={currentView === 'slides'}>Slides</ViewLink>
+      <ViewLink href={`${base}/program`} isCurrent={currentView === 'program'}>Print Program</ViewLink>
+      <ViewLink href={`${base}/feedback`} isCurrent={currentView === 'feedback'}>Feedback</ViewLink>
       {trailingControls && <div className="ml-auto flex items-center">{trailingControls}</div>}
       {isLocked && (
         <span className="text-sm opacity-50">

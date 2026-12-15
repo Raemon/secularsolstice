@@ -5,36 +5,18 @@ import Link from 'next/link';
 import VersionContent from '@/app/songs/VersionContent';
 import ScriptFilterMenu from './ScriptFilterMenu';
 import { TableOfContents } from './TableOfContents';
-import type { SongVersion } from '@/app/songs/types';
+import type { FullVersion } from '../../ProgramDataProvider';
+import type { Entry } from './scriptEntries';
 import ProgramViews from '../../programBrowser/ProgramViews';
 import { useStickyTocScroll } from './useStickyTocScroll';
 
-type Program = {
-  id: string;
-  title: string;
-  elementIds: string[];
-  programIds: string[];
-  isSubprogram: boolean;
-};
-
-type ScriptSongVersion = SongVersion & {
-  songTitle: string;
-  tags?: string[];
-};
-
-type Entry = 
-  | { type: 'program'; program: Program; level: number }
-  | { type: 'programHeading'; program: Program; level: number }
-  | { type: 'version'; version: ScriptSongVersion; level: number };
-
 type ProgramScriptContentProps = {
   programId: string;
-  contentEntries: Entry[];
-  tocEntries: Entry[];
+  entries: Entry[];
 };
 
-const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: ProgramScriptContentProps) => {
-  const programEntry = contentEntries.find(e => e.type === 'program');
+const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps) => {
+  const programEntry = entries.find(e => e.type === 'program');
   const programTitle = programEntry?.program.title ?? '';
   const [showSongs, setShowSongs] = useState(true);
   const [showSpeeches, setShowSpeeches] = useState(true);
@@ -42,14 +24,14 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false);
   const tocRef = useStickyTocScroll();
 
-  const getVersionCategory = (version: ScriptSongVersion): 'song' | 'speech' | 'activity' => {
+  const getVersionCategory = (version: FullVersion): 'song' | 'speech' | 'activity' => {
     const tags = version.tags || [];
     if (tags.includes('speech')) return 'speech';
     if (tags.includes('activity')) return 'activity';
     return 'song';
   };
 
-  const shouldShowVersion = (version: ScriptSongVersion): boolean => {
+  const shouldShowVersion = (version: FullVersion): boolean => {
     const category = getVersionCategory(version);
     if (category === 'song') return showSongs;
     if (category === 'speech') return showSpeeches;
@@ -64,8 +46,7 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
     return true;
   });
 
-  const filteredContentEntries = filterEntries(contentEntries);
-  const filteredTocEntries = filterEntries(tocEntries);
+  const filteredEntries = filterEntries(entries);
 
   return (
     <>
@@ -189,13 +170,13 @@ const ProgramScriptContent = ({ programId, contentEntries, tocEntries }: Program
           <CaretDown className={isMobileTocOpen ? 'rotate-180' : ''} />
         </button>
         <div className={`font-georgia ${isMobileTocOpen ? '' : 'hidden'} lg:block print:block`}>
-          {filteredTocEntries.length > 0 && (
-            <TableOfContents entries={filteredTocEntries} programId={programId} />
+          {filteredEntries.length > 0 && (
+            <TableOfContents entries={filteredEntries} programId={programId} />
           )}
         </div>
       </div>
       <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8">
-        {filteredContentEntries.map((entry) => {
+        {filteredEntries.map((entry) => {
           if (entry.type === 'program') {
             return (
               <h1

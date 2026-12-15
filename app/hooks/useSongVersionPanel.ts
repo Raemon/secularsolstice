@@ -40,6 +40,7 @@ const useSongVersionPanel = () => {
     const isStale = () => request !== latestSelectRequest.current;
     if (options?.initialVersion) {
       setSelectedVersion(options.initialVersion);
+      setPreviousVersions([]);
     }
     setIsExpandedPreviousVersions(false);
     setIsCreatingVersion(false);

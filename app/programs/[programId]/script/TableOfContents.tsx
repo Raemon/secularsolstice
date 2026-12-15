@@ -3,21 +3,7 @@
 import React from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 
-type Program = {
-  id: string;
-  title: string;
-};
-
-type SongVersion = {
-  id: string;
-  songTitle: string;
-  tags?: string[];
-};
-
-type Entry = 
-  | { type: 'program'; program: Program; level: number }
-  | { type: 'programHeading'; program: Program; level: number }
-  | { type: 'version'; version: SongVersion; level: number };
+import type { Entry } from './scriptEntries';
 
 type TableOfContentsProps = {
   entries: Entry[];

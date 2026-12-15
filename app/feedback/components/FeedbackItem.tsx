@@ -5,7 +5,6 @@ import InlineCommentBox from "./InlineCommentBox";
 import { useState } from "react";
 import ChevronArrow from "@/app/components/ChevronArrow";
 import FeedbackDetail from "./FeedbackDetail";
-import { FullVersion } from "../ProgramFeedback";
 
 type VersionOption = {
   id: string;

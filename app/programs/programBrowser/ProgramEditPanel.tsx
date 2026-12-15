@@ -6,7 +6,7 @@ import VideoFrameUploader from '../components/VideoFrameUploader';
 import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
 import ChevronLeftIcon from '../../components/ChevronLeftIcon';
-import { useProgramData } from '../ProgramDataProvider';
+import { useProgram, useProgramData } from '../ProgramDataProvider';
 
 type ProgramEditPanelProps = {
   programId: string;
@@ -14,7 +14,7 @@ type ProgramEditPanelProps = {
 };
 
 const ProgramEditPanel = ({ programId, onClose }: ProgramEditPanelProps) => {
-  const program = useProgramData().programMap[programId];
+  const program = useProgram(programId);
   if (!program) {
     return (
       <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-4xl mx-auto">
@@ -25,11 +25,11 @@ const ProgramEditPanel = ({ programId, onClose }: ProgramEditPanelProps) => {
   return <ProgramEditForm key={programId} program={program} onClose={onClose} />;
 };
 
-// The form copies the program once when it opens, so background refreshes don't overwrite what's being typed.
+// Snapshot on open so background refreshes don't clobber typing.
 const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () => void }) => {
   const programId = program.id;
   const { isAdmin, userName } = useUser();
-  const { updateProgram } = useProgramData();
+  const { patchProgram, cacheProgram } = useProgramData();
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(program.title);
   const [foreword, setForeword] = useState(program.printProgramForeword || '');
@@ -45,7 +45,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const handleSave = async () => {
     setSaving(true);
     try {
-      let body: Record<string, unknown>;
+      let body: Partial<Program>;
       if (program.locked && canToggleLock) {
         body = { locked };
       } else {
@@ -59,16 +59,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         if (canToggleLock) body.locked = locked;
         if (isAdmin) body.createdBy = createdBy || null;
       }
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      if (!response.ok) {
-        throw new Error('Failed to save program');
-      }
-      const data = await response.json();
-      updateProgram(data.program);
+      await patchProgram(programId, body);
       onClose();
     } catch (err) {
       console.error('Failed to save program:', err);
@@ -82,7 +73,6 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
 
   return (
     <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-2xl mx-auto overflow-x-hidden">
-      {error && <div className="mb-4 text-red-600">Error: {error}</div>}
       <h2 className="font-georgia sm:-ml-8 text-4xl my-8 sm:mt-0 flex items-center gap-3 text-balance">
         <button onClick={onClose} className="hidden sm:block text-gray-400 hover:text-gray-400">
           <ChevronLeftIcon />
@@ -99,8 +89,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           <label className="block text-sm mb-1">Video for Slide Backgrounds</label>
           <div className="flex items-center gap-2">
             <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300 disabled:cursor-not-allowed"/>
-            {!fieldsDisabled && <VideoFrameUploader programId={programId} onUploadComplete={(uploadedUrl) => {
-              if (uploadedUrl) setVideoUrl(uploadedUrl);
+            {!fieldsDisabled && <VideoFrameUploader programId={programId} onUploadComplete={(uploaded) => {
+              if (!uploaded) return;
+              setVideoUrl(uploaded.videoUrl ?? '');
+              cacheProgram(uploaded);
             }}/>}
           </div>
         </div>
@@ -127,6 +119,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           </div>
         )}
         <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
+        {error && <div className="text-red-600">{error}</div>}
       </div>
       <ProgramChangelogList programId={programId} />
     </div>

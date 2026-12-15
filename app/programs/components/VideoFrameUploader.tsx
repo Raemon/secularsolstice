@@ -1,8 +1,9 @@
 'use client';
 
 import {useState, useRef} from 'react';
+import type { Program } from '../types';
 
-const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, onUploadComplete?: (uploadedUrl?: string) => void}) => {
+const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, onUploadComplete?: (program?: Program) => void}) => {
   const [status, setStatus] = useState<string>('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -28,7 +29,7 @@ const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, on
       setStatus('Successfully uploaded video');
 
       if (onUploadComplete) {
-        onUploadComplete(data?.videoUrl);
+        onUploadComplete(data?.program);
       }
 
       setTimeout(() => {

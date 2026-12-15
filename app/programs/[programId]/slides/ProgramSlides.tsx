@@ -13,7 +13,8 @@ import type { Program, SongSlideData } from '../../types';
 import type { SongVersion } from '../../../songs/types';
 import DownloadSlidesButton from './DownloadSlidesButton';
 import ProgramViews from '../../programBrowser/ProgramViews';
-import { useProgramData, useProgramFullVersions } from '../../ProgramDataProvider';
+import { useProgram, useProgramData } from '../../ProgramDataProvider';
+import useProgramFullVersions from '../../../hooks/useProgramFullVersions';
 
 type ProgramSlidesProps = {
   programId: string;
@@ -23,9 +24,10 @@ type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; 
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
-  const { programs, versions, programMap, versionMap, fullVersions, error, saveProgramStructure, refreshVersions } = useProgramData();
-  const { versionIds, isLoaded: isFullyLoaded } = useProgramFullVersions(programId);
-  const loading = !error && (!programs || !versions);
+  const { versions, programMap, versionMap, fullVersions, versionsError, replaceVersionInPrograms, refreshVersions } = useProgramData();
+  const selectedProgram = useProgram(programId);
+  const { versionIds, isLoaded: isFullyLoaded, failed } = useProgramFullVersions(programId);
+  const error = versionsError ?? (failed ? 'Failed to load songs' : null);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [programFrames, setProgramFrames] = useState<Record<string, string[]>>({});
   const [isExtractingFrames, setIsExtractingFrames] = useState(false);
@@ -46,14 +48,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     return () => window.removeEventListener('keydown', handleEscape);
   }, [handleEscape]);
 
-  const selectedProgram = programMap[programId] ?? null;
-
-  const programVideoMap = useMemo(
-    () => Object.fromEntries((programs ?? []).map((program) => [program.id, program.videoUrl ?? null])),
-    [programs],
-  );
-
-  const loadedVersionsCount = versionIds.filter((id) => fullVersions[id]).length;
+  const loadedVersionsCount = versionIds.filter((id) => id in fullVersions).length;
 
   const allSlides = useMemo<SongSlideDataWithMovie[]>(() => {
     if (!selectedProgram) return [];
@@ -238,12 +233,12 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     if (!video) return;
 
     const nextProgramId = programIdsInSlides.find((programId) => {
-      const videoForProgram = programVideoMap[programId];
+      const videoForProgram = programMap[programId]?.videoUrl;
       return videoForProgram && !programFrames[programId];
     });
 
     if (!nextProgramId) return;
-    const videoForProgram = programVideoMap[nextProgramId];
+    const videoForProgram = programMap[nextProgramId]?.videoUrl;
     if (!videoForProgram) return;
 
     const extractFramesFromVideo = async () => {
@@ -269,7 +264,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     };
 
     extractFramesFromVideo();
-  }, [programIdsInSlides, programVideoMap, programFrames, flattenedSlides.length, isExtractingFrames, isFullyLoaded, programSlideCounts]);
+  }, [programIdsInSlides, programMap, programFrames, flattenedSlides.length, isExtractingFrames, isFullyLoaded, programSlideCounts]);
 
   const getBackgroundForSlide = (slideIndex: number): string | undefined => {
     const programIdForSlide = slideToProgramId[slideIndex] || selectedProgram?.id || null;
@@ -322,10 +317,10 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     }
   };
 
-  if (loading) {
+  if (!versions && !error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-400">Loading slides...</div>
+        <div className="text-gray-400">Loading...</div>
       </div>
     );
   }
@@ -355,7 +350,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   }
 
   const currentSongData = processedSlides[slideToSongIndex[currentSlide]];
-  const currentVersion = currentSongData ? fullVersions[currentSongData.versionId] : undefined;
+  const currentVersion = currentSongData ? fullVersions[currentSongData.versionId] ?? undefined : undefined;
   const editDisabledReason = (() => {
     if (!currentSongData || currentSongData.versionId.startsWith('program-')) return 'Section title slides can\'t be edited';
     if (!currentVersion) return 'Song is still loading';
@@ -368,12 +363,9 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     setEditingSong({ version: currentVersion, programId: currentSongData.programId, showsTitleOnly: !currentSongData.tags.includes('song') });
   };
 
-  const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string, targetProgramId: string) => {
+  const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string) => {
     try {
-      await saveProgramStructure(targetProgramId, (saved) => ({
-        elementIds: saved.elementIds.map(id => (id === oldVersionId ? newVersionId : id)),
-        programIds: saved.programIds,
-      }));
+      await replaceVersionInPrograms(programId, oldVersionId, newVersionId);
     } catch (err) {
       window.alert(`Saved a new version, but the program still uses the old one: ${err instanceof Error ? err.message : err}`);
     }
@@ -388,7 +380,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           notice={editingSong.showsTitleOnly ? 'This slideshow only shows the title slide for items not tagged "song", so this text won\'t appear in it.' : undefined}
           onCancel={() => setEditingSong(null)}
           onSaved={async (newVersionId) => {
-            await Promise.all([pointProgramAtNewVersion(editingSong.version.id, newVersionId, editingSong.programId), refreshVersions()]);
+            await Promise.all([pointProgramAtNewVersion(editingSong.version.id, newVersionId), refreshVersions()]);
             setEditingSong(null);
           }}
         />

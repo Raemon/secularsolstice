@@ -1,30 +1,14 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
-import type { Program } from '../programs/types';
+import { useCallback, useEffect, useState } from 'react';
 import FeedbackItem, { FeedbackColumnHeaders } from './components/FeedbackItem';
 import UsernameInput from './components/UsernameInput';
 import ProgramTitle from './components/ProgramTitle';
 import PerformerCheckbox from './components/PerformerCheckbox';
 import Link from 'next/link';
 import { useUser } from '../contexts/UserContext';
-
-type VersionOption = {
-  id: string;
-  songId: string;
-  label: string;
-  songTitle: string;
-  createdAt: string;
-  tags: string[];
-};
-
-export type FullVersion = {
-  id: string;
-  songId: string;
-  label: string;
-  createdAt: string;
-  content?: string | null;
-};
+import { useProgram, useProgramData } from '../programs/ProgramDataProvider';
+import useProgramFullVersions from '../hooks/useProgramFullVersions';
 
 type Comment = {
   id: string;
@@ -43,92 +27,21 @@ type Vote = {
 };
 
 type SimpleProgramProps = {
-  initialProgramId?: string;
+  initialProgramId: string;
 };
 
 type PrivacyMode = 'private' | 'anonymous' | 'public';
 
 export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
   const { userId, userName, user } = useUser();
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [versions, setVersions] = useState<VersionOption[]>([]);
-  const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
-  const [isLoadingVersions, setIsLoadingVersions] = useState(true);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId ?? null);
+  const { versions, programMap, versionMap, fullVersions, versionsError: dataError } = useProgramData();
+  const selectedProgramId = initialProgramId;
+  const selectedProgram = useProgram(selectedProgramId);
+  useProgramFullVersions(selectedProgramId);
   const [selectedVersionId, setSelectedVersionId] = useState<string | null>(null);
-  const [versionCache, setVersionCache] = useState<Record<string, FullVersion>>({});
   const [userComments, setUserComments] = useState<Record<string, Comment[]>>({});
   const [userVotes, setUserVotes] = useState<Record<string, Vote[]>>({});
   const [showCommentsByVersionId, setShowCommentsByVersionId] = useState<Record<string, boolean>>({});
-
-  const loadPrograms = useCallback(async () => {
-    setIsLoadingPrograms(true);
-    try {
-      const response = await fetch('/api/programs');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load programs');
-      }
-      const data = await response.json();
-      setPrograms(data.programs || []);
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to load programs:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to load programs');
-    } finally {
-      setIsLoadingPrograms(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadPrograms();
-  }, [loadPrograms]);
-
-  const loadVersionOptions = useCallback(async () => {
-    setIsLoadingVersions(true);
-    try {
-      const response = await fetch('/api/song-versions');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load song versions');
-      }
-      const data = await response.json();
-      const versionsData = data.versions || [];
-      setVersions(versionsData);
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to load song versions:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to load song versions');
-    } finally {
-      setIsLoadingVersions(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    loadVersionOptions();
-  }, [loadVersionOptions]);
-
-  useEffect(() => {
-    if (versions.length === 0) return;
-    const loadVersionsContent = async () => {
-      try {
-        const versionIds = versions.map(v => v.id);
-        const response = await fetch('/api/songs/versions/batch', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ versionIds })
-        });
-        if (response.ok) {
-          const data = await response.json();
-          setVersionCache(data.versions || {});
-        }
-      } catch (err) {
-        console.error('Failed to load version content:', err);
-      }
-    };
-    loadVersionsContent();
-  }, [versions]);
 
   const loadUserFeedback = useCallback(async () => {
     if (!selectedProgramId || !userId) return;
@@ -164,37 +77,11 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
     loadUserFeedback();
   }, [loadUserFeedback]);
 
-  const loading = isLoadingPrograms || isLoadingVersions;
-
-  const programMap = useMemo(() => {
-    const map: Record<string, Program> = {};
-    programs.forEach((program) => {
-      map[program.id] = program;
-    });
-    return map;
-  }, [programs]);
-
-  const versionMap = useMemo(() => {
-    const map: Record<string, VersionOption> = {};
-    versions.forEach((version) => {
-      map[version.id] = version;
-    });
-    return map;
-  }, [versions]);
-
-  const selectedProgram = selectedProgramId ? programMap[selectedProgramId] ?? null : null;
-
-  useEffect(() => {
-    if (!selectedProgramId && programs.length > 0) {
-      setSelectedProgramId(programs[0].id);
-    }
-  }, [programs, selectedProgramId]);
-
-  if (loading) {
+  if (!versions && !dataError) {
     return (
       <div className="min-h-screen p-4">
         <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">Loading programs...</p>
+          <p className="text-gray-400">Loading...</p>
         </div>
       </div>
     );
@@ -210,44 +97,12 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
     );
   }
 
-  if (!programs.length) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">No programs yet.</p>
-        </div>
-      </div>
-    );
-  }
-
-  const selectedVersion = selectedVersionId ? versionMap[selectedVersionId] : null;
-
-  const handleSelectProgram = (programId: string) => {
-    if (selectedProgramId === programId) {
-      setSelectedProgramId(null);
-      setSelectedVersionId(null);
-    } else {
-      setSelectedProgramId(programId);
-      setSelectedVersionId(null);
-    }
-  };
-
   const handleCommentPosted = (versionId: string) => (comment: Comment) => {
     setUserComments(prev => ({
       ...prev,
       [versionId]: [comment]
     }));
   };
-
-  if (!selectedProgramId) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">No program selected.</p>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="px-2 py-4 md:px-4">
@@ -270,17 +125,6 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
             <PerformerCheckbox programId={selectedProgramId} /> 
             {user?.performed_program_ids.includes(selectedProgramId) && <div className="text-gray-400 text-xs text-center">(Please enter your name, or at least something only a performer would know)</div>}
           </div>
-          {/* <div className="mb-4">
-            <select 
-              value={selectedProgramId || ''}
-              onChange={(e) => handleSelectProgram(e.target.value)}
-              className="bg-black text-white px-2 py-1 text-sm"
-            >
-            {programs.map((program) => (
-              <option key={program.id} value={program.id}>{program.title}</option>
-            ))}
-            </select>
-          </div> */}
           <div>
             {selectedProgram?.elementIds && selectedProgram.elementIds.length > 0 && (
               <>
@@ -298,7 +142,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                       isSelected={selectedVersionId === elementId}
                       existingComment={existingComment}
                       onCommentPosted={handleCommentPosted(elementId)}
-                      programId={selectedProgramId ?? undefined}
+                      programId={selectedProgramId}
                       userVotes={votes}
                       showComments={showCommentsByVersionId[elementId] !== false}
                     />
@@ -322,13 +166,13 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                         <FeedbackItem
                           key={elementId}
                           version={version}
-                          content={versionCache[elementId]?.content || ''}
+                          content={fullVersions[elementId]?.content || ''}
                           index={index}
                           onClick={() => setSelectedVersionId(elementId)}
                           isSelected={selectedVersionId === elementId}
                           existingComment={existingComment}
                           onCommentPosted={handleCommentPosted(elementId)}
-                          programId={selectedProgramId ?? undefined}
+                          programId={selectedProgramId}
                           userVotes={votes}
                           showComments={showCommentsByVersionId[elementId] !== false}
                         />

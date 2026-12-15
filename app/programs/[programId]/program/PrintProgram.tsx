@@ -5,33 +5,29 @@ import PrintProgramRenderer from './PrintProgramRenderer';
 import useSignInPrompt from '@/app/components/useSignInPrompt';
 import Tooltip from '@/app/components/Tooltip';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
-import { useProgramData } from '../../ProgramDataProvider';
+import { useProgram, useProgramData } from '../../ProgramDataProvider';
 
 type PrintProgramProps = {
   programId: string;
 };
 
 const PrintProgram = ({ programId }: PrintProgramProps) => {
-  const { programs, versions, programMap, versionMap, error: loadError } = useProgramData();
-  const [saveError, setError] = useState<string | null>(null);
+  const { versions, programMap, versionMap, versionsError } = useProgramData();
+  const selectedProgram = useProgram(programId);
   const [isEditMode, setIsEditMode] = useState(false);
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
-  const error = saveError ?? loadError;
-  const loading = !error && (!programs || !versions);
-  const selectedProgram = programMap[programId] ?? null;
-
-  if (loading) {
+  if (!versions && !versionsError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="text-gray-600">Loading program...</div>
+        <div className="text-gray-600">Loading...</div>
       </div>
     );
   }
 
-  if (error) {
+  if (versionsError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-600">Error: {versionsError}</div>
       </div>
     );
   }
@@ -76,10 +72,7 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
           <PrintProgramEditorWrapper
             programId={programId}
             selectedProgram={selectedProgram}
-            versionMap={versionMap}
-            programMap={programMap}
             onExitEditMode={() => setIsEditMode(false)}
-            setError={setError}
           />
         ) : (
           <>
