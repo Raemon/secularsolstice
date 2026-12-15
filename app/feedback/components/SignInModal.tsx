@@ -59,6 +59,10 @@ const SignInModal = ({ visible, onClose, onSuccess, initialMode = 'login' }: Sig
       setError('Please enter both username and password');
       return;
     }
+    if (submitMode === 'register' && !email.trim()) {
+      setError('Please enter an email address');
+      return;
+    }
     if (password.length < 8) {
       setError('Password must be at least 8 characters');
       return;
@@ -127,7 +131,7 @@ const SignInModal = ({ visible, onClose, onSuccess, initialMode = 'login' }: Sig
             value={email}
             onChange={(e) => setEmail(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="Email (optional, for Google sign-in)"
+            placeholder="Email"
             className={fieldClass}
           />
           {error && <div className="text-red-400 text-sm">{error}</div>}
