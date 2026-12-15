@@ -322,8 +322,9 @@ const cloneSong = (song: ParsedSong): ParsedSong => {
 
 // chord-mark's renderSong writes chord-aligned spacing back into the lyric lines of the song it
 // is given, so rendering the same song twice (e.g. on transpose) would pad the lyrics again.
+// Bar separators are kept only on chord-only lines: above lyrics they just push the chords right.
 export const renderSongWithoutMutating = (song: ParsedSong, options?: RenderSongOptions): string =>
-  renderSong(cloneSong(song), options);
+  renderSong(cloneSong(song), { printBarSeparators: 'grids', ...options });
 
 const hasLyricPositions = (line: LyricLine | null | undefined) => {
   return (
