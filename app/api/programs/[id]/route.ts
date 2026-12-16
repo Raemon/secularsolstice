@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import { getSessionUser } from '@/lib/session';
+import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
 import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
@@ -27,10 +28,6 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     
     // Handle element/program ID updates (reordering)
     if ('elementIds' in body || 'programIds' in body) {
-      if (!verifiedUser) {
-        return NextResponse.json({error: 'Must be logged in to change version'}, {status: 401});
-      }
-
       const existingProgram = await getProgramById(id);
       if (!existingProgram) {
         return NextResponse.json({error: 'Program not found'}, {status: 404});
@@ -43,7 +40,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       if (!Array.isArray(elementIds) || !Array.isArray(programIds)) {
         return NextResponse.json({error: 'elementIds and programIds must be arrays'}, {status: 400});
       }
-      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser.username);
+      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
       return NextResponse.json({program});
     }
 
@@ -92,7 +89,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     if ('locked' in body) updates.locked = body.locked === true;
     if ('archived' in body) updates.archived = body.archived === true;
     if ('createdBy' in body) updates.createdBy = body.createdBy;
-    const program = await updateProgram(id, updates, verifiedUser?.username);
+    const program = await updateProgram(id, updates, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
     return NextResponse.json({program});
   } catch (error) {
     console.error('Failed to update program:', error);
