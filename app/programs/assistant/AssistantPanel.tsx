@@ -26,10 +26,11 @@ export const ClaudeSpark = ({ className = 'h-4 w-4' }: { className?: string }) =
   </svg>
 );
 
-const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/).map((part, i) => {
+// A site path starts with exactly one slash: browsers treat "//host" and "/\host" as links to another site
+const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/(?![\/\\]))[^)\s]+\))/).map((part, i) => {
   if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
   if (/^`[^`]+`$/.test(part)) return <code key={i} className="font-mono text-xs text-gray-300">{part.slice(1, -1)}</code>;
-  const link = /^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)$/.exec(part);
+  const link = /^\[([^\]]+)\]\(((?:https?:\/\/|\/(?![\/\\]))[^)\s]+)\)$/.exec(part);
   if (link) return <a key={i} href={link[2]} target={link[2].startsWith('/') ? undefined : '_blank'} rel="noopener noreferrer" className="text-link underline decoration-dotted">{link[1]}</a>;
   return part;
 });
