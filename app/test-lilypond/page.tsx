@@ -4,6 +4,8 @@ import { useState, useEffect } from 'react';
 import LilypondViewer from '../songs/LilypondViewer';
 import Tooltip from '../components/Tooltip';
 import { sanitizeSvg } from '@/lib/sanitizeHtml';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
+import PageTitle from '../components/PageTitle';
 
 type LyVersion = {
   songTitle: string;
@@ -255,13 +257,13 @@ const TestLilypondPage = () => {
   };
 
   return (
-    <div className="p-4 h-screen flex flex-col">
-      <h1 className="text-2xl font-bold mb-4">LilyPond to SVG Test</h1>
+    <div className="px-4 pb-4 h-screen flex flex-col">
+      <PageTitle>LilyPond to SVG Test</PageTitle>
       <div className="flex gap-4 flex-1 min-h-0">
         {/* Left column - list */}
         <div className="w-[400px] flex-shrink-0 overflow-y-auto">
           <div className="mb-4">
-            <button onClick={testSimple} disabled={loading} className="bg-blue-500 text-white px-3 py-1 text-sm disabled:bg-gray-400 mr-2">
+            <button onClick={testSimple} disabled={loading} className={`${primaryButtonClass} mr-2`}>
               Test Simple
             </button>
           </div>
@@ -292,7 +294,7 @@ const TestLilypondPage = () => {
                       <button
                         onClick={() => testVersion(v)}
                         disabled={loading || (!v.hasContent && !v.hasBlobUrl)}
-                        className="text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
+                        className="text-link hover:underline disabled:text-gray-500 disabled:no-underline"
                       >
                         Test
                       </button>

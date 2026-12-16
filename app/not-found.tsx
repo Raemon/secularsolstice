@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
+import PageTitle from './components/PageTitle';
 
 const NotFoundPage = () => {
   return (
     <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-gray-950 text-gray-200 p-8 text-center">
-      <h1 className="text-4xl font-semibold">Page not found</h1>
+      <PageTitle>Page not found</PageTitle>
       <p className="max-w-md text-gray-400">
         The page you are looking for doesn&apos;t exist or may have been moved. Check the URL and try again.
       </p>

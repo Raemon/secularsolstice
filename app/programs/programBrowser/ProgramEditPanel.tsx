@@ -7,6 +7,7 @@ import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
 import ChevronLeftIcon from '../../components/ChevronLeftIcon';
 import { useProgram, useProgramData } from '../ProgramDataProvider';
+import { secondaryButtonClass } from '../../components/toolbarButtonClass';
 
 type ProgramEditPanelProps = {
   programId: string;
@@ -123,7 +124,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
             <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  disabled:cursor-not-allowed"/>
           </div>
         )}
-        <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
+        <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className={secondaryButtonClass}>{saving ? 'Saving...' : 'Save'}</button>
         {error && <div className="text-red-600">{error}</div>}
       </div>
       <ProgramChangelogList programId={programId} />

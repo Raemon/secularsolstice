@@ -6,6 +6,7 @@ import { serializeToChordmark, combineChordsAndLyrics } from './utils';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
 import ChordmarkEditor from './ChordmarkEditor';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import PageTitle from '../components/PageTitle';
 
 const ChordmarkConverter = () => {
   const [inputText, setInputText] = useState('');
@@ -53,10 +54,10 @@ const ChordmarkConverter = () => {
   }, [parsedSong.error, renderedOutputs.renderError]);
 
   return (
-    <div className="px-4 pt-4 pb-16 sm:px-5 sm:pt-10">
+    <div className="px-4 pb-16 sm:px-5">
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
+      <PageTitle>Chordmark Converter</PageTitle>
       <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
-        <h1 className="text-3xl sm:text-4xl font-georgia">Chordmark Converter</h1>
         <div className="flex gap-1">
           <button
             onClick={() => setViewMode('editor')}

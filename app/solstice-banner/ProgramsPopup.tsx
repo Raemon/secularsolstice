@@ -82,7 +82,7 @@ export const ProgramsPopup = ({programs, city, screenCoords, onClose}: {
           <Link
             key={program.id}
             href={`/programs/${program.id}/script`}
-            className="text-sm text-white hover:text-blue-600 hover:underline"
+            className="text-sm text-link hover:underline"
           >
             {program.title}
           </Link>

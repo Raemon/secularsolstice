@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import Link from 'next/link';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
+import PageTitle from '../../components/PageTitle';
 
 type ChangelogVersion = {
   id: string;
@@ -68,8 +69,8 @@ const UserChangelog = ({username}: {username: string}) => {
   if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
 
   return (
-    <div className="p-4 max-w-3xl mx-auto overflow-hidden">
-      <h1 className="text-3xl font-georgia mb-4 text-gray-100">{username}&apos;s Changes</h1>
+    <div className="px-4 pb-4 max-w-3xl mx-auto overflow-hidden">
+      <PageTitle>{username}&apos;s Changes</PageTitle>
       {versions.length === 0 ? (
         <div className="text-gray-400">No changes found for this user.</div>
       ) : (

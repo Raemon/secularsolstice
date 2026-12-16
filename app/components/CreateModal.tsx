@@ -55,7 +55,7 @@ const CreateModal = ({ heading, onDismiss, onCancel, onSubmit, isSubmitting, err
             type="button"
             onClick={onSubmit}
             disabled={isSubmitting}
-            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50 max-sm:flex-1"
+            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50 max-sm:flex-1"
           >
             {isSubmitting ? 'Creating…' : 'Create'}
           </button>

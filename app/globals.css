@@ -282,8 +282,13 @@ body {
 
 
 .markdown-content a {
-  color: var(--primary);
+  color: var(--link);
   /* text-decoration: underline; */
+}
+
+/* The homepage keeps yellow links. */
+.home-markdown a {
+  color: var(--primary);
 }
 
 .markdown-content a:hover {

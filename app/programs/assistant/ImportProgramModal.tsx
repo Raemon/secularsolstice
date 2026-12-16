@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '../../contexts/UserContext';
 import type { Program } from '../types';
 import { leaveSeed } from './storage';
+import { primaryButtonClass } from '../../components/toolbarButtonClass';
 
 /** What Claude is first told about an import. */
 export const importMessage = (programTitle: string, programId: string, link: string, text: string) => [
@@ -90,7 +91,7 @@ const ImportProgramModal = ({ onClose, into, onProgramCreated, onOpen }: ImportP
         {error && <div className="text-sm text-red-400">{error}</div>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1 text-sm text-gray-400 hover:text-white">Cancel</button>
-          <button type="button" onClick={() => void start()} disabled={!ready} className="bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40">
+          <button type="button" onClick={() => void start()} disabled={!ready} className={primaryButtonClass}>
             {working ? 'Creating…' : into ? 'Import with Claude' : 'Create & import with Claude'}
           </button>
         </div>

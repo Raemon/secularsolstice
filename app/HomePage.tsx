@@ -68,7 +68,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
             `}
           </style>
           <div 
-            className="markdown-content lg:pb-[30px]"
+            className="markdown-content home-markdown lg:pb-[30px]"
             dangerouslySetInnerHTML={{ __html: marked.parse(homeContent, { breaks: true }) as string }}
           />
         </div>
@@ -81,7 +81,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
         />
         <div className="max-lg:contents z-[0] flex flex-col lg:flex-row px-5 py-6 sm:p-10 xl:p-0 lg:w-full justify-between mx-auto">
           <div 
-            className="max-lg:order-3 markdown-content px-5 sm:px-10 lg:px-0 mt-[30px] w-full max-w-xl mx-auto"
+            className="max-lg:order-3 markdown-content home-markdown px-5 sm:px-10 lg:px-0 mt-[30px] w-full max-w-xl mx-auto"
             dangerouslySetInnerHTML={{ __html: marked.parse(aboutContent, { breaks: true }) as string }}
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">

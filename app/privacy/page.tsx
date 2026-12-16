@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import PageTitle from '../components/PageTitle';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy – Secular Solstice',
@@ -15,10 +16,10 @@ const Section = ({ title, children }: { title: string; children: ReactNode }) =>
 );
 
 const PrivacyPage = () => (
-  <main className="mx-auto max-w-2xl px-6 py-12 flex flex-col gap-8 text-gray-300 leading-relaxed">
+  <main className="mx-auto max-w-2xl px-6 pb-12 flex flex-col gap-8 text-gray-300 leading-relaxed">
     <header className="flex flex-col gap-2">
-      <h1 className="text-3xl font-semibold text-white">Privacy Policy</h1>
-      <p className="text-sm text-gray-400">Last updated December 14, 2026</p>
+      <PageTitle>Privacy Policy</PageTitle>
+      <p className="text-sm text-gray-400 text-center">Last updated December 14, 2026</p>
     </header>
 
     <p>
@@ -62,7 +63,7 @@ const PrivacyPage = () => (
     <Section title="Deleting your data">
       <p>
         To have your account, email address or contributions removed, email{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-400 hover:text-blue-300">{CONTACT_EMAIL}</a>.
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-link hover:underline">{CONTACT_EMAIL}</a>.
         Songs and programs already included in public backups may persist in those copies.
       </p>
     </Section>
@@ -70,7 +71,7 @@ const PrivacyPage = () => (
     <Section title="Contact">
       <p>
         Questions about this policy go to{' '}
-        <a href={`mailto:${CONTACT_EMAIL}`} className="text-blue-400 hover:text-blue-300">{CONTACT_EMAIL}</a>.
+        <a href={`mailto:${CONTACT_EMAIL}`} className="text-link hover:underline">{CONTACT_EMAIL}</a>.
         If this policy changes, the date above will change with it.
       </p>
     </Section>

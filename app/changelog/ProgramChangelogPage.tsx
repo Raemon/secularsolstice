@@ -3,6 +3,7 @@
 import useProgramChangelogProgressiveLoad from '@/app/hooks/useProgramChangelogProgressiveLoad';
 import ProgramChangelogItem from './ProgramChangelogItem';
 import InlineListError from '../components/InlineListError';
+import PageTitle from '../components/PageTitle';
 
 const ProgramChangelogPage = ({programId, compact = false}: {programId?: string; compact?: boolean} = {}) => {
   const { versions, loading, loadingMore, error, hasMore, loadMore } = useProgramChangelogProgressiveLoad({ programId });
@@ -12,8 +13,8 @@ const ProgramChangelogPage = ({programId, compact = false}: {programId?: string;
   if (compact && versions.length === 0) return null;
 
   return (
-    <div className={compact ? "max-w-full" : "p-4 max-w-5xl mx-auto"}>
-      {!compact && <h1 className="text-3xl font-georgia mb-4 text-gray-100">Program Changelog</h1>}
+    <div className={compact ? "max-w-full" : "px-4 pb-4 max-w-5xl mx-auto"}>
+      {!compact && <PageTitle>Program Changelog</PageTitle>}
       <div className="max-w-full">
         {versions.map((version) => <ProgramChangelogItem key={version.id} version={version} compact={compact} />)}
         {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
