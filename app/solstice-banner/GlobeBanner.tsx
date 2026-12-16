@@ -31,7 +31,8 @@ type GlobeBannerProps = {
   layout?: GlobeLayout;
   events: SolsticeEvent[];
   programs: ProgramWithLocation[];
-  /** Shows a PROGRAMS / EVENTS switch in the globe's bottom-right corner. */
+  /** Shows a PROGRAMS / EVENTS switch in the globe's top-right corner (below the desktop header), above the page
+   *  content that scrolls up over the globe. */
   onDataSourceChange?: (dataSource: GlobeDataSource) => void;
 };
 
@@ -190,7 +191,7 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
       </>}
 
       {onDataSourceChange && (
-        <div className="absolute bottom-3 right-4 z-[20] pointer-events-auto flex gap-3 text-2xs tracking-wider text-gray-400">
+        <div className={`absolute ${isHero ? 'top-3' : 'top-[57px]'} right-4 z-[20] pointer-events-auto flex gap-3 text-2xs tracking-wider text-gray-400`}>
           {DATA_SOURCE_LABELS.map(([source, label]) => (
             <button key={source} onClick={() => onDataSourceChange(source)} aria-pressed={dataSource === source}
               className={dataSource === source ? 'underline text-gray-200' : 'opacity-75 hover:opacity-100'}>{label}</button>
