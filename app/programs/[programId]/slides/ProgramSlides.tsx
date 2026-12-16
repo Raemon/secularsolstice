@@ -9,7 +9,8 @@ import type { Slide } from '../../../../src/components/slides/types';
 import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
 import SlideVersionEditor from '../../../songs/SlideVersionEditor';
 import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
-import type { Program, SongSlideData } from '../../types';
+import type { SongSlideData } from '../../types';
+import { walkPrograms } from '../../programTree';
 import type { SongVersion } from '../../../songs/types';
 import { ProgramViewActions } from '../ProgramViews';
 import DownloadSlidesButton from './DownloadSlidesButton';
@@ -96,14 +97,10 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
       };
     };
 
-    const collectSlides = (program: Program | null, visited: Set<string> = new Set(), isSubprogram: boolean = false): SongSlideDataWithMovie[] => {
-      if (!program || visited.has(program.id)) {
-        return [];
-      }
-      visited.add(program.id);
-      const result: SongSlideDataWithMovie[] = [];
-      
-      if (isSubprogram) {
+    // 'path': a subprogram shared by two siblings gets its slides under each.
+    const result: SongSlideDataWithMovie[] = [];
+    for (const { program, depth } of walkPrograms(selectedProgram, programMap, 'path')) {
+      if (depth > 0) {
         const programTitleSlide: Slide = [{ text: program.title, isHeading: true, level: 1 }];
         const programTitleData: SongSlideDataWithMovie = {
           versionId: `program-${program.id}`,
@@ -122,17 +119,8 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
           result.push(songSlides);
         }
       }
-      
-      for (const childId of program.programIds) {
-        const childProgram = programMap[childId] || null;
-        result.push(...collectSlides(childProgram, visited, true));
-      }
-      
-      visited.delete(program.id);
-      return result;
-    };
-    
-    return collectSlides(selectedProgram, new Set());
+    }
+    return result;
   }, [selectedProgram, isClient, versionMap, fullVersions, programMap]);
 
   const processedSlides = useMemo(() => {

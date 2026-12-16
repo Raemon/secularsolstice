@@ -8,11 +8,10 @@ import type { SongVersion } from '@/app/songs/types';
 import { fetchJson, sendJson } from '@/lib/fetchJson';
 import { useProgramData } from '../../ProgramDataProvider';
 import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
+import { walkPrograms } from '../../programTree';
 
 type ProgramEditorProps = {
   program: Program | null;
-  level?: number;
-  visited?: Set<string>;
   versionMap: Record<string, VersionOption>;
   programMap: Record<string, Program>;
   editedProgram: Program;
@@ -21,46 +20,37 @@ type ProgramEditorProps = {
   setEditedVersions: (versions: Record<string, string>) => void;
 };
 
-const PrintProgramEditor = ({program, level = 0, visited = new Set(), versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions}: ProgramEditorProps): React.ReactElement[] => {
-  if (!program || visited.has(program.id)) {
-    return [];
-  }
-  visited.add(program.id);
-  
-  const programTitle = level > 0 ? [
-    <h2 key={`program-${program.id}`} className="font-georgia mb-4 font-semibold text-[18px]">
-      {program.title}
-    </h2>
-  ] : [];
-  
-  const versionElements = program.elementIds.map((versionId) => {
-    const version = versionMap[versionId];
-    if (!version) return null;
-    
-    const creditsValue = editedVersions[versionId] ?? version.programCredits ?? '';
-    return (
-      <div key={`version-${versionId}`} className="mb-1">
-        <div className="font-georgia text-[15px] font-semibold">{version.songTitle}</div>
-        <input
-          type="text"
-          value={creditsValue}
-          onChange={(e) => setEditedVersions({...editedVersions, [versionId]: e.target.value})}
-          placeholder="Program credits"
-          className="bg-transparent text-black w-full border border-gray-300 px-1 py-0.5"
-          style={{fontSize: '12px'}}
-        />
-      </div>
-    );
-  }).filter((el): el is React.ReactElement => el !== null);
-  
-  const childProgramElements = program.programIds.flatMap((childProgramId) => {
-    const childProgram = programMap[childProgramId] || null;
-    return PrintProgramEditor({program: childProgram, level: level + 1, visited, versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
+// 'path': a subprogram shared by two siblings appears under each.
+const PrintProgramEditor = ({program: root, versionMap, programMap, editedVersions, setEditedVersions}: ProgramEditorProps): React.ReactElement[] =>
+  Array.from(walkPrograms(root, programMap, 'path')).flatMap(({program, depth}) => {
+    const programTitle = depth > 0 ? [
+      <h2 key={`program-${program.id}`} className="font-georgia mb-4 font-semibold text-[18px]">
+        {program.title}
+      </h2>
+    ] : [];
+
+    const versionElements = program.elementIds.map((versionId) => {
+      const version = versionMap[versionId];
+      if (!version) return null;
+
+      const creditsValue = editedVersions[versionId] ?? version.programCredits ?? '';
+      return (
+        <div key={`version-${versionId}`} className="mb-1">
+          <div className="font-georgia text-[15px] font-semibold">{version.songTitle}</div>
+          <input
+            type="text"
+            value={creditsValue}
+            onChange={(e) => setEditedVersions({...editedVersions, [versionId]: e.target.value})}
+            placeholder="Program credits"
+            className="bg-transparent text-black w-full border border-gray-300 px-1 py-0.5"
+            style={{fontSize: '12px'}}
+          />
+        </div>
+      );
+    }).filter((el): el is React.ReactElement => el !== null);
+
+    return [...programTitle, ...versionElements];
   });
-  
-  visited.delete(program.id);
-  return [...programTitle, ...versionElements, ...childProgramElements];
-};
 
 type PrintProgramEditorWrapperProps = {
   programId: string;
@@ -116,7 +106,7 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEdi
     }
   };
 
-  const allElements = PrintProgramEditor({program: editedProgram, level: 0, visited: new Set(), versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
+  const allElements = PrintProgramEditor({program: editedProgram, versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
 
   return (
     <>

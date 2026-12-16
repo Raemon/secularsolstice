@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from 'react';
 import VoteWidget from './VoteWidget';
+import type { FeedbackVersion as VersionOption } from '../types';
 import { generateChordmarkRenderedContent } from '../../chordmark-converter/clientRenderUtils';
 import { CHORDMARK_STYLES } from '../../chordmark-converter/ChordmarkRenderer';
 import { detectFileType } from '../../../lib/lyricsExtractor';
@@ -15,15 +16,6 @@ const FEEDBACK_LYRICS_STYLES = `
   .feedback-lyrics .styled-chordmark .cmSong .cmSectionLabel,
   .feedback-lyrics .styled-chordmark .cmSong .cmEmptyLine { line-height: var(--chart-line-height); }
 `;
-
-type VersionOption = {
-  id: string;
-  songId: string;
-  label: string;
-  songTitle: string;
-  createdAt: string;
-  tags: string[];
-};
 
 type SongVersion = {
   id: string;

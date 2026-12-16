@@ -500,53 +500,6 @@ export function seekToTime(video: HTMLVideoElement, time: number): Promise<void>
   });
 }
 
-// Extract frames from video for preview
-export async function extractFramesForPreview(video: HTMLVideoElement, maxFrames: number): Promise<string[]> {
-  return new Promise((resolve, reject) => {
-    const frames: string[] = [];
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) {
-      reject(new Error('Could not get canvas context'));
-      return;
-    }
-    
-    const onLoadedMetadata = async () => {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      const duration = video.duration;
-      const interval = duration / (maxFrames + 1);
-      
-      for (let i = 1; i <= maxFrames; i++) {
-        const time = interval * i;
-        
-        try {
-          await seekToTime(video, time);
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const frameData = canvas.toDataURL('image/jpeg', 0.7);
-          frames.push(frameData);
-        } catch (error) {
-          console.error('Error extracting frame:', error);
-        }
-      }
-      
-      resolve(frames);
-    };
-    
-    const onError = () => {
-      reject(new Error('Error loading video'));
-    };
-    
-    video.addEventListener('loadedmetadata', onLoadedMetadata);
-    video.addEventListener('error', onError);
-    
-    // Trigger metadata load
-    video.load();
-  });
-}
-
 // Extract frames from video (for final presentation generation)
 export async function extractFrames(video: HTMLVideoElement, numFrames: number, onProgress?: (percent: number, text: string) => void): Promise<string[]> {
   return new Promise((resolve, reject) => {

@@ -10,22 +10,7 @@ import { useUser } from '../contexts/UserContext';
 import { useProgram, useProgramData } from '../programs/ProgramDataProvider';
 import useProgramFullVersions from '../hooks/useProgramFullVersions';
 import { collectProgramIds } from '../programs/programTree';
-
-type Comment = {
-  id: string;
-  version_id: string;
-  content: string;
-  user_id: string | null;
-  created_at: string;
-};
-
-type Vote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  created_at: string;
-};
+import type { FeedbackComment as Comment, FeedbackVote as Vote } from './types';
 
 type SimpleProgramProps = {
   initialProgramId: string;
