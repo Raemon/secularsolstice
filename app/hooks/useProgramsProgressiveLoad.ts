@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Program } from '../programs/types';
-import { appendUnique, fetchList } from '@/lib/fetchJson';
+import { fetchList } from '@/lib/fetchJson';
+import { createProgressiveLoadCache, useProgressiveLoad, type FetchOptions } from './useProgressiveLoad';
 
 const INITIAL_BATCH_SIZE = 20;
 
-// Module-level cache to persist programs across navigations
-let cachedPrograms: Program[] = [];
-let cacheTimestamp = 0;
+// Persists programs across navigations/remounts.
+const cache = createProgressiveLoadCache<Program>();
 
 type UseProgramsProgressiveLoadResult = {
   programs: Program[];
@@ -18,68 +17,26 @@ type UseProgramsProgressiveLoadResult = {
   refetch: () => Promise<void>;
 };
 
+const getId = (p: Program) => p.id;
+
+const fetchPrograms = async (limit: number, offset: number, signal: AbortSignal, { bypassCache }: FetchOptions): Promise<Program[]> => {
+  const params = new URLSearchParams();
+  if (limit > 0) params.set('limit', String(limit));
+  if (offset > 0) params.set('offset', String(offset));
+  if (bypassCache) params.set('t', String(Date.now()));
+  return fetchList<Program>(`/api/programs?${params}`, 'programs', { signal, cache: bypassCache ? 'no-store' : 'default' });
+};
+
 const useProgramsProgressiveLoad = (): UseProgramsProgressiveLoadResult => {
-  const hasCachedData = cachedPrograms.length > 0;
-  const [programs, setPrograms] = useState<Program[]>(cachedPrograms);
-  const [loading, setLoading] = useState(!hasCachedData);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const mountTimestampRef = useRef(cacheTimestamp);
-
-  // Shown programs stay until the full list replaces them.
-  const fetchPrograms = useCallback(async () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
-
-    // Only show loading if we don't have cached data
-    if (cachedPrograms.length === 0) setLoading(true);
-    setError(null);
-
-    const showAndCache = (next: Program[]) => {
-      cachedPrograms = next;
-      cacheTimestamp = Date.now();
-      setPrograms(next);
-    };
-
-    try {
-      const initialPrograms = await fetchList<Program>(`/api/programs?limit=${INITIAL_BATCH_SIZE}`, 'programs', { signal, cache: 'default' });
-      if (signal.aborted) return;
-      const isEverything = initialPrograms.length < INITIAL_BATCH_SIZE;
-      if (cachedPrograms.length === 0 || isEverything) showAndCache(initialPrograms);
-      setLoading(false);
-      if (isEverything) return;
-
-      setLoadingMore(true);
-      const remainingPrograms = await fetchList<Program>(`/api/programs?offset=${INITIAL_BATCH_SIZE}`, 'programs', { signal, cache: 'default' });
-      if (signal.aborted) return;
-      showAndCache(appendUnique(initialPrograms, remainingPrograms, p => p.id));
-      setLoadingMore(false);
-    } catch (err) {
-      if (signal.aborted) return;
-      console.error('Programs load error:', err);
-      setError(err instanceof Error ? err.message : 'An error occurred');
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    // If cache was updated by another instance, sync state
-    if (cacheTimestamp > mountTimestampRef.current && cachedPrograms.length > 0) {
-      setPrograms(cachedPrograms);
-      mountTimestampRef.current = cacheTimestamp;
-    }
-    fetchPrograms();
-    return () => {
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-    };
-  }, [fetchPrograms]);
-
-  return { programs, loading, loadingMore, error, refetch: fetchPrograms };
+  const { items, loading, loadingMore, error, refetch } = useProgressiveLoad<Program>({
+    initialLimit: INITIAL_BATCH_SIZE,
+    expandedLimit: INITIAL_BATCH_SIZE,
+    fetchItems: fetchPrograms,
+    fetchAll: true,
+    getId,
+    cache,
+  });
+  return { programs: items, loading, loadingMore, error, refetch };
 };
 
 export default useProgramsProgressiveLoad;

@@ -1,14 +1,13 @@
 'use client';
 
-import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Song } from '../songs/types';
 import { fetchList } from '@/lib/fetchJson';
+import { createProgressiveLoadCache, useProgressiveLoad, type FetchOptions } from './useProgressiveLoad';
 
 const INITIAL_BATCH_SIZE = 20;
 
 // Persists the loaded list across navigations/remounts.
-let cachedSongs: Song[] = [];
-let cacheTimestamp = 0;
+const cache = createProgressiveLoadCache<Song>();
 
 type UseSongsProgressiveLoadResult = {
   songs: Song[];
@@ -18,78 +17,29 @@ type UseSongsProgressiveLoadResult = {
   refetch: () => Promise<void>;
 };
 
+const getId = (s: Song) => s.id;
+
+// The full fetch (recency-ordered) is the only path that loads songs beyond the
+// SSR seed/initial batch. The list response is cacheable; refetch (after an
+// edit) skips browser and CDN caches.
+const fetchSongs = async (limit: number, offset: number, signal: AbortSignal, { bypassCache }: FetchOptions): Promise<Song[]> => {
+  const params = new URLSearchParams(limit > 0 ? { limit: String(limit) } : { offset: String(offset) });
+  params.set('includeArchived', '1');
+  if (bypassCache) params.set('t', String(Date.now()));
+  return fetchList<Song>(`/api/songs?${params}`, 'songs', { signal, cache: bypassCache ? 'no-store' : 'default' });
+};
+
 const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult => {
-  const initialSongs = cachedSongs.length > 0 ? cachedSongs : (seed && seed.length > 0 ? seed : []);
-  const [songs, setSongs] = useState<Song[]>(initialSongs);
-  const [loading, setLoading] = useState(initialSongs.length === 0);
-  const [loadingMore, setLoadingMore] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const abortControllerRef = useRef<AbortController | null>(null);
-  const mountTimestampRef = useRef(cacheTimestamp);
-
-  const fetchSongs = useCallback(async ({ bypassCache = false } = {}) => {
-    if (abortControllerRef.current) abortControllerRef.current.abort();
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
-    setError(null);
-
-    const showAndCache = (next: Song[]) => {
-      cachedSongs = next;
-      cacheTimestamp = Date.now();
-      setSongs(next);
-    };
-
-    try {
-      // Fast first paint only when there is nothing to show yet (no SSR
-      // seed and an empty cache). A seeded list skips straight to the
-      // full fetch below, so there is no visible 50->20 shrink.
-      if (cachedSongs.length === 0) {
-        setLoading(true);
-        const firstBatch = await fetchList<Song>(`/api/songs?limit=${INITIAL_BATCH_SIZE}&includeArchived=1`, 'songs', { signal, cache: 'default' });
-        if (signal.aborted) return;
-        showAndCache(firstBatch);
-        setLoading(false);
-      }
-
-      // Load the whole corpus (recency-ordered) and swap it in. This is
-      // the only path that loads songs beyond the SSR seed/initial batch.
-      setLoadingMore(true);
-      // The list response is cacheable; after an edit, skip browser and CDN caches.
-      const url = bypassCache ? `/api/songs?offset=0&includeArchived=1&t=${Date.now()}` : '/api/songs?offset=0&includeArchived=1';
-      const allSongs = await fetchList<Song>(url, 'songs', { signal, cache: bypassCache ? 'no-store' : 'default' });
-      if (signal.aborted) return;
-      showAndCache(allSongs);
-      setLoading(false);
-      setLoadingMore(false);
-    } catch (err) {
-      if (signal.aborted) return;
-      console.error('Songs load error:', err);
-      setError(err instanceof Error ? err.message : 'An error occurred');
-      setLoading(false);
-      setLoadingMore(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (seed && seed.length > 0 && cachedSongs.length === 0) {
-      cachedSongs = seed;
-      cacheTimestamp = Date.now();
-      mountTimestampRef.current = cacheTimestamp;
-    }
-    if (cacheTimestamp > mountTimestampRef.current && cachedSongs.length > 0) {
-      setSongs(cachedSongs);
-      mountTimestampRef.current = cacheTimestamp;
-    }
-    fetchSongs();
-    return () => {
-      if (abortControllerRef.current) abortControllerRef.current.abort();
-    };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fetchSongs]);
-
-  const refetch = useCallback(() => fetchSongs({ bypassCache: true }), [fetchSongs]);
-
-  return { songs, loading, loadingMore, error, refetch };
+  const { items, loading, loadingMore, error, refetch } = useProgressiveLoad<Song>({
+    initialLimit: INITIAL_BATCH_SIZE,
+    expandedLimit: INITIAL_BATCH_SIZE,
+    fetchItems: fetchSongs,
+    fetchAll: true,
+    getId,
+    cache,
+    initialItems: seed,
+  });
+  return { songs: items, loading, loadingMore, error, refetch };
 };
 
 export default useSongsProgressiveLoad;

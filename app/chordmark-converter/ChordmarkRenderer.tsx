@@ -102,7 +102,7 @@ type HtmlTransform = (doc: Document) => void;
 const CHORD_LINE_SELECTOR = '.cmChordLine, .cmChordLyricLine';
 
 const transformHtml = (html: string, ...transforms: HtmlTransform[]): string => {
-  if (!html) return html;
+  if (!html || transforms.length === 0) return html;
   const parser = getDomParser();
   if (!parser) {
     return html;
@@ -266,9 +266,9 @@ const ChordmarkRenderer = ({
   // Only use cached content if both initialTranspose and current transposeSteps are 0
   // (cached content is always rendered with transposeValue: 0)
   const shouldUseCachedContent = useMemo(() => Boolean(renderedContent) && initialTranspose === 0 && transposeSteps === 0, [renderedContent, initialTranspose, transposeSteps]);
-  // Always render with current transposeSteps, even if we might use cached content (for when transposeSteps changes)
-  const renderedOutputs = useChordmarkRenderer(parsedSong.song, transposeSteps);
-  
+  // Skip chord-mark rendering while the cache applies; it renders again once transposed
+  const renderedOutputs = useChordmarkRenderer(shouldUseCachedContent ? null : parsedSong.song, transposeSteps);
+
   // Always generate slides client-side (they're cheap and can't be generated server-side easily)
   const slides = useMemo(() => {
     if (!content || !content.trim()) return [];
@@ -277,25 +277,23 @@ const ChordmarkRenderer = ({
   
   // Use cached content if available
   const finalOutputs = useMemo(() => {
-    let outputs = renderedOutputs;
+    const playButtons = print ? [] : [insertPlayFromLineButtons];
     if (shouldUseCachedContent && renderedContent) {
-      console.log('[ChordmarkRenderer] Using cached rendered content');
-      // Cached content is stored undecorated, so tag it the same way as freshly rendered content
+      // Cached content is stored undecorated, so tag it like fresh output, in the same parse as the play buttons
       const chordLines = buildRenderedChordLines(parsedSong.song);
-      outputs = {
-        htmlFull: decorateRenderedHtml(renderedContent.htmlFull || '', chordLines),
-        htmlChordsOnly: decorateRenderedHtml(renderedContent.htmlChordsOnly || '', chordLines),
-        htmlLyricsOnly: decorateRenderedHtml(renderedContent.htmlLyricsOnly || '', chordLines),
+      const decorate = (html: string | undefined, ...extra: HtmlTransform[]) => transformHtml(html || '', tagChordLines(chordLines), tagBracketMetaLines, ...extra);
+      return {
+        htmlFull: decorate(renderedContent.htmlFull, ...playButtons),
+        htmlChordsOnly: decorate(renderedContent.htmlChordsOnly, ...playButtons),
+        htmlLyricsOnly: decorate(renderedContent.htmlLyricsOnly),
         renderError: null,
+        slides,
       };
     }
-    if (print) {
-      return { ...outputs, slides };
-    }
     return {
-      ...outputs,
-      htmlFull: transformHtml(outputs.htmlFull, insertPlayFromLineButtons),
-      htmlChordsOnly: transformHtml(outputs.htmlChordsOnly, insertPlayFromLineButtons),
+      ...renderedOutputs,
+      htmlFull: transformHtml(renderedOutputs.htmlFull, ...playButtons),
+      htmlChordsOnly: transformHtml(renderedOutputs.htmlChordsOnly, ...playButtons),
       slides,
     };
   }, [renderedContent, renderedOutputs, slides, shouldUseCachedContent, parsedSong.song, print]);

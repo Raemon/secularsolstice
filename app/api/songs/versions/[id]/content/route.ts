@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVersionContent } from '@/lib/songsRepository';
+import { serverError } from '@/lib/apiErrors';
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,11 +17,6 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
       headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' },
     });
   } catch (error) {
-    console.error('Failed to load version content:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ 
-      error: 'Failed to load version content',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to load version content', error);
   }
 }

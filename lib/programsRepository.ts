@@ -7,7 +7,7 @@ export const latestProgramVersionCte = () => sql`
   order by program_id, created_at desc
 `;
 
-type ProgramRow = {
+export type ProgramRow = {
   id: string;
   title: string;
   element_ids: string[] | null;
@@ -37,7 +37,7 @@ export type ProgramRecord = {
   locked: boolean;
 };
 
-const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
+export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
   id: row.id,
   title: row.title,
   elementIds: row.element_ids ?? [],
@@ -66,39 +66,19 @@ export const listPrograms = async ({ includeArchived = false } = {}): Promise<Pr
 };
 
 export const createProgram = async (title: string, createdBy?: string | null, isSubprogram?: boolean, locked?: boolean, createdAt?: string, dbCreatedAt?: Date): Promise<ProgramRecord> => {
-  // Insert into programs table (minimal data)
-  const programRows = createdAt
-    ? dbCreatedAt
-      ? await sql`
-          insert into programs (created_by, created_at, db_created_at)
-          values (${createdBy ?? null}, ${createdAt}, ${dbCreatedAt})
-          returning id, created_at
-        `
-      : await sql`
-          insert into programs (created_by, created_at)
-          values (${createdBy ?? null}, ${createdAt})
-          returning id, created_at
-        `
-    : await sql`
-        insert into programs (created_by)
-        values (${createdBy ?? null})
-        returning id, created_at
-      `;
+  // dbCreatedAt only applies to programs.db_created_at when createdAt is given too.
+  const programRows = await sql`
+    insert into programs (created_by, created_at, db_created_at)
+    values (${createdBy ?? null}, ${createdAt ? sql`${createdAt}` : sql`now()`}, ${createdAt && dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
+    returning id, created_at
+  `;
   const programId = (programRows as { id: string; created_at: string }[])[0].id;
   const programCreatedAt = (programRows as { id: string; created_at: string }[])[0].created_at;
-  // Insert initial program_version
   const versionCreatedAt = createdAt ?? programCreatedAt;
-  if (dbCreatedAt) {
-    await sql`
-      insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, created_at, created_by, db_created_at)
-      values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram ?? false}, ${locked ?? false}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt})
-    `;
-  } else {
-    await sql`
-      insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, created_at, created_by)
-      values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram ?? false}, ${locked ?? false}, ${versionCreatedAt}, ${createdBy ?? null})
-    `;
-  }
+  await sql`
+    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, created_at, created_by, db_created_at)
+    values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram ?? false}, ${locked ?? false}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
+  `;
   // Return the program with its version data
   return {
     id: programId,

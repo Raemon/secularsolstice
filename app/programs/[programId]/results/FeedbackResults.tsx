@@ -5,28 +5,11 @@ import type { Program } from '@/app/programs/types';
 import ProgramTitle from '@/app/feedback/components/ProgramTitle';
 import Link from 'next/link';
 import FilterCheckbox from './FilterCheckbox';
-import Tooltip from '@/app/components/Tooltip';
+import VoteDot from '@/app/feedback/components/VoteDot';
+import type { FeedbackVersion as VersionOption, VoteRecord as BaseVoteRecord } from '@/app/feedback/types';
 
 // Vote record with performer info for filtering
-type VoteRecord = {
-  id: string;
-  weight: number;
-  type: string;
-  versionId: string;
-  songId: string;
-  createdAt: string;
-  category: string;
-  isPerformer?: boolean;
-};
-
-type VersionOption = {
-  id: string;
-  songId: string;
-  label: string;
-  songTitle: string;
-  createdAt: string;
-  tags: string[];
-};
+type VoteRecord = BaseVoteRecord & { isPerformer?: boolean };
 
 type Comment = {
   id: string;
@@ -221,21 +204,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
             {qualityVotes.length === 0 ? (
               <span className="text-gray-400 text-xs">No votes</span>
             ) : (
-              qualityVotes.sort((a, b) => b.weight - a.weight).map((vote) => {
-                const size = Math.abs(vote.weight) === 3 ? 12 : 6;
-                const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : 'var(--secondary)';
-                const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
-                return (
-                    <Tooltip key={vote.id} content={tooltip} placement="top">
-                      <span
-                        className="inline-block rounded-full"
-                        role="img"
-                        aria-label={tooltip}
-                        style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-                      />
-                    </Tooltip>
-                );
-              })
+              qualityVotes.sort((a, b) => b.weight - a.weight).map((vote) => <VoteDot key={vote.id} vote={vote} size={12} />)
             )}
           </div>
           <div className="text-sm">

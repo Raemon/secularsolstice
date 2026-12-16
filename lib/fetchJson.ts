@@ -16,9 +16,3 @@ export const requireArray = <T,>(value: unknown): T[] => {
 
 export const fetchList = async <T,>(url: string, key: string, init?: RequestInit): Promise<T[]> =>
   requireArray<T>((await fetchJson<Record<string, unknown>>(url, init))[key]);
-
-export const appendUnique = <T,>(shown: T[], more: T[], getId?: (item: T) => string): T[] => {
-  if (!getId) return [...shown, ...more];
-  const ids = new Set(shown.map(getId));
-  return [...shown, ...more.filter(item => !ids.has(getId(item)))];
-};

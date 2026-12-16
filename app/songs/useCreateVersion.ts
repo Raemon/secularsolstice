@@ -5,13 +5,14 @@ import { generateChordmarkRenderedContent } from '../chordmark-converter/clientR
 import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import { emptyVersionForm, type VersionForm } from './versionForm';
+import type { SongVersion } from './types';
 
 export const postNewVersion = async ({ songId, form, previousVersionId, userName }: {
   songId: string;
   form: VersionForm;
   previousVersionId: string | null;
-  userName: string;
-}): Promise<{ id: string }> => {
+  userName: string | null;
+}): Promise<SongVersion> => {
   const label = form.label.trim();
   const fileType = detectFileType(label, form.content);
   const renderedContent = fileType === 'chordmark' && form.content
@@ -38,7 +39,7 @@ export const postNewVersion = async ({ songId, form, previousVersionId, userName
   return data.version;
 };
 
-export const validateNewVersion = (form: VersionForm, userName: string): string | null => {
+export const validateNewVersion = (form: VersionForm, userName: string | null): string | null => {
   if (!form.label.trim()) return 'Label is required';
   if (!userName || userName.trim().length < 3) return 'Please set your username (at least 3 characters) before creating versions';
   return null;

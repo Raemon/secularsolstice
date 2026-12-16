@@ -5,17 +5,7 @@ import { useUser } from '@/app/contexts/UserContext';
 import type { BackupInfo } from '@/lib/r2';
 import type { StatsResponse } from '@/app/api/admin/stats/route';
 import PageTitle from '../components/PageTitle';
-
-const formatFileSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const formatDate = (dateStr: string | Date) => {
-  const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
+import { formatDateTime, formatFileSize } from '@/lib/formatUtils';
 
 const formatShortDate = (dateStr: string | null) => {
   if (!dateStr) return '—';
@@ -169,7 +159,7 @@ const DbBackupsPage = () => {
                   <div className="flex-1">
                     <span className="text-gray-200">{backup.filename}</span>
                     <span className="text-gray-400 text-sm ml-3">{formatFileSize(backup.size)}</span>
-                    <span className="text-gray-400 text-2xs ml-3">{formatDate(backup.lastModified)}</span>
+                    <span className="text-gray-400 text-2xs ml-3">{formatDateTime(backup.lastModified)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button

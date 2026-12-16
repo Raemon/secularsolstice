@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { requireAdmin } from '@/lib/adminAuth';
 import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
-import { byId, collectProgramIds } from '@/app/programs/programTree';
+import { byId, collectVersionIds } from '@/app/programs/programTree';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -29,14 +29,10 @@ export async function GET(request: NextRequest) {
     }
 
     const program = programResult[0];
-    let allVersionIds: string[] = [...(program.element_ids || [])];
-
-    // Add elements from all nested sub-programs, depth-first in program order
-    if (program.program_ids && program.program_ids.length > 0) {
-      const programMap = byId(await listPrograms());
-      const subProgramIds = collectProgramIds(program.id, programMap).slice(1);
-      allVersionIds = [...new Set([...allVersionIds, ...subProgramIds.flatMap((subId) => programMap[subId].elementIds)])];
-    }
+    // Elements of the program and all nested sub-programs, depth-first in program order, each once
+    const allVersionIds: string[] = program.program_ids?.length
+      ? collectVersionIds(program.id, byId(await listPrograms()))
+      : [...(program.element_ids || [])];
 
     if (allVersionIds.length === 0) {
       return NextResponse.json({ program: { id: program.id, title: program.title }, users: [] });
