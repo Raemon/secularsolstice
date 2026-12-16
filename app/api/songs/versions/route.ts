@@ -16,7 +16,7 @@ export async function POST(request: Request) {
     }
 
     // The author is whoever's session this is; only admins may name someone else
-    const createdBy = (await authorOf(request, body.createdBy)) ?? '';
+    const createdBy = await authorOf(request, body.createdBy);
     if (createdBy.length < 3) {
       return NextResponse.json({ error: 'Please set your username (at least 3 characters) before creating versions' }, { status: 400 });
     }
