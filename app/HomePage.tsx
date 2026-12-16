@@ -35,7 +35,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
   return (
     <>
     <div className="bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
-    <GlobeBanner layout="hero" dataSource={globeDataSource} events={solsticeEvents} programs={programLocations} />
+    <GlobeBanner layout="hero" dataSource={globeDataSource} onDataSourceChange={setGlobeDataSource} events={solsticeEvents} programs={programLocations} />
     <div className="max-lg:flex max-lg:flex-col">
       <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
         <div className="max-w-xl pt-4 lg:pt-12 mx-auto ">
@@ -125,16 +125,11 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
               </div>
               <RecentPrograms initialPrograms={initialPrograms} />
             </div>
-            {/* Globe data source toggle (for testing) */}
           </div>
         </div>
       </div>
     </div>
-    <GlobeBanner layout="sidebar" dataSource={globeDataSource} events={solsticeEvents} programs={programLocations} />
-    <div className="hidden min-[1100px]:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
-      <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-75'} text-2xs tracking-wider mr-3`}>PROGRAMS</button>
-      <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-75'} text-2xs tracking-wider`}>EVENTS</button>
-    </div>
+    <GlobeBanner layout="sidebar" dataSource={globeDataSource} onDataSourceChange={setGlobeDataSource} events={solsticeEvents} programs={programLocations} />
   </>
   );
 };

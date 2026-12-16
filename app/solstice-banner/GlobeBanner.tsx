@@ -31,9 +31,13 @@ type GlobeBannerProps = {
   layout?: GlobeLayout;
   events: SolsticeEvent[];
   programs: ProgramWithLocation[];
+  /** Shows a PROGRAMS / EVENTS switch in the globe's bottom-right corner. */
+  onDataSourceChange?: (dataSource: GlobeDataSource) => void;
 };
 
-export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEvents, programs }: GlobeBannerProps) => {
+const DATA_SOURCE_LABELS: [GlobeDataSource, string][] = [['programs', 'PROGRAMS'], ['lesswrong-events', 'EVENTS']];
+
+export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEvents, programs, onDataSourceChange }: GlobeBannerProps) => {
   const router = useRouter();
   const view = GLOBE_VIEWS[layout];
   const isHero = layout === 'hero';
@@ -185,6 +189,15 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
         <div className="absolute inset-x-0 bottom-0 h-[28%] z-[2] pointer-events-none bg-gradient-to-t from-black via-black/60 to-transparent" />
       </>}
 
+      {onDataSourceChange && (
+        <div className="absolute bottom-3 right-4 z-[20] pointer-events-auto flex gap-3 text-2xs tracking-wider text-gray-400">
+          {DATA_SOURCE_LABELS.map(([source, label]) => (
+            <button key={source} onClick={() => onDataSourceChange(source)} aria-pressed={dataSource === source}
+              className={dataSource === source ? 'underline text-gray-200' : 'opacity-75 hover:opacity-100'}>{label}</button>
+          ))}
+        </div>
+      )}
+
       {/* Gradient overlay */}
       {!isHero && <div 
         className="absolute top-0 right-0 h-full z-[1] pointer-events-none transition-opacity duration-300"
@@ -236,7 +249,7 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
         )}
         
         {/* Programs popup */}
-        {dataSource === 'programs' && !isHero && selectedId && popupCoords && selectedGroup && (
+        {dataSource === 'programs' && selectedId && popupCoords && selectedGroup && (
           <ProgramsPopup
             programs={selectedGroup.programs}
             city={selectedGroup.city}
