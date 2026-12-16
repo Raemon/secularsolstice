@@ -10,13 +10,14 @@ const CONTACT_EMAIL = 'raemon777@gmail.com';
 
 const Section = ({ title, children }: { title: string; children: ReactNode }) => (
   <section className="flex flex-col gap-3">
-    <h2 className="text-xl font-semibold text-white">{title}</h2>
+    <h2 className="text-white">{title}</h2>
     {children}
   </section>
 );
 
+// markdown-content gives the body the Garamond reading style of the homepage and song READMEs
 const PrivacyPage = () => (
-  <main className="mx-auto max-w-2xl px-6 pb-12 flex flex-col gap-8 text-gray-300 leading-relaxed">
+  <main className="markdown-content mx-auto max-w-2xl px-6 pb-12 flex flex-col gap-8 text-gray-300">
     <header className="flex flex-col gap-2">
       <PageTitle>Privacy Policy</PageTitle>
       <p className="text-sm text-gray-400 text-center">Last updated December 14, 2026</p>
