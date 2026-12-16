@@ -12,6 +12,7 @@ import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
 import type { PreviewItem } from './types';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
 
 type DiffModalState = {
   open: boolean;
@@ -116,7 +117,7 @@ const BulkCreateVersions = () => {
             <button
               onClick={() => requireSignIn(() => processSectionsAfterSignIn.current())}
               disabled={isProcessing}
-              className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
+              className={primaryButtonClass}
             >
               {isProcessing ? 'Processing...' : 'Process Sections'}
             </button>

@@ -14,7 +14,7 @@ const ChangelogPage = () => {
   );
 
   if (loading) return <div className="p-4 text-gray-400">Loading changelog...</div>;
-  if (error && items.length === 0) return <div className="p-4 text-red-500">Error: {error}</div>;
+  if (error && items.length === 0) return <div className="p-4 text-red-400">Error: {error}</div>;
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-4">

@@ -323,7 +323,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   if (failed) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: Failed to load songs</div>
+        <div className="text-red-400">Error: Failed to load songs</div>
       </div>
     );
   }

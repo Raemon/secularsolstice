@@ -18,7 +18,7 @@ const BlobUpload = ({form, onFormChange, upload}: {
       upload={upload}
     />
     {form.blobUrl && (
-      <a href={form.blobUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-blue-400 hover:underline mt-1">{originalFilename(form.blobUrl)}</a>
+      <a href={form.blobUrl} target="_blank" rel="noopener noreferrer" className="block truncate text-xs text-link hover:underline mt-1">{originalFilename(form.blobUrl)}</a>
     )}
   </div>
 );

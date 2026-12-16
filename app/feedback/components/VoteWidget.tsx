@@ -102,6 +102,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
   }, [preloadedUserVote, songId]);
 
   const handleVote = async (option: { weight: number; label: string; }) => {
+    if (isSaving) return;
     if (!canVoteAndComment) {
       setError('Loading user...');
       return;
@@ -198,6 +199,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
           const button = <button
               key={option.label}
               onClick={() => handleVote(option)}
+              disabled={isSaving}
               aria-label={option.label}
               aria-pressed={currentUserVote?.weight === option.weight}
               className={`px-3 py-2 text-xs leading-none md:px-2 md:py-1.5 rounded-md border whitespace-nowrap disabled:opacity-50
@@ -217,7 +219,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       {!hideVotes && <div className="flex items-center gap-1">
         <VoteDots votes={votes} isLoading={isLoading} />
       </div>}
-      {error && <span className="text-red-600 ml-2">{error}</span>}
+      {error && <span className="text-red-400 ml-2">{error}</span>}
     </div>
   );
 };

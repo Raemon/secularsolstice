@@ -203,7 +203,7 @@ const VersionContent = ({version, print}: {
             Your browser does not support the video element.
           </video>
         ) : (
-          <a href={version.slidesMovieUrl || undefined} target="_blank" rel="noreferrer" className="text-blue-400 underline text-xs">
+          <a href={version.slidesMovieUrl || undefined} target="_blank" rel="noreferrer" className="text-link hover:underline text-xs">
             Open slides movie
           </a>
         )

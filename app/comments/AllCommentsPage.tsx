@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PageTitle from '../components/PageTitle';
 
 interface Comment {
   id: string;
@@ -56,7 +57,7 @@ const AllCommentsPage = () => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   if (comments.length === 0) {
@@ -64,14 +65,14 @@ const AllCommentsPage = () => {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">All Comments</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>All Comments</PageTitle>
       <div className="space-y-4">
         {comments.map((comment) => (
           <div key={comment.id} className="border border-gray-700 p-4 bg-gray-900">
             <div className="flex justify-between items-start mb-2">
               <div className="flex-1">
-                <a href={`/songs/${comment.song_id}/${comment.version_id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium">
+                <a href={`/songs/${comment.song_id}/${comment.version_id}`} className="text-link hover:underline font-medium">
                   {comment.song_title}
                 </a>
                 <span className="text-gray-400 text-sm ml-2">({comment.version_label})</span>

@@ -149,7 +149,7 @@ const SignInModal = ({ visible, onClose, onSuccess, initialMode = 'login' }: Sig
             </button>
           </div>
         </div>
-        <p className="mt-4 text-gray-400 text-xs border-t border-white/10 pt-4">Lost your password? Contact <a href="mailto:raemon777@gmail.com" className="text-blue-400 hover:text-blue-300">raemon777@gmail.com</a> and he'll reset it.</p>
+        <p className="mt-4 text-gray-400 text-xs border-t border-white/10 pt-4">Lost your password? Contact <a href="mailto:raemon777@gmail.com" className="text-link hover:underline">raemon777@gmail.com</a> and he'll reset it.</p>
       </div>
     </div>,
     document.body,

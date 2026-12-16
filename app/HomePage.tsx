@@ -35,7 +35,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
   return (
     <>
     <div className="bg-black fixed left-0 top-0 h-[100vh] w-full z-[-3]"/>
-    <GlobeBanner layout="hero" dataSource={globeDataSource} events={solsticeEvents} programs={programLocations} />
+    <GlobeBanner layout="hero" dataSource={globeDataSource} onDataSourceChange={setGlobeDataSource} events={solsticeEvents} programs={programLocations} />
     <div className="max-lg:flex max-lg:flex-col">
       <div className="max-lg:hidden z-[0] flex flex-col items-center px-5 pt-0 pb-2 sm:p-10 xl:p-0 lg:w-[50vw]">
         <div className="max-w-xl pt-4 lg:pt-12 mx-auto ">
@@ -68,7 +68,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
             `}
           </style>
           <div 
-            className="markdown-content lg:pb-[30px]"
+            className="markdown-content home-markdown lg:pb-[30px]"
             dangerouslySetInnerHTML={{ __html: marked.parse(homeContent, { breaks: true }) as string }}
           />
         </div>
@@ -81,7 +81,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
         />
         <div className="max-lg:contents z-[0] flex flex-col lg:flex-row px-5 py-6 sm:p-10 xl:p-0 lg:w-full justify-between mx-auto">
           <div 
-            className="max-lg:order-3 markdown-content px-5 sm:px-10 lg:px-0 mt-[30px] w-full max-w-xl mx-auto"
+            className="max-lg:order-3 markdown-content home-markdown px-5 sm:px-10 lg:px-0 mt-[30px] w-full max-w-xl mx-auto"
             dangerouslySetInnerHTML={{ __html: marked.parse(aboutContent, { breaks: true }) as string }}
           />
           <div className="max-lg:order-2 w-full max-w-xl flex flex-col gap-6 lg:pb-12 pt-4 lg:pt-8 lg:mt-[30px] mx-auto min-w-0">
@@ -125,16 +125,11 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
               </div>
               <RecentPrograms initialPrograms={initialPrograms} />
             </div>
-            {/* Globe data source toggle (for testing) */}
           </div>
         </div>
       </div>
     </div>
-    <GlobeBanner layout="sidebar" dataSource={globeDataSource} events={solsticeEvents} programs={programLocations} />
-    <div className="hidden lg:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
-      <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-75'} text-2xs tracking-wider mr-3`}>PROGRAMS</button>
-      <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-75'} text-2xs tracking-wider`}>EVENTS</button>
-    </div>
+    <GlobeBanner layout="sidebar" dataSource={globeDataSource} onDataSourceChange={setGlobeDataSource} events={solsticeEvents} programs={programLocations} />
   </>
   );
 };

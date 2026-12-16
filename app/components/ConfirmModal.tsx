@@ -34,7 +34,7 @@ const ConfirmModal = ({ message, confirmLabel = 'Confirm', onConfirm, onCancel }
             type="button"
             autoFocus
             onClick={onConfirm}
-            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded bg-white text-black font-medium hover:bg-gray-200 max-sm:flex-1"
+            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded-md bg-white text-black font-medium hover:bg-gray-200 max-sm:flex-1"
           >
             {confirmLabel}
           </button>

@@ -24,7 +24,7 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
 }) => {
   const popupRef = useRef<HTMLDivElement>(null);
   const [triangleStyle, setTriangleStyle] = useState<React.CSSProperties>({});
-  const bgColor = '#e5e7eb';
+  const bgColor = '#22212c';
 
   const { refs, floatingStyles, placement: actualPlacement } = useFloating({
     placement: 'right',
@@ -85,7 +85,7 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
         popupRef.current = node;
       }}
       style={floatingStyles}
-      className="bg-gray-200 z-[10000000000] relative rounded-md shadow-xl p-2.5 max-w-[250px] relative text-black"
+      className="bg-[#22212c] text-white z-[10000000000] relative rounded-md shadow-xl p-2.5 max-w-[250px]"
     >
       <div className="absolute" style={triangleStyle} />
       <a 
@@ -94,7 +94,7 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
         target="_blank" 
         rel="noopener noreferrer"
       >
-        <div className="text-black font-georgia text-lg text-balance leading-tight mb-2">{document.title}</div>
+        <div className="text-white font-georgia text-lg text-balance leading-tight mb-2">{document.title}</div>
         {document.startTime && (
           <div className="text-xs opacity-80 leading-tight">
             <div>{formatDate(document.startTime, "MMM D")}</div>

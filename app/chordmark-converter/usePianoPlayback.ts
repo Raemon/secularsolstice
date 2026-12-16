@@ -52,13 +52,54 @@ export interface PianoPlaybackControls {
   getTone: () => ToneModule | null;
 }
 
+interface LoadedPiano {
+  Tone: ToneModule;
+  sampler: SamplerInstance;
+}
+
+// One sampler shared by every hook instance (30 samples is too heavy to build per
+// component). The promise is cleared on failure so a later call can retry.
+let pianoPromise: Promise<LoadedPiano> | null = null;
+let loadedPiano: LoadedPiano | null = null;
+
+const loadSharedPiano = (): Promise<LoadedPiano> => {
+  if (!pianoPromise) {
+    pianoPromise = (async () => {
+      const Tone = await import('tone');
+      let sampler: SamplerInstance | null = null;
+      try {
+        await new Promise<void>((resolve, reject) => {
+          sampler = new Tone.Sampler({
+            urls: PIANO_SAMPLE_URLS,
+            release: 1,
+            baseUrl: PIANO_BASE_URL,
+            onload: () => resolve(),
+            onerror: (err) => reject(err),
+          }).toDestination();
+          sampler.volume.value = -6;
+        });
+      } catch (err) {
+        (sampler as SamplerInstance | null)?.dispose();
+        throw err;
+      }
+      console.log('Piano samples loaded');
+      loadedPiano = { Tone, sampler: sampler! };
+      return loadedPiano;
+    })();
+    pianoPromise.catch(() => {
+      pianoPromise = null;
+    });
+  }
+  return pianoPromise;
+};
+
 export const usePianoPlayback = (): PianoPlaybackState & PianoPlaybackControls => {
   const [isLoading, setIsLoading] = useState(false);
   const [currentChord, setCurrentChord] = useState<string | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
   
-  const synthRef = useRef<SamplerInstance | null>(null);
-  const ToneRef = useRef<ToneModule | null>(null);
+  const synthRef = useRef<SamplerInstance | null>(loadedPiano?.sampler ?? null);
+  const ToneRef = useRef<ToneModule | null>(loadedPiano?.Tone ?? null);
   const chordTimeoutRef = useRef<number | null>(null);
   
   const loadPiano = useCallback(async (): Promise<boolean> => {
@@ -68,32 +109,16 @@ export const usePianoPlayback = (): PianoPlaybackState & PianoPlaybackControls =
     setLoadError(null);
     
     try {
-      const Tone = await import('tone');
+      const { Tone, sampler } = await loadSharedPiano();
       ToneRef.current = Tone;
-      
-      const sampler = new Tone.Sampler({
-        urls: PIANO_SAMPLE_URLS,
-        release: 1,
-        baseUrl: PIANO_BASE_URL
-      }).toDestination();
-      
-      sampler.volume.value = -6;
-      
-      await new Promise<void>((resolve) => {
-        Tone.loaded().then(() => {
-          console.log('Piano samples loaded');
-          resolve();
-        });
-      });
-      
       synthRef.current = sampler;
-      setIsLoading(false);
       return true;
     } catch (err) {
       console.error('Failed to load piano:', err);
       setLoadError(err instanceof Error ? err.message : 'Failed to load piano');
-      setIsLoading(false);
       return false;
+    } finally {
+      setIsLoading(false);
     }
   }, []);
   

@@ -26,6 +26,7 @@ export default {
       fontFamily: {
         sans: ['var(--font-geist-sans)', 'Arial', 'Helvetica', 'sans-serif'],
         georgia: ['var(--font-eb-garamond)', 'Georgia', 'serif'],
+        mono: ['var(--font-monospace)'],
       },
     },
   },

@@ -40,17 +40,6 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
       <h2 className="font-georgia sm:-ml-8 text-[2.8125rem] sm:text-[3.375rem] leading-tight mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
         <BackToSongsButton onClick={onClose} disabled={disableClose} hideOnMobile={hideCloseOnMobile} />
         <SongTitle songId={songId} title={title} />
-        {/* commented out until I can make archiving a bit more safe --Ray */}
-        {/* {songId && canEdit && (
-          <button
-            onClick={handleArchive}
-            disabled={isArchiving}
-            className="text-gray-400 hover:text-red-500 text-xs disabled:opacity-50"
-            title="Archive song"
-          >
-            {isArchiving ? '...' : 'archive'}
-          </button>
-        )} */}
       </h2>
       <SongTags songId={songId} initialTags={tags} />
     </>

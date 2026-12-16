@@ -83,7 +83,7 @@ const BlogPage = ({ initialPosts }: BlogPageProps = {}) => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   return (
@@ -103,8 +103,8 @@ const BlogPage = ({ initialPosts }: BlogPageProps = {}) => {
         <div className="text-gray-400">{search ? `No posts match "${search}"` : 'No posts found'}</div>
       ) : (
         <div className="space-y-8">
-          {filteredPosts.map((post, i) => (
-            <BlogPostPreview key={`${post.source}-${i}`} post={post} />
+          {filteredPosts.map((post) => (
+            <BlogPostPreview key={post.link} post={post} />
           ))}
         </div>
       )}

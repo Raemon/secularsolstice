@@ -39,7 +39,7 @@ type FeedbackDetailProps = {
   content?: string;
 };
 
-const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailProps) => {
+const FeedbackDetail = ({ version, cachedVersion, content: contentProp = '' }: FeedbackDetailProps) => {
   const [fullVersion, setFullVersion] = useState<SongVersion | null>(cachedVersion || null);
   const [loading, setLoading] = useState(!cachedVersion);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +70,7 @@ const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailPr
     loadVersion();
   }, [version.id, cachedVersion]);
 
+  const content = contentProp || fullVersion?.content || '';
   const fileType = detectFileType(fullVersion?.label || version.label, content);
   const isChordmarkFile = fileType === 'chordmark';
   const chordmarkRender = useMemo(() => isChordmarkFile ? generateChordmarkRenderedContent(content) : null, [isChordmarkFile, content]);
@@ -78,7 +79,7 @@ const FeedbackDetail = ({ version, cachedVersion, content="" }: FeedbackDetailPr
   return (
     <div className="flex flex-col md:pl-8">
       {loading && <p className="text-gray-400">Loading...</p>}
-      {error && <p className="text-red-600">Error: {error}</p>}
+      {error && <p className="text-red-400">Error: {error}</p>}
       {!loading && !error && (
         <>
           {isChordmarkFile && lyricsHtml ? (

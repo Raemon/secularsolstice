@@ -11,7 +11,7 @@ const ProgramHeaderControls = ({programs, selectedProgramId, onSelectProgram, ca
         </button>
       )}
       {canEdit && (
-        <button type="button" onClick={onArchiveProgram} disabled={!selectedProgram || isDeletingProgram} className="text-sm px-3 py-1 text-red-600 disabled:opacity-50">
+        <button type="button" onClick={onArchiveProgram} disabled={!selectedProgram || isDeletingProgram} className="text-sm px-3 py-1 text-red-400 disabled:opacity-50">
           {isDeletingProgram ? 'Deleting...' : 'Delete'}
         </button>
       )}

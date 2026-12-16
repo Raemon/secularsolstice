@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { requireAdmin } from '@/lib/adminAuth';
-import { latestProgramVersionCte } from '@/lib/programsRepository';
+import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
+import { byId, collectProgramIds } from '@/app/programs/programTree';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
@@ -30,26 +31,11 @@ export async function GET(request: NextRequest) {
     const program = programResult[0];
     let allVersionIds: string[] = [...(program.element_ids || [])];
 
-    // Fetch sub-programs and their element IDs in order
+    // Add elements from all nested sub-programs, depth-first in program order
     if (program.program_ids && program.program_ids.length > 0) {
-      const subProgramsResult = await sql`
-        with latest_versions as (${latestProgramVersionCte()})
-        SELECT p.id, lv.element_ids
-        FROM programs p
-        JOIN latest_versions lv ON lv.program_id = p.id
-        WHERE p.id = ANY(${program.program_ids}) AND lv.archived = false
-      `;
-      // Create a map for quick lookup
-      const subProgramMap: Record<string, string[]> = {};
-      subProgramsResult.forEach((sp: any) => {
-        subProgramMap[sp.id] = sp.element_ids || [];
-      });
-      // Add elements in the order of program_ids
-      program.program_ids.forEach((subId: string) => {
-        if (subProgramMap[subId]) {
-          allVersionIds = [...allVersionIds, ...subProgramMap[subId]];
-        }
-      });
+      const programMap = byId(await listPrograms());
+      const subProgramIds = collectProgramIds(program.id, programMap).slice(1);
+      allVersionIds = [...new Set([...allVersionIds, ...subProgramIds.flatMap((subId) => programMap[subId].elementIds)])];
     }
 
     if (allVersionIds.length === 0) {

@@ -45,7 +45,7 @@ const ProgramStructurePanel = ({
 }: ProgramStructurePanelProps): ReactElement => {
   if (!program) {
     return (
-      <div className="border-l border-gray-200 pl-4 w-full">
+      <div className="border-l border-white/15 pl-4 w-full">
         <p className="text-sm text-gray-400">Select a program to explore its contents.</p>
       </div>
     );

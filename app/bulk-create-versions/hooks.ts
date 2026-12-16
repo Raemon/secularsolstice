@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { parseHTMLContent } from '../../src/components/slides/slideUtils';
 import type { Song, Section, ProcessResult, StatusType } from './types';
 import { ParsedLine } from '../../src/components/slides/types';
+import { postNewSong } from '../hooks/useCreateSong';
 
 const groupIntoSections = (lines: ParsedLine[]): Section[] => {
   const result: Section[] = [];
@@ -246,8 +247,21 @@ export const useProcessSections = (
 
     for (const item of itemsToProcess) {
       if (item.candidateSong === null) {
-        // Create new song
-        processedResults.push({ title: item.sectionTitle, matched: false });
+        try {
+          const { song } = await postNewSong({
+            title: item.sectionTitle.trim(),
+            createdBy: userName,
+            versionLabel: versionSuffix.trim(),
+            content: item.content,
+          });
+          processedResults.push({ title: item.sectionTitle, matched: false, created: true, songId: song.id });
+        } catch (error) {
+          processedResults.push({
+            title: item.sectionTitle,
+            matched: false,
+            error: error instanceof Error ? error.message : 'Failed to create song',
+          });
+        }
         continue;
       }
 

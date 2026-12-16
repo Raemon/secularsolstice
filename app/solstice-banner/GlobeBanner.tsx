@@ -31,9 +31,14 @@ type GlobeBannerProps = {
   layout?: GlobeLayout;
   events: SolsticeEvent[];
   programs: ProgramWithLocation[];
+  /** Shows a PROGRAMS / EVENTS switch in the globe's top-right corner (below the desktop header), above the page
+   *  content that scrolls up over the globe. */
+  onDataSourceChange?: (dataSource: GlobeDataSource) => void;
 };
 
-export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEvents, programs }: GlobeBannerProps) => {
+const DATA_SOURCE_LABELS: [GlobeDataSource, string][] = [['programs', 'PROGRAMS'], ['lesswrong-events', 'EVENTS']];
+
+export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEvents, programs, onDataSourceChange }: GlobeBannerProps) => {
   const router = useRouter();
   const view = GLOBE_VIEWS[layout];
   const isHero = layout === 'hero';
@@ -176,7 +181,7 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
   }, [isPinned]);
 
   return (
-    <div ref={wrapperRef} className={`pointer-events-none overflow-hidden ${isHero ? 'relative w-full h-[56svh] lg:hidden' : 'fixed top-0 right-0 w-[50vw] h-full z-[1] hidden min-[1100px]:block'}`}>
+    <div ref={wrapperRef} className={`pointer-events-none overflow-hidden ${isHero ? 'relative w-full h-[56svh] lg:hidden' : 'fixed top-0 right-0 w-[50vw] h-full z-[1] hidden lg:block'}`}>
       {/* Overlay that fades in on scroll */}
       <div className="absolute top-0 right-0 w-screen h-full bg-black opacity-0 z-10 pointer-events-none" />
       
@@ -184,6 +189,15 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
         <div className="absolute inset-x-0 top-0 h-[22%] z-[2] pointer-events-none bg-gradient-to-b from-black via-black/60 to-transparent" />
         <div className="absolute inset-x-0 bottom-0 h-[28%] z-[2] pointer-events-none bg-gradient-to-t from-black via-black/60 to-transparent" />
       </>}
+
+      {onDataSourceChange && (
+        <div className={`absolute ${isHero ? 'top-3' : 'top-[57px]'} right-4 z-[20] pointer-events-auto flex gap-3 text-2xs tracking-wider text-gray-400`}>
+          {DATA_SOURCE_LABELS.map(([source, label]) => (
+            <button key={source} onClick={() => onDataSourceChange(source)} aria-pressed={dataSource === source}
+              className={dataSource === source ? 'underline text-gray-200' : 'opacity-75 hover:opacity-100'}>{label}</button>
+          ))}
+        </div>
+      )}
 
       {/* Gradient overlay */}
       {!isHero && <div 
@@ -236,7 +250,7 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
         )}
         
         {/* Programs popup */}
-        {dataSource === 'programs' && !isHero && selectedId && popupCoords && selectedGroup && (
+        {dataSource === 'programs' && selectedId && popupCoords && selectedGroup && (
           <ProgramsPopup
             programs={selectedGroup.programs}
             city={selectedGroup.city}

@@ -109,7 +109,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
   }, [oldVersionId, newVersionId, useTextMode]);
 
   if (loading) return <div className="p-4 text-gray-400">Loading versions...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
+  if (error) return <div className="p-4 text-red-400">Error: {error}</div>;
   if (!useTextMode && (!oldVersion || !newVersion)) return <div className="p-4 text-gray-400">Version not found</div>;
 
   const oldContent = useTextMode ? (oldText || '') : (oldVersion?.content || '');
@@ -132,7 +132,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
           <div className="bg-gray-900 p-2 font-mono text-sm whitespace-pre-wrap">
             {oldLines.map((line, idx) => (
               <div key={idx} className={`${line.type === 'removed' ? 'bg-red-900/40 text-red-300' : line.content === '' && line.type === 'unchanged' ? 'h-5' : 'text-gray-300'}`}>
-                {line.content || (line.type === 'unchanged' ? '\u00A0' : '')}
+                {line.content || '\u00A0'}
               </div>
             ))}
           </div>
@@ -142,7 +142,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
           <div className="bg-gray-900 p-2 font-mono text-sm whitespace-pre-wrap">
             {newLines.map((line, idx) => (
               <div key={idx} className={`${line.type === 'added' ? 'bg-green-900/40 text-green-300' : line.content === '' && line.type === 'unchanged' ? 'h-5' : 'text-gray-300'}`}>
-                {line.content || (line.type === 'unchanged' ? '\u00A0' : '')}
+                {line.content || '\u00A0'}
               </div>
             ))}
           </div>

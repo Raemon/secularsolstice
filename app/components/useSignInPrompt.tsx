@@ -48,7 +48,7 @@ const useSignInPrompt = ({ needsPassword = false }: { needsPassword?: boolean } 
     />
   );
 
-  return { requireSignIn, signInModal, needsSignIn: !loading && !canEdit };
+  return { requireSignIn, signInModal, needsSignIn: !loading && !isAllowed };
 };
 
 export default useSignInPrompt;

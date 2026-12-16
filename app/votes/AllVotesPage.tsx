@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import PageTitle from '../components/PageTitle';
 
 interface Vote {
   id: string;
@@ -62,7 +63,7 @@ const AllVotesPage = () => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   if (votes.length === 0) {
@@ -70,14 +71,14 @@ const AllVotesPage = () => {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">All Votes</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>All Votes</PageTitle>
       <div className="space-y-4">
         {votes.map((vote) => (
           <div key={vote.id} className="border border-gray-700 p-4 bg-gray-900">
             <div className="flex justify-between items-start mb-2">
               <div className="flex-1">
-                <a href={`/songs/${vote.song_id}/${vote.version_id}`} className="text-blue-400 hover:text-blue-300 hover:underline font-medium">
+                <a href={`/songs/${vote.song_id}/${vote.version_id}`} className="text-link hover:underline font-medium">
                   {vote.song_title}
                 </a>
                 <span className="text-gray-400 text-sm ml-2">({vote.version_label})</span>

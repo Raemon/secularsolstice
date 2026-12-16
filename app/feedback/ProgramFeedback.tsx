@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { useUser } from '../contexts/UserContext';
 import { useProgram, useProgramData } from '../programs/ProgramDataProvider';
 import useProgramFullVersions from '../hooks/useProgramFullVersions';
+import { collectProgramIds } from '../programs/programTree';
 
 type Comment = {
   id: string;
@@ -117,6 +118,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                     <FeedbackItem
                       key={elementId}
                       version={version}
+                      content={fullVersions[elementId]?.content || ''}
                       index={index}
                       onClick={() => setSelectedVersionId(elementId)}
                       isSelected={selectedVersionId === elementId}
@@ -130,7 +132,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                 })}
               </>
             )}
-            {selectedProgram?.programIds.map((subProgramId) => {
+            {collectProgramIds(selectedProgramId, programMap).slice(1).map((subProgramId) => {
               const subProgram = programMap[subProgramId];
               if (!subProgram) return null;
               return (

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import type { BackupInfo } from '@/lib/r2';
 import type { StatsResponse } from '@/app/api/admin/stats/route';
+import PageTitle from '../components/PageTitle';
 
 const formatFileSize = (bytes: number) => {
   if (bytes < 1024) return `${bytes} B`;
@@ -122,8 +123,8 @@ const DbBackupsPage = () => {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Database Backups</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Database Backups</PageTitle>
 
       {stats && (
         <div className="text-sm text-gray-400 mb-4">
@@ -147,7 +148,7 @@ const DbBackupsPage = () => {
         </p>
         <p className="text-gray-400 text-sm">
           Click Restore to trigger a{' '}
-          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
             GitHub Action
           </a>{' '}
           that restores the database (creates a safety backup first).
