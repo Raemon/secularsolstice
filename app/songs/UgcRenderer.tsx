@@ -113,7 +113,7 @@ const parseLine = (line: string): ParsedLine => {
 
 const UGC_STYLES = `
   .ugc-renderer {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-monospace);
     font-size: var(--text-chart);
     line-height: 1.4;
   }

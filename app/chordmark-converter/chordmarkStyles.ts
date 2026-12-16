@@ -1,6 +1,6 @@
 export const CHORDMARK_STYLES = `
   .styled-chordmark .cmSong {
-    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    font-family: var(--font-monospace);
     white-space: pre;
     font-variant-ligatures: none;
   }
