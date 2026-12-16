@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Program } from '../programs/types';
+import { requireArray } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 
@@ -26,7 +27,8 @@ const useProgramsProgressiveLoad = (): UseProgramsProgressiveLoadResult => {
   const abortControllerRef = useRef<AbortController | null>(null);
   const mountTimestampRef = useRef(cacheTimestamp);
 
-  const fetchPrograms = useCallback(async (isRefetch = false) => {
+  // Already-loaded programs stay shown until the full list replaces them, so a failed request loses nothing.
+  const fetchPrograms = useCallback(async () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
@@ -37,39 +39,32 @@ const useProgramsProgressiveLoad = (): UseProgramsProgressiveLoadResult => {
     if (cachedPrograms.length === 0) setLoading(true);
     setError(null);
 
-    try {
-      // Fetch initial batch
-      const params = new URLSearchParams();
-      params.set('limit', String(INITIAL_BATCH_SIZE));
-      const initialRes = await fetch(`/api/programs?${params.toString()}`, { signal });
-      if (!initialRes.ok) throw new Error(`Failed to fetch programs: ${initialRes.status}`);
-      const initialData = await initialRes.json();
-      const initialPrograms: Program[] = initialData.programs;
-      if (signal.aborted) return;
-
-      // Update cache and state with initial batch
-      cachedPrograms = initialPrograms;
+    const commit = (next: Program[]) => {
+      cachedPrograms = next;
       cacheTimestamp = Date.now();
-      setPrograms(initialPrograms);
+      setPrograms(next);
+    };
+
+    try {
+      // Fetch initial batch; shown at once only when there is nothing to show yet
+      const initialRes = await fetch(`/api/programs?limit=${INITIAL_BATCH_SIZE}`, { signal });
+      if (!initialRes.ok) throw new Error(`Failed to fetch programs: ${initialRes.status}`);
+      const initialPrograms = requireArray<Program>((await initialRes.json()).programs);
+      if (signal.aborted) return;
+      if (cachedPrograms.length === 0 || initialPrograms.length < INITIAL_BATCH_SIZE) commit(initialPrograms);
       setLoading(false);
 
       if (initialPrograms.length < INITIAL_BATCH_SIZE) return;
 
       // Fetch remaining in background
       setLoadingMore(true);
-      const remainingParams = new URLSearchParams();
-      remainingParams.set('offset', String(INITIAL_BATCH_SIZE));
-      const remainingRes = await fetch(`/api/programs?${remainingParams.toString()}`, { signal });
+      const remainingRes = await fetch(`/api/programs?offset=${INITIAL_BATCH_SIZE}`, { signal });
       if (!remainingRes.ok) throw new Error(`Failed to fetch remaining programs: ${remainingRes.status}`);
-      const remainingData = await remainingRes.json();
+      const remainingPrograms = requireArray<Program>((await remainingRes.json()).programs);
       if (signal.aborted) return;
 
       const loadedIds = new Set(initialPrograms.map(p => p.id));
-      const newPrograms = (remainingData.programs as Program[]).filter(p => !loadedIds.has(p.id));
-      const allPrograms = [...initialPrograms, ...newPrograms];
-      cachedPrograms = allPrograms;
-      cacheTimestamp = Date.now();
-      setPrograms(allPrograms);
+      commit([...initialPrograms, ...remainingPrograms.filter(p => !loadedIds.has(p.id))]);
       setLoadingMore(false);
     } catch (err) {
       if (signal.aborted) return;
@@ -92,9 +87,7 @@ const useProgramsProgressiveLoad = (): UseProgramsProgressiveLoadResult => {
     };
   }, [fetchPrograms]);
 
-  const refetch = useCallback(async () => {
-    await fetchPrograms(true);
-  }, [fetchPrograms]);
+  const refetch = useCallback(() => fetchPrograms(), [fetchPrograms]);
 
   return { programs, loading, loadingMore, error, refetch };
 };

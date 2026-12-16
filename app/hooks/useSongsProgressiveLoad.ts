@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Song } from '../songs/types';
+import { requireArray } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 
@@ -40,11 +41,11 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
         setLoading(true);
         const res = await fetch(`/api/songs?limit=${INITIAL_BATCH_SIZE}&includeArchived=1`, { signal });
         if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
-        const data = await res.json();
+        const firstBatch = requireArray<Song>((await res.json()).songs);
         if (signal.aborted) return;
-        cachedSongs = data.songs;
+        cachedSongs = firstBatch;
         cacheTimestamp = Date.now();
-        setSongs(data.songs);
+        setSongs(firstBatch);
         setLoading(false);
       }
 
@@ -55,11 +56,11 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
       const url = bypassCache ? `/api/songs?offset=0&includeArchived=1&t=${Date.now()}` : '/api/songs?offset=0&includeArchived=1';
       const res = await fetch(url, { signal, cache: bypassCache ? 'no-store' : 'default' });
       if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
-      const data = await res.json();
+      const allSongs = requireArray<Song>((await res.json()).songs);
       if (signal.aborted) return;
-      cachedSongs = data.songs;
+      cachedSongs = allSongs;
       cacheTimestamp = Date.now();
-      setSongs(data.songs);
+      setSongs(allSongs);
       setLoading(false);
       setLoadingMore(false);
     } catch (err) {

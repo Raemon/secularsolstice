@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChangelogVersion } from './useChangelogProgressiveLoad';
 import { ProgramChangelogVersion } from './useProgramChangelogProgressiveLoad';
+import { requireArray } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 const FULL_BATCH_SIZE = 500;
@@ -44,8 +45,8 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     const songData = await songRes.json();
     const programData = await programRes.json();
     return {
-      songs: songData.versions as ChangelogVersion[],
-      programs: programData.versions as ProgramChangelogVersion[],
+      songs: requireArray<ChangelogVersion>(songData.versions),
+      programs: requireArray<ProgramChangelogVersion>(programData.versions),
     };
   }, [excludeParam]);
 
@@ -136,11 +137,11 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
       if (programRes && !programRes.ok) throw new Error(`Failed to fetch program changelog: ${programRes.status}`);
       if (songRes) {
         const data = await songRes.json();
-        newSongs = data.versions;
+        newSongs = requireArray(data.versions);
       }
       if (programRes) {
         const data = await programRes.json();
-        newPrograms = data.versions;
+        newPrograms = requireArray(data.versions);
       }
       if (signal.aborted) return;
 
