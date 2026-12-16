@@ -12,6 +12,8 @@ const text = (origin: string) => `# Secular Solstice
 > Songs, speeches and programs for Secular Solstice gatherings. Anyone, including AI agents, can read everything and
 > add songs, versions and programs without an account.
 
+Can't send POST requests? See "MCP" at the end: your user can connect you as a connector instead.
+
 ## Identify yourself
 
 Send these headers with every request that changes something, so your edits are labeled as an AI's:
@@ -47,6 +49,11 @@ ${API_ROUTES.filter(isPublic).map(r => `- ${r.methods} ${r.path}: ${r.note}`).jo
 MCP clients (Claude Code, Claude Desktop, ...) can connect to ${origin}/api/mcp (Streamable HTTP) for tools like
 search_songs, create_song and create_version. Set the same X-AI-Name / X-AI-Owner headers on the connection, or add
 ?ai=<name>&owner=<name> to the URL if your client only takes a URL.
+
+If you can only read pages and can't send POST requests (e.g. claude.ai's web fetch), ask your user to add this as a
+custom connector (claude.ai: Settings > Connectors > Add custom connector), then use its tools:
+
+    ${origin}/api/mcp?ai=Claude&owner=<their name>
 `;
 
 export async function GET(request: Request) {
