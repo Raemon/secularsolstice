@@ -265,11 +265,13 @@ export type PaginatedSongsResult = {
   hasMore: boolean;
 };
 
-export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number } = {}): Promise<PaginatedSongsResult> => {
-  const { limit, offset = 0, excludeIds = [], maxVersions } = options;
+// Archived songs are left out unless asked for: lists that include them hide them behind "Show archived".
+export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number; includeArchived?: boolean } = {}): Promise<PaginatedSongsResult> => {
+  const { limit, offset = 0, excludeIds = [], maxVersions, includeArchived = false } = options;
+  const archivedFilter = includeArchived ? sql`true` : sql`s.archived = false`;
   // Get total count first
   const countResult = await sql`
-    select count(*)::int as total from songs where archived = false
+    select count(*)::int as total from songs s where ${archivedFilter}
   `;
   const total = (countResult as { total: number }[])[0].total;
   // Build the query - order by most recent version update, with README-only songs at bottom
@@ -289,7 +291,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
         (count(v.id) = 1 and bool_and(v.label = 'README.md')) as only_readme
       from songs s
       left join latest_per_label v on v.song_id = s.id
-      where s.archived = false ${excludeIds.length > 0 ? sql`and s.id != ALL(${excludeIds})` : sql``}
+      where ${archivedFilter} ${excludeIds.length > 0 ? sql`and s.id != ALL(${excludeIds})` : sql``}
       group by s.id
       order by only_readme asc, latest_version_at desc nulls last
       ${limit !== undefined ? sql`limit ${limit} offset ${offset}` : sql``}

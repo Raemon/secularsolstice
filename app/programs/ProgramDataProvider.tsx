@@ -74,7 +74,7 @@ const useProgramsState = (initialPrograms: Program[]) => {
       await Promise.allSettled(Object.values(saveQueue.current));
       const isNewest = startProgramsChange();
       const writesBefore = localWriteCount.current;
-      const data = await fetchJson<{ programs: Program[] }>('/api/programs').catch((err) => console.error('Failed to load programs:', err));
+      const data = await fetchJson<{ programs: Program[] }>('/api/programs?includeArchived=1').catch((err) => console.error('Failed to load programs:', err));
       if (data && isNewest()) return commit(keepUnchanged(programsRef.current, data.programs));
       if (!data || localWriteCount.current === writesBefore) return;
     }

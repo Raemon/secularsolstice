@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import { getSessionUser } from '@/lib/session';
-import { canLogIn, canModifyLocked } from '@/lib/programAuth';
+import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -60,12 +60,12 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Program is locked'}, {status: 403});
     }
 
-    // If program is locked and user CAN modify it, only allow changing the locked field
+    // If program is locked and user CAN modify it, only allow changing the locked and archived fields
     if (existingProgram.locked && canModify) {
-      const allowedKeys = ['locked', 'userId'];
+      const allowedKeys = ['locked', 'archived', 'userId'];
       const hasDisallowedKeys = Object.keys(body).some(key => !allowedKeys.includes(key));
       if (hasDisallowedKeys) {
-        return NextResponse.json({error: 'Can only change locked status on a locked program'}, {status: 403});
+        return NextResponse.json({error: 'Can only change locked or archived status on a locked program'}, {status: 403});
       }
     }
 
@@ -74,18 +74,23 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Sign in with a password or Google to lock a program'}, {status: 401});
     }
 
+    if ('archived' in body && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
+      return NextResponse.json({error: 'Only the creator or an admin can archive a program'}, {status: 403});
+    }
+
     // Only admins can change createdBy
     if ('createdBy' in body && !verifiedUser?.isAdmin) {
       return NextResponse.json({error: 'Only admins can change createdBy'}, {status: 403});
     }
   
-    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; createdBy?: string | null} = {};
+    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
     if ('title' in body) updates.title = body.title;
     if ('printProgramForeword' in body) updates.printProgramForeword = body.printProgramForeword;
     if ('printProgramEpitaph' in body) updates.printProgramEpitaph = body.printProgramEpitaph;
     if ('videoUrl' in body) updates.videoUrl = body.videoUrl;
     if ('isSubprogram' in body) updates.isSubprogram = body.isSubprogram === true;
     if ('locked' in body) updates.locked = body.locked === true;
+    if ('archived' in body) updates.archived = body.archived === true;
     if ('createdBy' in body) updates.createdBy = body.createdBy;
     const program = await updateProgram(id, updates, verifiedUser?.username);
     return NextResponse.json({program});

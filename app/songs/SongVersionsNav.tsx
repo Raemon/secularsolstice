@@ -11,6 +11,7 @@ import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
 import { sectionHeadingClass } from './sectionHeadingClass';
 import FilenameLabel from './FilenameLabel';
+import ShowArchivedButton from '../components/ShowArchivedButton';
 
 const README = 'README.md';
 
@@ -132,16 +133,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
         ))}
         <NewVersionRow songId={songId} isActive={isNewActive} needsSignIn={needsSignIn} requireSignIn={requireSignIn} />
       </ul>
-      {archivedCount > 0 && !activeIsArchived && (
-        <button
-          type="button"
-          onClick={() => setShowArchivedClicked(!showArchivedClicked)}
-          aria-expanded={showArchived}
-          className="mt-2 text-xs text-gray-500 hover:text-gray-300"
-        >
-          {showArchived ? 'Hide Archived' : `Show Archived (${archivedCount})`}
-        </button>
-      )}
+      {!activeIsArchived && <ShowArchivedButton count={archivedCount} shown={showArchived} onToggle={() => setShowArchivedClicked(!showArchivedClicked)} className="mt-2" />}
       {signInModal}
     </nav>
   );

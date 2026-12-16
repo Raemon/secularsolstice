@@ -37,6 +37,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const [videoUrl, setVideoUrl] = useState(program.videoUrl || '');
   const [isSubprogram, setIsSubprogram] = useState(program.isSubprogram);
   const [locked, setLocked] = useState(program.locked);
+  const [archived, setArchived] = useState(program.archived);
   const [createdBy, setCreatedBy] = useState(program.createdBy || '');
   const [saving, setSaving] = useState(false);
 
@@ -47,7 +48,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
     try {
       let body: Partial<Program>;
       if (program.locked && canToggleLock) {
-        body = { locked };
+        body = { locked, archived };
       } else {
         body = {
           title,
@@ -56,7 +57,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           videoUrl: videoUrl || null,
           isSubprogram,
         };
-        if (canToggleLock) body.locked = locked;
+        if (canToggleLock) Object.assign(body, { locked, archived });
         if (isAdmin) body.createdBy = createdBy || null;
       }
       await patchProgram(programId, body);
@@ -111,6 +112,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setLocked(!locked)}>
           <input type="checkbox" checked={locked} readOnly disabled={!canToggleLock} />
           <span>Lock program (prevent others from editing)</span>
+        </div>
+        <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setArchived(!archived)}>
+          <input type="checkbox" checked={archived} readOnly disabled={!canToggleLock} />
+          <span>Archive program (hide it from lists; only the creator or an admin can do this)</span>
         </div>
         {isAdmin && (
           <div className={fieldsDisabled ? 'opacity-50' : ''}>
