@@ -348,7 +348,7 @@ const ChordmarkRenderer = ({
         withoutChords={withoutPlayer}
       />}
       {error && mode !== 'raw' && (
-        <div className="mb-2 p-1 bg-red-100 text-red-800 text-xs">{error}</div>
+        <div className="mb-2 p-1 bg-red-900/30 text-red-400 text-xs">{error}</div>
       )}
       <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
         <div className="flex flex-wrap items-center gap-2">

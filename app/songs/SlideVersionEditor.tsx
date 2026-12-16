@@ -64,7 +64,7 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
         <div className="flex-1 truncate text-sm text-gray-300 font-georgia">
           Editing {version.label}
         </div>
-        {error && <div className="text-red-500 text-xs">{error}</div>}
+        {error && <div className="text-red-400 text-xs">{error}</div>}
         <button
           type="button"
           onClick={handleCancel}

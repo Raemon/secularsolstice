@@ -105,7 +105,7 @@ const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment.
           {isSubmitting ? 'Posting...' : 'Post Comment'}
         </button>
       </div>
-      {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+      {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
       {signInModal}
     </form>
   );

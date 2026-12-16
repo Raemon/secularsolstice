@@ -55,7 +55,7 @@ const ProgramElementItem = ({id, version, allVersions, onRemove, onChangeVersion
         }
       </div>
       {canEdit && isEditing && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(id); }} draggable={false} className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover:opacity-100 z-[1]">X</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(id); }} draggable={false} className="text-xs px-2 py-0.5 text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 z-[1]">X</button>
       )}
     </div>
   );

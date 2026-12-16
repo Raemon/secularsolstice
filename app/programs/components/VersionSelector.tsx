@@ -62,7 +62,7 @@ const VersionSelector = ({searchTerm, onSearchChange, filteredVersions, onAddEle
         className="text-sm px-2 py-1"
       />
       {!disabled && searchTerm && filteredVersions.length > 0 && (
-        <div className="flex flex-col border border-gray-300">
+        <div className="flex flex-col border border-white/15">
             {filteredVersions.map((version, index) => (
               <button
                 type="button"

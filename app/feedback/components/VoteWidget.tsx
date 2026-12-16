@@ -219,7 +219,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       {!hideVotes && <div className="flex items-center gap-1">
         <VoteDots votes={votes} isLoading={isLoading} />
       </div>}
-      {error && <span className="text-red-600 ml-2">{error}</span>}
+      {error && <span className="text-red-400 ml-2">{error}</span>}
     </div>
   );
 };

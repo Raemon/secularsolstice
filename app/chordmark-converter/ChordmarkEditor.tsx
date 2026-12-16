@@ -203,7 +203,7 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
       
       {error && (
-        <div className="p-2 bg-red-100 text-red-800 text-xs">
+        <div className="p-2 bg-red-900/30 text-red-400 text-xs">
           {error}
         </div>
       )}

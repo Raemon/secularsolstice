@@ -79,7 +79,7 @@ const FeedbackDetail = ({ version, cachedVersion, content: contentProp = '' }: F
   return (
     <div className="flex flex-col md:pl-8">
       {loading && <p className="text-gray-400">Loading...</p>}
-      {error && <p className="text-red-600">Error: {error}</p>}
+      {error && <p className="text-red-400">Error: {error}</p>}
       {!loading && !error && (
         <>
           {isChordmarkFile && lyricsHtml ? (

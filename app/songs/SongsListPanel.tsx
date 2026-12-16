@@ -92,7 +92,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
 
   // A failed background refresh keeps the list already shown (e.g. the SSR seed).
   if (error && songs.length === 0) {
-    return <p className="text-red-600 px-4">Error: {error}</p>;
+    return <p className="text-red-400 px-4">Error: {error}</p>;
   }
 
   if (loading) {

@@ -179,7 +179,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
     return (
       <div className="min-h-screen p-4">
         <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {error}</p>
+          <p className="text-red-400">Error: {error}</p>
         </div>
       </div>
     );

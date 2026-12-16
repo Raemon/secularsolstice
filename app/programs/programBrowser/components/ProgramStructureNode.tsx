@@ -90,7 +90,7 @@ const ProgramStructureNode = ({
                 onClick={(event) => { event.stopPropagation(); onRemove(); }}
                 draggable={false}
                 aria-label={`Remove section ${current.title}`}
-                className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                className="text-xs px-2 py-0.5 text-red-400 hover:text-red-300 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 X
               </button>

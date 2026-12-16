@@ -83,7 +83,7 @@ const BlogPage = ({ initialPosts }: BlogPageProps = {}) => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   return (

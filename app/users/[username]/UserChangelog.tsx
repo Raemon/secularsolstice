@@ -66,7 +66,7 @@ const UserChangelog = ({username}: {username: string}) => {
   }, [username]);
 
   if (loading) return <div className="p-4 text-gray-400">Loading changelog...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
+  if (error) return <div className="p-4 text-red-400">Error: {error}</div>;
 
   return (
     <div className="px-4 pb-4 max-w-3xl mx-auto overflow-hidden">

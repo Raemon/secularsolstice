@@ -40,7 +40,7 @@ const PrintProgramEditor = ({program, level = 0, visited = new Set(), versionMap
     const creditsValue = editedVersions[versionId] ?? version.programCredits ?? '';
     return (
       <div key={`version-${versionId}`} className="mb-1">
-        <div style={{fontFamily: 'Georgia, serif', fontSize: '14px'}}>{version.songTitle}</div>
+        <div className="font-georgia text-[15px] font-semibold">{version.songTitle}</div>
         <input
           type="text"
           value={creditsValue}

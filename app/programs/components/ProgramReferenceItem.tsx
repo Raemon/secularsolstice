@@ -10,7 +10,7 @@ const ProgramReferenceItem = ({id, index, program, canEdit, onRemove}: {id: stri
         <span className="text-xs text-gray-400">{linkSummary}</span>
       </div>
       {canEdit && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="text-xs px-2 py-0.5 ml-auto text-red-600 hover:text-red-800">
+        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(); }} className="text-xs px-2 py-0.5 ml-auto text-red-400 hover:text-red-300">
           X
         </button>
       )}

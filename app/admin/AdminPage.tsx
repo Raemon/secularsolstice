@@ -135,7 +135,7 @@ const AdminPage = () => {
   return (
     <div className="px-8 pb-8 max-w-4xl mx-auto">
       <PageTitle>Admin Dashboard</PageTitle>
-      {error && <div className="text-red-500 mb-4">{error}</div>}
+      {error && <div className="text-red-400 mb-4">{error}</div>}
 
       <section className="mb-8">
         <h2 className="text-lg font-semibold mb-3">Admins</h2>

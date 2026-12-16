@@ -110,7 +110,7 @@ const SongSlidesPage = () => {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-400">Error: {error}</div>
       </div>
     );
   }

@@ -142,7 +142,7 @@ const InlineCommentBox = ({ versionId, programId, existingComment, onCommentPost
       {hasUnsavedDraft && (
         <span className="absolute top-1/2 -translate-y-1/2 right-0 text-xs text-gray-500 pointer-events-none">unsaved</span>
       )}
-      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+      {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
     </form>
   );
 };

@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname } from 'next/navigation';
 import VersionDetailPanel from '../../songs/VersionDetailPanel';
+import BackToSongsButton from '../../songs/BackToSongsButton';
 import { useUser } from '../../contexts/UserContext';
 import type { Program } from '../types';
 import type { SongVersion } from '../../songs/types';
@@ -305,7 +306,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
                 onProgramCreated={cacheProgram}
               />
             </div>
-            {(actionError || openError || versionsError) && <p className="text-sm text-red-500 mb-4">{actionError || openError || versionsError}</p>}
+            {(actionError || openError || versionsError) && <p className="text-sm text-red-400 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
               programMap={programMap}
@@ -331,8 +332,11 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
           </div>  
           {loadingVersionId ? (
             <div className="flex-3 flex-grow min-w-0">
-              <div className="md:pl-4 w-full lg:p-20 xl:max-w-4xl mx-auto">
-                <h2 className="font-georgia text-4xl my-8 sm:mt-0 text-gray-400 animate-pulse">{loadingSongTitle.replace(/_/g, ' ') || 'Loading…'}</h2>
+              <div className="md:pl-4 w-full min-w-0 lg:p-20 relative xl:max-w-4xl mx-auto overflow-x-hidden">
+                <h2 className="font-georgia sm:-ml-8 text-[2.8125rem] sm:text-[3.375rem] leading-tight mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
+                  <BackToSongsButton onClick={handleCloseSong} disabled />
+                  <span className="text-gray-400 animate-pulse">{loadingSongTitle.replace(/_/g, ' ') || 'Loading…'}</span>
+                </h2>
               </div>
             </div>
           ) : selectedVersion ? (

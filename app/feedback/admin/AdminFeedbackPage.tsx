@@ -124,7 +124,7 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">Error: {error}</div>;
+    return <div className="p-8 text-red-400">Error: {error}</div>;
   }
 
   const renderQualityDots = (votes: Vote[]) => {

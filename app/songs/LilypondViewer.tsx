@@ -135,7 +135,7 @@ const LilypondViewer = ({lilypondContent, versionId, renderedContent, print}:{li
 
     if (error) {
       return (
-        <div className="text-red-600 text-xs">
+        <div className="text-red-400 text-xs">
           <div>Error rendering sheet music: {error}</div>
           <details className="mt-2">
             <summary className="cursor-pointer text-gray-400">Show LilyPond source</summary>

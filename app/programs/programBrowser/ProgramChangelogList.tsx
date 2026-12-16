@@ -18,7 +18,7 @@ const ProgramChangelogList = ({ programId }: ProgramChangelogListProps) => {
       {changelogLoading ? (
         <div className="text-gray-400 text-sm">Loading changelog...</div>
       ) : changelogError && versions.length === 0 ? (
-        <div className="text-red-500 text-sm">Error: {changelogError}</div>
+        <div className="text-red-400 text-sm">Error: {changelogError}</div>
       ) : versions.length === 0 ? (
         <div className="text-gray-400 text-sm">No changelog entries</div>
       ) : (

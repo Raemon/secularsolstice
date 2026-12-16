@@ -109,7 +109,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
   }, [oldVersionId, newVersionId, useTextMode]);
 
   if (loading) return <div className="p-4 text-gray-400">Loading versions...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
+  if (error) return <div className="p-4 text-red-400">Error: {error}</div>;
   if (!useTextMode && (!oldVersion || !newVersion)) return <div className="p-4 text-gray-400">Version not found</div>;
 
   const oldContent = useTextMode ? (oldText || '') : (oldVersion?.content || '');

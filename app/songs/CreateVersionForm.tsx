@@ -135,8 +135,8 @@ const CreateVersionForm = ({
           </>
         )}
       </div>
-      {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {attachmentUpload.error && <p className="text-red-500 text-xs">{attachmentUpload.error}</p>}
+      {error && !actionsAtBottom && <p className="text-red-400 text-xs">{error}</p>}
+      {attachmentUpload.error && <p className="text-red-400 text-xs">{attachmentUpload.error}</p>}
       <EntryBody form={form} onFormChange={onFormChange} autosaveKey={autosaveKey} versionCreatedAt={versionCreatedAt} isChordmarkFile={isChordmarkFile} />
       <div className="space-y-6 pt-6 border-t border-gray-800">
         <VersionOptions form={form} onFormChange={onFormChange} shows={showsOption} songId={songId} attachmentUpload={attachmentUpload} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion} />
@@ -147,7 +147,7 @@ const CreateVersionForm = ({
           </button>
           {actionsAtBottom && (
             <>
-              {error && <p className="text-red-500 text-xs">{error}</p>}
+              {error && <p className="text-red-400 text-xs">{error}</p>}
               <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
                 Cancel
               </button>

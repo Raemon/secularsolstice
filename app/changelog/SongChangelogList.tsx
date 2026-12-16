@@ -9,7 +9,7 @@ const SongChangelogList = ({songId, filename, compact = false}: {songId?: string
   const { versions, loading, loadingMore, error, hasMore, loadMore } = useChangelogProgressiveLoad({ songId, filename });
 
   if (loading) return <div className={compact ? "text-gray-400 text-xs" : "p-4 text-gray-400"}>Loading changelog...</div>;
-  if (error && versions.length === 0) return <div className={compact ? "text-red-500 text-xs" : "p-4 text-red-500"}>Error: {error}</div>;
+  if (error && versions.length === 0) return <div className={compact ? "text-red-400 text-xs" : "p-4 text-red-400"}>Error: {error}</div>;
   if (compact && versions.length === 0) return null;
 
   return (

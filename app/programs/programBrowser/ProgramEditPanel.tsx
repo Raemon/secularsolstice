@@ -85,12 +85,12 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
       <div className="space-y-4">
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Title</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300 disabled:cursor-not-allowed"/>
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15 disabled:cursor-not-allowed"/>
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Video for Slide Backgrounds</label>
           <div className="flex items-center gap-2">
-            <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300 disabled:cursor-not-allowed"/>
+            <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15 disabled:cursor-not-allowed"/>
             {!fieldsDisabled && <VideoFrameUploader programId={programId} onUploadComplete={(uploaded) => {
               if (!uploaded) return;
               setVideoUrl(uploaded.videoUrl ?? '');
@@ -100,11 +100,11 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Print Program Foreword (appears at the start of page 2)</label>
-          <textarea value={foreword} onChange={(e) => setForeword(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  font-mono text-sm disabled:cursor-not-allowed bg-transparent"/>
+          <textarea value={foreword} onChange={(e) => setForeword(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15  font-mono text-sm disabled:cursor-not-allowed bg-transparent"/>
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Print Program Epitaph (appears centered on page 4)</label>
-          <textarea value={epitaph} onChange={(e) => setEpitaph(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 bg-transparent border border-gray-300  font-mono text-sm disabled:cursor-not-allowed"/>
+          <textarea value={epitaph} onChange={(e) => setEpitaph(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 bg-transparent border border-white/15  font-mono text-sm disabled:cursor-not-allowed"/>
         </div>
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${fieldsDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => !fieldsDisabled && setIsSubprogram(!isSubprogram)}>
           <input type="checkbox" checked={isSubprogram} readOnly />
@@ -121,11 +121,11 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         {isAdmin && (
           <div className={fieldsDisabled ? 'opacity-50' : ''}>
             <label className="block text-sm mb-1">Created By (admin only)</label>
-            <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  disabled:cursor-not-allowed"/>
+            <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15  disabled:cursor-not-allowed"/>
           </div>
         )}
         <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className={secondaryButtonClass}>{saving ? 'Saving...' : 'Save'}</button>
-        {error && <div className="text-red-600">{error}</div>}
+        {error && <div className="text-red-400">{error}</div>}
       </div>
       <ProgramChangelogList programId={programId} />
     </div>
