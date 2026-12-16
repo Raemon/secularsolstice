@@ -55,12 +55,12 @@ const heroRadiusByWidth = `${cssNumber(tallestHeroAtMinAltitude * globeRadiusOve
 
 // The globe's radius in CSS units, for the poster: the canvas is one viewport tall and everything in it scales with that.
 // The hero poster is drawn from the minimum altitude, which is what phone browsers with their toolbars showing get.
-// activeMedia must match the banner's lg:hidden / min-[1100px]:block in GlobeBanner.
+// activeMedia must match the banner's lg:hidden / lg:block in GlobeBanner.
 export const GLOBE_VIEWS: Record<GlobeLayout, { pov: PointOfView; radius: string; activeMedia: string }> = {
   sidebar: {
     pov: { lat: 20, lng: -70, altitude: SIDEBAR_ALTITUDE },
     radius: sidebarRadius,
-    activeMedia: '(min-width: 1100px)',
+    activeMedia: '(min-width: 1024px)',
   },
   hero: {
     pov: { lat: 30, lng: -85, altitude: HERO_MIN_ALTITUDE },

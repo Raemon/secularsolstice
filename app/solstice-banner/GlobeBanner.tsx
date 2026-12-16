@@ -180,7 +180,7 @@ export const GlobeBanner = ({ dataSource, layout = 'sidebar', events: solsticeEv
   }, [isPinned]);
 
   return (
-    <div ref={wrapperRef} className={`pointer-events-none overflow-hidden ${isHero ? 'relative w-full h-[56svh] lg:hidden' : 'fixed top-0 right-0 w-[50vw] h-full z-[1] hidden min-[1100px]:block'}`}>
+    <div ref={wrapperRef} className={`pointer-events-none overflow-hidden ${isHero ? 'relative w-full h-[56svh] lg:hidden' : 'fixed top-0 right-0 w-[50vw] h-full z-[1] hidden lg:block'}`}>
       {/* Overlay that fades in on scroll */}
       <div className="absolute top-0 right-0 w-screen h-full bg-black opacity-0 z-10 pointer-events-none" />
       
