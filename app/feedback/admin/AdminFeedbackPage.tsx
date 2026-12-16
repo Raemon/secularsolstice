@@ -4,7 +4,6 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
 import Tooltip from '@/app/components/Tooltip';
-import InlineListError from '@/app/components/InlineListError';
 
 type Version = {
   id: string;
@@ -120,12 +119,11 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
     return <div className="p-8 text-gray-400">You must be an admin to view this page.</div>;
   }
 
-  // Once loaded, a refresh that is running or failed keeps the table up.
-  if (isLoading && !program) {
+  if (isLoading) {
     return <div className="p-8 text-gray-400">Loading feedback...</div>;
   }
 
-  if (error && !program) {
+  if (error) {
     return <div className="p-8 text-red-400">Error: {error}</div>;
   }
 
@@ -177,7 +175,6 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
       <div className="flex items-center gap-4 mb-6">
         <Link href={`/programs/${programId}/feedback`} className="text-gray-400 hover:text-white">← Back to Feedback</Link>
         <h1 className="text-xl font-bold">{program?.title} - Admin Feedback View</h1>
-        <InlineListError error={error} />
       </div>
       <div className="flex items-center gap-4 text-sm mb-4">
         <span className="text-gray-400">{users.length} users have provided feedback</span>

@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { requireArray } from '@/lib/fetchJson';
+import { appendUnique, requireArray } from '@/lib/fetchJson';
 
 export type ProgressiveLoadConfig<T> = {
   initialLimit: number;
@@ -37,62 +37,46 @@ export const useProgressiveLoad = <T>({
   const [hasMore, setHasMore] = useState(true);
   const [currentOffset, setCurrentOffset] = useState(0);
   const abortControllerRef = useRef<AbortController | null>(null);
-  const loadedIdsRef = useRef<Set<string>>(new Set());
 
-  const itemsRef = useRef<T[]>([]);
-  itemsRef.current = items;
-  const shownQueryRef = useRef<typeof fetchItems | null>(null);
-
-  // A refetch keeps what's shown until its replacement arrives, so a failed request loses nothing.
-  // A different query starts empty: what's shown belongs to the old one.
-  const load = useCallback(async () => {
+  // keepShown (a refetch): what's on screen stays until its replacement arrives.
+  const load = useCallback(async (keepShown = false) => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
     abortControllerRef.current = new AbortController();
     const signal = abortControllerRef.current.signal;
-    const isRefetch = shownQueryRef.current === fetchItems && itemsRef.current.length > 0;
-    shownQueryRef.current = fetchItems;
 
-    if (!isRefetch) {
+    if (!keepShown) {
       setItems([]);
       setLoading(true);
+      setLoadingMore(false);
     }
     setError(null);
 
     try {
-      // First batch - quick initial load, shown at once only when there is nothing to show yet
-      const first = requireArray(await fetchItems(initialLimit, 0, signal));
+      const first = requireArray<T>(await fetchItems(initialLimit, 0, signal));
       if (signal.aborted) return;
-      const commit = (next: T[]) => {
-        setItems(next);
-        loadedIdsRef.current = new Set(getId ? next.map(getId) : []);
-      };
-      if (!isRefetch || first.length < initialLimit) commit(first);
+      const isEverything = first.length < initialLimit;
+      if (!keepShown || isEverything) setItems(first);
       setLoading(false);
 
-      // If we got fewer than requested, there's nothing more
-      if (first.length < initialLimit) {
+      if (isEverything) {
         setHasMore(false);
         return;
       }
 
-      // Load expanded batch in background
       setLoadingMore(true);
 
       if (fetchAll) {
-        // Fetch everything past the first batch, merged without duplicates
-        const remaining = requireArray(await fetchItems(0, initialLimit, signal));
+        const remaining = requireArray<T>(await fetchItems(0, initialLimit, signal));
         if (signal.aborted) return;
-        const firstIds = new Set(getId ? first.map(getId) : []);
-        commit([...first, ...(getId ? remaining.filter(item => !firstIds.has(getId(item))) : remaining)]);
+        setItems(appendUnique(first, remaining, getId));
         setHasMore(false);
       } else {
         // Fetch up to expanded limit (replaces what's shown)
-        const expandedBatch = requireArray(await fetchItems(expandedLimit, 0, signal));
+        const expandedBatch = requireArray<T>(await fetchItems(expandedLimit, 0, signal));
         if (signal.aborted) return;
-
-        commit(expandedBatch);
+        setItems(expandedBatch);
         setCurrentOffset(expandedBatch.length);
         setHasMore(expandedBatch.length >= expandedLimit);
       }
@@ -120,17 +104,9 @@ export const useProgressiveLoad = <T>({
     setError(null);
     try {
       const pageSize = expandedLimit - initialLimit; // Use difference as page size
-      const nextBatch = requireArray(await fetchItems(pageSize, currentOffset, signal));
+      const nextBatch = requireArray<T>(await fetchItems(pageSize, currentOffset, signal));
       if (signal.aborted) return;
-      
-      if (getId) {
-        const newItems = nextBatch.filter(item => !loadedIdsRef.current.has(getId(item)));
-        newItems.forEach(item => loadedIdsRef.current.add(getId(item)));
-        setItems(prev => [...prev, ...newItems]);
-      } else {
-        setItems(prev => [...prev, ...nextBatch]);
-      }
-      
+      setItems(prev => appendUnique(prev, nextBatch, getId));
       setCurrentOffset(prev => prev + nextBatch.length);
       setHasMore(nextBatch.length >= pageSize);
       setLoadingMore(false);
@@ -142,6 +118,8 @@ export const useProgressiveLoad = <T>({
     }
   }, [loadingMore, hasMore, fetchItems, expandedLimit, initialLimit, currentOffset, getId]);
 
+  const refetch = useCallback(() => load(true), [load]);
+
   useEffect(() => {
     load();
     return () => {
@@ -151,7 +129,7 @@ export const useProgressiveLoad = <T>({
     };
   }, [load]);
 
-  return { items, loading, loadingMore, error, hasMore, loadMore, refetch: load };
+  return { items, loading, loadingMore, error, hasMore, loadMore, refetch };
 };
 
 export default useProgressiveLoad;

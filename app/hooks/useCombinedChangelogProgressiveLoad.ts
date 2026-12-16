@@ -3,7 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { ChangelogVersion } from './useChangelogProgressiveLoad';
 import { ProgramChangelogVersion } from './useProgramChangelogProgressiveLoad';
-import { requireArray } from '@/lib/fetchJson';
+import { fetchList } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 const FULL_BATCH_SIZE = 500;
@@ -36,18 +36,11 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
   const excludeParam = excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '';
 
   const fetchBoth = useCallback(async (limit: number, sOffset: number, pOffset: number, signal: AbortSignal) => {
-    const [songRes, programRes] = await Promise.all([
-      fetch(`/api/changelog?limit=${limit}&offset=${sOffset}${excludeParam}`, { signal }),
-      fetch(`/api/program-changelog?limit=${limit}&offset=${pOffset}${excludeParam}`, { signal }),
+    const [songs, programs] = await Promise.all([
+      fetchList<ChangelogVersion>(`/api/changelog?limit=${limit}&offset=${sOffset}${excludeParam}`, 'versions', { signal, cache: 'default' }),
+      fetchList<ProgramChangelogVersion>(`/api/program-changelog?limit=${limit}&offset=${pOffset}${excludeParam}`, 'versions', { signal, cache: 'default' }),
     ]);
-    if (!songRes.ok) throw new Error(`Failed to fetch song changelog: ${songRes.status}`);
-    if (!programRes.ok) throw new Error(`Failed to fetch program changelog: ${programRes.status}`);
-    const songData = await songRes.json();
-    const programData = await programRes.json();
-    return {
-      songs: requireArray<ChangelogVersion>(songData.versions),
-      programs: requireArray<ProgramChangelogVersion>(programData.versions),
-    };
+    return { songs, programs };
   }, [excludeParam]);
 
   const mergeAndSort = useCallback((songs: ChangelogVersion[], programs: ProgramChangelogVersion[]): CombinedChangelogItem[] => {
@@ -125,24 +118,10 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     setError(null);
     try {
       const pageSize = FULL_BATCH_SIZE - INITIAL_BATCH_SIZE;
-      const [songRes, programRes] = await Promise.all([
-        songHasMore ? fetch(`/api/changelog?limit=${pageSize}&offset=${songOffset}${excludeParam}`, { signal }) : Promise.resolve(null),
-        programHasMore ? fetch(`/api/program-changelog?limit=${pageSize}&offset=${programOffset}${excludeParam}`, { signal }) : Promise.resolve(null),
+      const [newSongs, newPrograms] = await Promise.all([
+        songHasMore ? fetchList<ChangelogVersion>(`/api/changelog?limit=${pageSize}&offset=${songOffset}${excludeParam}`, 'versions', { signal, cache: 'default' }) : [],
+        programHasMore ? fetchList<ProgramChangelogVersion>(`/api/program-changelog?limit=${pageSize}&offset=${programOffset}${excludeParam}`, 'versions', { signal, cache: 'default' }) : [],
       ]);
-
-      let newSongs: ChangelogVersion[] = [];
-      let newPrograms: ProgramChangelogVersion[] = [];
-
-      if (songRes && !songRes.ok) throw new Error(`Failed to fetch song changelog: ${songRes.status}`);
-      if (programRes && !programRes.ok) throw new Error(`Failed to fetch program changelog: ${programRes.status}`);
-      if (songRes) {
-        const data = await songRes.json();
-        newSongs = requireArray(data.versions);
-      }
-      if (programRes) {
-        const data = await programRes.json();
-        newPrograms = requireArray(data.versions);
-      }
       if (signal.aborted) return;
 
       const merged = mergeAndSort(newSongs, newPrograms);

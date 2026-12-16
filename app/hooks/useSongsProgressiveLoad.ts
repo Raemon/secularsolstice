@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback, useRef } from 'react';
 import type { Song } from '../songs/types';
-import { requireArray } from '@/lib/fetchJson';
+import { fetchList } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 
@@ -33,19 +33,21 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
     const signal = abortControllerRef.current.signal;
     setError(null);
 
+    const showAndCache = (next: Song[]) => {
+      cachedSongs = next;
+      cacheTimestamp = Date.now();
+      setSongs(next);
+    };
+
     try {
       // Fast first paint only when there is nothing to show yet (no SSR
       // seed and an empty cache). A seeded list skips straight to the
       // full fetch below, so there is no visible 50->20 shrink.
       if (cachedSongs.length === 0) {
         setLoading(true);
-        const res = await fetch(`/api/songs?limit=${INITIAL_BATCH_SIZE}&includeArchived=1`, { signal });
-        if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
-        const firstBatch = requireArray<Song>((await res.json()).songs);
+        const firstBatch = await fetchList<Song>(`/api/songs?limit=${INITIAL_BATCH_SIZE}&includeArchived=1`, 'songs', { signal, cache: 'default' });
         if (signal.aborted) return;
-        cachedSongs = firstBatch;
-        cacheTimestamp = Date.now();
-        setSongs(firstBatch);
+        showAndCache(firstBatch);
         setLoading(false);
       }
 
@@ -54,13 +56,9 @@ const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult =
       setLoadingMore(true);
       // The list response is cacheable; after an edit, skip browser and CDN caches.
       const url = bypassCache ? `/api/songs?offset=0&includeArchived=1&t=${Date.now()}` : '/api/songs?offset=0&includeArchived=1';
-      const res = await fetch(url, { signal, cache: bypassCache ? 'no-store' : 'default' });
-      if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
-      const allSongs = requireArray<Song>((await res.json()).songs);
+      const allSongs = await fetchList<Song>(url, 'songs', { signal, cache: bypassCache ? 'no-store' : 'default' });
       if (signal.aborted) return;
-      cachedSongs = allSongs;
-      cacheTimestamp = Date.now();
-      setSongs(allSongs);
+      showAndCache(allSongs);
       setLoading(false);
       setLoadingMore(false);
     } catch (err) {
