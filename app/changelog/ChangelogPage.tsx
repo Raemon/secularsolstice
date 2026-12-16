@@ -5,6 +5,7 @@ import useCombinedChangelogProgressiveLoad from '@/app/hooks/useCombinedChangelo
 import SongChangelogItem from './SongChangelogItem';
 import ProgramChangelogItem from './ProgramChangelogItem';
 import PageTitle from '../components/PageTitle';
+import InlineListError from '../components/InlineListError';
 
 const ChangelogPage = () => {
   const [hideImport, setHideImport] = useState(true);
@@ -31,7 +32,7 @@ const ChangelogPage = () => {
           }
         })}
         {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
-        {error && <div className="text-xs text-red-500 py-2">Couldn&apos;t load more: {error}</div>}
+        <InlineListError error={error} />
         {hasMore && !loadingMore && (
           <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2 py-2">load more...</button>
         )}

@@ -6,6 +6,7 @@ import SearchInput from './SearchInput';
 import SongItem from './SongItem';
 import type { Song } from './types';
 import { useSongs } from './SongsContext';
+import InlineListError from '../components/InlineListError';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
 import ListDensityMenu, { type ListDensity } from './ListDensityMenu';
@@ -114,7 +115,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
         />
       ))}
       {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
-      {error && <span className="text-xs text-red-500 block px-3 py-2">Couldn&apos;t refresh the list: {error}</span>}
+      <InlineListError error={error} className="px-3" />
     </div>
   );
 };

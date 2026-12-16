@@ -117,6 +117,7 @@ export const useProgressiveLoad = <T>({
     const signal = abortControllerRef.current.signal;
 
     setLoadingMore(true);
+    setError(null);
     try {
       const pageSize = expandedLimit - initialLimit; // Use difference as page size
       const nextBatch = await fetchItems(pageSize, currentOffset, signal);

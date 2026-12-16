@@ -121,6 +121,7 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     const signal = abortControllerRef.current.signal;
 
     setLoadingMore(true);
+    setError(null);
     try {
       const pageSize = FULL_BATCH_SIZE - INITIAL_BATCH_SIZE;
       const [songRes, programRes] = await Promise.all([
@@ -131,11 +132,13 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
       let newSongs: ChangelogVersion[] = [];
       let newPrograms: ProgramChangelogVersion[] = [];
 
-      if (songRes && songRes.ok) {
+      if (songRes && !songRes.ok) throw new Error(`Failed to fetch song changelog: ${songRes.status}`);
+      if (programRes && !programRes.ok) throw new Error(`Failed to fetch program changelog: ${programRes.status}`);
+      if (songRes) {
         const data = await songRes.json();
         newSongs = data.versions;
       }
-      if (programRes && programRes.ok) {
+      if (programRes) {
         const data = await programRes.json();
         newPrograms = data.versions;
       }

@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 import useProgramChangelogProgressiveLoad from '../../hooks/useProgramChangelogProgressiveLoad';
 import ProgramChangelogItem from '../../changelog/ProgramChangelogItem';
+import InlineListError from '../../components/InlineListError';
 
 type ProgramChangelogListProps = {
   programId: string;
@@ -24,7 +25,7 @@ const ProgramChangelogList = ({ programId }: ProgramChangelogListProps) => {
         <div className="max-w-full">
           {versions.map((version) => <ProgramChangelogItem key={version.id} version={version} compact={true} />)}
           {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
-          {changelogError && <div className="text-xs text-red-500 py-2">Couldn&apos;t load more: {changelogError}</div>}
+          <InlineListError error={changelogError} />
           {hasMore && !loadingMore && (
             <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
           )}

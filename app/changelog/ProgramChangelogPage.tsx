@@ -2,6 +2,7 @@
 
 import useProgramChangelogProgressiveLoad from '@/app/hooks/useProgramChangelogProgressiveLoad';
 import ProgramChangelogItem from './ProgramChangelogItem';
+import InlineListError from '../components/InlineListError';
 
 const ProgramChangelogPage = ({programId, compact = false}: {programId?: string; compact?: boolean} = {}) => {
   const { versions, loading, loadingMore, error, hasMore, loadMore } = useProgramChangelogProgressiveLoad({ programId });
@@ -16,7 +17,7 @@ const ProgramChangelogPage = ({programId, compact = false}: {programId?: string;
       <div className="max-w-full">
         {versions.map((version) => <ProgramChangelogItem key={version.id} version={version} compact={compact} />)}
         {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
-        {error && <div className="text-xs text-red-500 py-2">Couldn&apos;t load more: {error}</div>}
+        <InlineListError error={error} />
         {!compact && hasMore && !loadingMore && (
           <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
         )}
