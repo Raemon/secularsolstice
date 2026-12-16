@@ -7,9 +7,10 @@ import { generateSongsExportZip } from '@/lib/exportUtils';
 
 type DownloadAllSongsButtonProps = {
   className?: string;
+  role?: 'menuitem';
 };
 
-const DownloadAllSongsButton = ({ className = '' }: DownloadAllSongsButtonProps) => {
+const DownloadAllSongsButton = ({ className = '', role }: DownloadAllSongsButtonProps) => {
   const [downloading, setDownloading] = useState(false);
   const [downloadError, setDownloadError] = useState<string | null>(null);
 
@@ -49,6 +50,7 @@ const DownloadAllSongsButton = ({ className = '' }: DownloadAllSongsButtonProps)
     <Tooltip content={"Download all songs and programs"} placement="bottom">  
       <div className={`flex gap-2 w-full`}>
         <button
+          role={role}
           onClick={handleDownloadAllSongs}
           disabled={downloading}
           className={`outline-none whitespace-nowrap text-left w-full ${className || 'text-xs px-2 py-1'} ${
