@@ -16,7 +16,7 @@ const ProgramChangelogList = ({ programId }: ProgramChangelogListProps) => {
       <h3 className="text-xl font-georgia mb-4 text-gray-100">Changelog</h3>
       {changelogLoading ? (
         <div className="text-gray-400 text-sm">Loading changelog...</div>
-      ) : changelogError ? (
+      ) : changelogError && versions.length === 0 ? (
         <div className="text-red-500 text-sm">Error: {changelogError}</div>
       ) : versions.length === 0 ? (
         <div className="text-gray-400 text-sm">No changelog entries</div>
@@ -24,6 +24,7 @@ const ProgramChangelogList = ({ programId }: ProgramChangelogListProps) => {
         <div className="max-w-full">
           {versions.map((version) => <ProgramChangelogItem key={version.id} version={version} compact={true} />)}
           {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
+          {changelogError && <div className="text-xs text-red-500 py-2">Couldn&apos;t load more: {changelogError}</div>}
           {hasMore && !loadingMore && (
             <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
           )}

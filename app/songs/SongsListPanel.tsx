@@ -86,7 +86,8 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [hasDetail, router]);
 
-  if (error) {
+  // A failed background refresh keeps the list already shown (e.g. the SSR seed).
+  if (error && songs.length === 0) {
     return <p className="text-red-600 px-4">Error: {error}</p>;
   }
 
@@ -113,6 +114,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
         />
       ))}
       {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
+      {error && <span className="text-xs text-red-500 block px-3 py-2">Couldn&apos;t refresh the list: {error}</span>}
     </div>
   );
 };

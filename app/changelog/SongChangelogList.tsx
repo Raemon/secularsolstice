@@ -7,7 +7,7 @@ const SongChangelogList = ({songId, filename, compact = false}: {songId?: string
   const { versions, loading, loadingMore, error, hasMore, loadMore } = useChangelogProgressiveLoad({ songId, filename });
 
   if (loading) return <div className={compact ? "text-gray-400 text-xs" : "p-4 text-gray-400"}>Loading changelog...</div>;
-  if (error) return <div className={compact ? "text-red-500 text-xs" : "p-4 text-red-500"}>Error: {error}</div>;
+  if (error && versions.length === 0) return <div className={compact ? "text-red-500 text-xs" : "p-4 text-red-500"}>Error: {error}</div>;
   if (compact && versions.length === 0) return null;
 
   return (
@@ -16,6 +16,7 @@ const SongChangelogList = ({songId, filename, compact = false}: {songId?: string
       <div className="max-w-full">
         {versions.map((version) => <SongChangelogItem key={version.id} version={version} compact={compact} />)}
         {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
+        {error && <div className="text-xs text-red-500 py-2">Couldn&apos;t load more: {error}</div>}
         {!compact && hasMore && !loadingMore && (
           <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
         )}
