@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { authorOf } from '@/lib/adminAuth';
 import { createProgram, listPrograms } from '@/lib/programsRepository';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    const programs = await listPrograms();
+    const programs = await listPrograms({ includeArchived: new URL(request.url).searchParams.get('includeArchived') === '1' });
     return NextResponse.json({ programs });
   } catch (error) {
     console.error('Failed to load programs:', error);

@@ -16,7 +16,7 @@ type RouteEntry = {
 };
 
 export const API_ROUTES: RouteEntry[] = [
-  { path: '/api/songs', methods: 'GET POST', note: 'GET: all songs with latest version per label (?limit&offset&maxVersions&excludeIds paginate; ?song=<title>&file=<label> returns one file\'s content). POST {title, tags?, versionLabel?, content?, slideCredits?, programCredits?, readme?, createdBy}', load: () => import('@/app/api/songs/route') },
+  { path: '/api/songs', methods: 'GET POST', note: 'GET: all songs with latest version per label (?limit&offset&maxVersions&excludeIds paginate, &includeArchived=1 adds archived songs; ?song=<title>&file=<label> returns one file\'s content). POST {title, tags?, versionLabel?, content?, slideCredits?, programCredits?, readme?, createdBy}', load: () => import('@/app/api/songs/route') },
   { path: '/api/songs/[id]', methods: 'GET PATCH', note: 'PATCH one of {title} | {tags: string[]} | {archived: boolean}', load: () => import('@/app/api/songs/[id]/route') },
   { path: '/api/songs/export', methods: 'GET', note: 'zip export of all songs', load: () => import('@/app/api/songs/export/route') },
   { path: '/api/songs/versions', methods: 'POST', note: '{songId, label, content?, previousVersionId?, audioUrl?, slidesMovieUrl?, slideMovieStart?, playMovieAudio?, listArchived?, bpm?, transpose?, slideCredits?, programCredits?, blobUrl?, createdBy}', load: () => import('@/app/api/songs/versions/route') },
@@ -27,9 +27,8 @@ export const API_ROUTES: RouteEntry[] = [
   { path: '/api/songs/versions/[id]/rendered-content', methods: 'PATCH', note: '{renderedContent}', load: () => import('@/app/api/songs/versions/[id]/rendered-content/route') },
   { path: '/api/songs/versions/[id]/archive', methods: 'POST', note: 'archive (soft delete) a version', load: () => import('@/app/api/songs/versions/[id]/archive/route') },
   { path: '/api/song-versions', methods: 'GET', note: 'every non-archived version: id, songId, label, songTitle, tags', load: () => import('@/app/api/song-versions/route') },
-  { path: '/api/programs', methods: 'GET POST', note: 'POST {title, isSubprogram?, createdBy}', load: () => import('@/app/api/programs/route') },
-  { path: '/api/programs/[id]', methods: 'GET PATCH', note: 'PATCH {elementIds, programIds} replaces the structure; or any of {title, printProgramForeword, printProgramEpitaph, videoUrl, isSubprogram, locked, createdBy (admin)}', load: () => import('@/app/api/programs/[id]/route') },
-  { path: '/api/programs/[id]/archive', methods: 'POST', note: 'archive a program', load: () => import('@/app/api/programs/[id]/archive/route') },
+  { path: '/api/programs', methods: 'GET POST', note: 'GET ?includeArchived=1 adds archived programs. POST {title, isSubprogram?, createdBy}', load: () => import('@/app/api/programs/route') },
+  { path: '/api/programs/[id]', methods: 'GET PATCH', note: 'PATCH {elementIds, programIds} replaces the structure; or any of {title, printProgramForeword, printProgramEpitaph, videoUrl, isSubprogram, locked (owner/admin), archived (owner/admin), createdBy (admin)}', load: () => import('@/app/api/programs/[id]/route') },
   { path: '/api/programs/[id]/script', methods: 'GET', note: 'the whole program with subprograms and every version\'s content', load: () => import('@/app/api/programs/[id]/script/route') },
   { path: '/api/programs/[id]/results', methods: 'GET', note: 'feedback results', load: () => import('@/app/api/programs/[id]/results/route') },
   { path: '/api/programs/[id]/video-frames', methods: 'POST', note: 'multipart upload; not usable with JSON', load: () => import('@/app/api/programs/[id]/video-frames/route') },

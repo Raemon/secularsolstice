@@ -11,7 +11,7 @@ const IMPORT_PROGRAM_VALUE = '__import_program__';
 
 const ProgramSelector = ({programs, selectedProgramId, onSelect, onProgramCreated}: {programs: Array<Program & { isSubprogram: boolean }>, selectedProgramId: string | null, onSelect: (id: string | null) => void, onProgramCreated?: (program: Program) => void}) => {
   const selectedProgram = programs.find(p => p.id === selectedProgramId);
-  const availablePrograms = programs.filter((p) => !p.isSubprogram || p.id === selectedProgramId);
+  const availablePrograms = programs.filter((p) => (!p.isSubprogram && !p.archived) || p.id === selectedProgramId);
   const options = availablePrograms.map(p => ({value: p.id, label: p.title}));
   
   const { userName, canEdit, canUseClaude } = useUser();

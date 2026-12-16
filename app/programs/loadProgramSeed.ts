@@ -8,7 +8,7 @@ import type { FullVersion } from './ProgramDataProvider';
 
 // Server-only: data a program page needs for its first paint.
 
-export const listProgramsForRequest = cache(async () => (await listPrograms()) as Program[]);
+export const listProgramsForRequest = cache(async () => (await listPrograms({ includeArchived: true })) as Program[]);
 
 const loadFullVersions = async (ids: string[]) => {
   const found = byId(await getVersionsByIds(ids));

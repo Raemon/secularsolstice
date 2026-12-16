@@ -36,7 +36,7 @@ export async function GET(request: Request) {
       const offset = offsetParam ? parseInt(offsetParam, 10) : 0;
       const excludeIds = excludeIdsParam ? excludeIdsParam.split(',').filter(Boolean) : [];
       const maxVersions = maxVersionsParam ? parseInt(maxVersionsParam, 10) : undefined;
-      const result = await listSongsWithVersionsPaginated({ limit, offset, excludeIds, maxVersions });
+      const result = await listSongsWithVersionsPaginated({ limit, offset, excludeIds, maxVersions, includeArchived: searchParams.get('includeArchived') === '1' });
       return NextResponse.json(result, { headers: { 'Cache-Control': LIST_CACHE_CONTROL } });
     }
 

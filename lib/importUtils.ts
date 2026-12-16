@@ -855,7 +855,7 @@ const resyncProgram = async (program: ProgramRecord, items: ParsedProgramItem[],
 
   // Section names like "Dawn" are reused by many programs, so only ever match within this program's own sections
   const currentSections = await Promise.all(program.programIds.map(getProgramById));
-  const unclaimed = currentSections.filter((section): section is ProgramRecord => section !== null);
+  const unclaimed = currentSections.filter((section): section is ProgramRecord => section !== null && !section.archived);
   const hasArchivedSection = unclaimed.length < currentSections.length;
   const claimSection = (name: string): ProgramRecord | null => {
     const index = unclaimed.findIndex(section => section.title.toLowerCase() === name.toLowerCase());

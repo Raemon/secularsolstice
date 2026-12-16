@@ -12,7 +12,7 @@ const RecentSongs = ({ initialSongs }: RecentSongsProps = {}) => {
   const { songs: clientSongs, loading: clientLoading } = useSongsProgressiveLoad();
   const songs = initialSongs || clientSongs;
   const loading = initialSongs ? false : clientLoading;
-  const recentSongs = songs.slice(0, 6);
+  const recentSongs = songs.filter(song => !song.archived).slice(0, 6);
 
   if (loading) return <div className="text-gray-400 text-sm">Loading...</div>;
   if (!recentSongs.length) return <div className="text-gray-400 text-sm">No recent songs</div>;

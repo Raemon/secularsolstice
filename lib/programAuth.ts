@@ -6,12 +6,13 @@ import { getSessionUser, type SessionUser } from '@/lib/session';
 export const canLogIn = (user: SessionUser | null): user is SessionUser =>
   user !== null && (user.credentials.password_hash !== null || user.credentials.google_sub !== null);
 
+/** Admins and the account that owns a program may lock, unlock or archive it. */
+export const isOwnerOrAdmin = (program: { createdBy: string | null }, user: SessionUser | null): boolean =>
+  Boolean(user?.isAdmin || (user?.username && program.createdBy === user.username));
+
 /** A locked program can be changed only by an admin or the account that owns it. */
-export const canModifyLocked = (program: { locked: boolean; createdBy: string | null }, user: SessionUser | null): boolean => {
-  if (!program.locked) return true;
-  if (user?.isAdmin) return true;
-  return Boolean(user?.username && program.createdBy === user.username);
-};
+export const canModifyLocked = (program: { locked: boolean; createdBy: string | null }, user: SessionUser | null): boolean =>
+  !program.locked || isOwnerOrAdmin(program, user);
 
 /** The program and acting user if this request may change the program, otherwise the error response to return.
  *  Every route that changes a program goes through this (or, for the main PATCH, through canModifyLocked). */

@@ -8,6 +8,7 @@ import type { Song } from './types';
 import { useSongs } from './SongsContext';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
+import ShowArchivedButton from '../components/ShowArchivedButton';
 import ListDensityMenu, { type ListDensity } from './ListDensityMenu';
 
 // Lowercased title, tags and version labels, cached per song object (refetches
@@ -35,6 +36,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   const [searchTerm, setSearchTerm] = useState('');
   const [sortOption, setSortOption] = useState<ListSortOption>('recently-updated');
   const [density, setDensity] = useState<ListDensity>('compact');
+  const [showArchived, setShowArchived] = useState(false);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   const changeSearchTerm = (value: string) => {
@@ -43,8 +45,9 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
   };
 
   // Sort once per (songs, sort option); filtering a pre-sorted list keeps order.
+  const archivedCount = useMemo(() => songs.filter(song => song.archived).length, [songs]);
   const sortedSongs = useMemo(() => {
-    const keyed = songs.map(song => ({
+    const keyed = songs.filter(song => showArchived || !song.archived).map(song => ({
       song,
       onlyReadme: song.versions.length > 0 && song.versions.every(v => v.label === 'README.md'),
       title: song.title.toLowerCase(),
@@ -60,7 +63,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
       return 0;
     });
     return keyed.map(k => k.song);
-  }, [songs, sortOption]);
+  }, [songs, sortOption, showArchived]);
 
   // Typing stays responsive: the list re-renders with the deferred term in the background.
   const deferredSearchTerm = useDeferredValue(searchTerm);
@@ -103,15 +106,17 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
         <NewSongMenu />
       </div>
       {filteredSongs.map((song) => (
-        <SongItem
-          key={song.id}
-          song={song}
-          selectedSongId={selectedSongId}
-          selectedVersionId={selectedVersionId}
-          searchTerm={deferredSearchTerm}
-          compact={density === 'compact'}
-        />
+        <div key={song.id} className={song.archived ? 'opacity-60' : undefined}>
+          <SongItem
+            song={song}
+            selectedSongId={selectedSongId}
+            selectedVersionId={selectedVersionId}
+            searchTerm={deferredSearchTerm}
+            compact={density === 'compact'}
+          />
+        </div>
       ))}
+      {!loadingMore && <ShowArchivedButton count={archivedCount} shown={showArchived} onToggle={() => setShowArchived(!showArchived)} className="px-3 sm:px-0 py-3" />}
       {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
     </div>
   );
