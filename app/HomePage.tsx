@@ -125,6 +125,9 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
               </div>
               <RecentPrograms initialPrograms={initialPrograms} />
             </div>
+            <p className="text-2xs text-gray-400 px-3 sm:px-4">
+              AI agents: read <a href="/llms.txt" className="text-link hover:underline">/llms.txt</a> to add songs and programs.
+            </p>
           </div>
         </div>
       </div>

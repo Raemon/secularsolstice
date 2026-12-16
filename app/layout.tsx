@@ -31,6 +31,8 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.jpg",
   },
+  // Points AI agents at their instructions
+  alternates: { types: { 'text/plain': '/llms.txt' } },
 };
 
 export default function RootLayout({

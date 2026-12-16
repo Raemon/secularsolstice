@@ -156,8 +156,13 @@ export async function POST(request: NextRequest) {
   return Response.json(Array.isArray(payload) ? replies : replies[0], { headers });
 }
 
-export async function GET() {
-  return new Response('This MCP server answers POST requests only.', { status: 405, headers: { Allow: 'POST, DELETE' } });
+export async function GET(request: NextRequest) {
+  const origin = request.nextUrl.origin;
+  return new Response(
+    `This is an MCP server (Streamable HTTP): connect an MCP client to ${origin}/api/mcp; it answers POST requests only.\n`
+    + `For setup, identification headers and the plain REST API, read ${origin}/llms.txt\n`,
+    { status: 405, headers: { Allow: 'POST, DELETE', 'Content-Type': 'text/plain; charset=utf-8' } },
+  );
 }
 
 export async function DELETE(request: NextRequest) {
