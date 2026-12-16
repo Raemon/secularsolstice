@@ -21,6 +21,8 @@ export const useChordChartPlayback = (bpm: number) => {
   const updateIntervalRef = useRef<number | null>(null);
   const chordEventsRef = useRef<ChordChartEvent[]>([]);
   const bpmRef = useRef(bpm);
+  // BPM the current playback was scheduled with; the live bpmRef can change mid-play.
+  const playBpmRef = useRef(bpm);
   
   // Keep bpm ref in sync
   useEffect(() => {
@@ -75,7 +77,7 @@ export const useChordChartPlayback = (bpm: number) => {
     if (!Tone) return;
     
     const events = chordEventsRef.current;
-    const currentBeat = Tone.Transport.seconds * (bpmRef.current / 60);
+    const currentBeat = Tone.Transport.seconds * (playBpmRef.current / 60);
     
     const current = events.find(
       e => currentBeat >= e.startBeat && currentBeat < e.startBeat + e.durationBeats
@@ -123,13 +125,14 @@ export const useChordChartPlayback = (bpm: number) => {
     claimTransport(handleStop);
     
     // Set BPM
-    Tone.Transport.bpm.value = bpmRef.current;
+    playBpmRef.current = bpmRef.current;
+    Tone.Transport.bpm.value = playBpmRef.current;
     
     // Store events for current chord tracking
     chordEventsRef.current = chordEvents;
     
     // Calculate timing
-    const secondsPerBeat = 60 / bpmRef.current;
+    const secondsPerBeat = 60 / playBpmRef.current;
     
     // Schedule all chord events
     for (const event of chordEvents) {

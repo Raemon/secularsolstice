@@ -3,6 +3,7 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
+import Tooltip from '@/app/components/Tooltip';
 
 type Version = {
   id: string;
@@ -135,12 +136,14 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
           const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : 'var(--secondary)';
           const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
           return (
-            <span
-              key={i}
-              className="inline-block rounded-full"
-              title={tooltip}
-              style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-            />
+            <Tooltip key={i} content={tooltip} placement="top">
+              <span
+                className="inline-block rounded-full"
+                role="img"
+                aria-label={tooltip}
+                style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
+              />
+            </Tooltip>
           );
         })}
       </div>
@@ -151,7 +154,7 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
     if (votes.length === 0) return null;
     const vote = votes[0];
     const color = vote.weight === 1 ? 'var(--secondary)' : vote.weight === 2 ? '#fff' : vote.weight === 3 ? 'var(--primary)' : '#888';
-    return <span className="text-xs" style={{ color }} title={vote.type}>{vote.weight}</span>;
+    return <Tooltip content={vote.type} placement="top"><span className="text-xs" style={{ color }}>{vote.weight}</span></Tooltip>;
   };
 
   const renderCommentCell = (comments: Comment[]) => {

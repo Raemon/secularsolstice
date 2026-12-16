@@ -9,7 +9,7 @@ type MetronomePlayer = import('tone').Player & {
   _lowBuffer?: import('tone').ToneAudioBuffer;
 };
 
-export type MetronomeMode = 'off' | '2/4' | '3/4' | '4/4' | '6/4';
+export type MetronomeMode = 'off' | '2/4' | '3/4' | '4/4' | '6/4' | 'quarter' | 'triplet';
 
 interface ChordPlaybackResult {
   isPlaying: boolean;
@@ -47,6 +47,9 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
   const scheduledIdsRef = useRef<number[]>([]);
   const updateIntervalRef = useRef<number | null>(null);
   const chordEventsRef = useRef<ChordEvent[]>([]);
+  // BPM the current playback was scheduled with; positions must be converted with it,
+  // not the live prop, or a mid-play BPM edit desyncs highlighting and the end check.
+  const playBpmRef = useRef(bpm);
   const metronomeIdRef = useRef<number | null>(null);
   const metronomePlayerRef = useRef<MetronomePlayer | null>(null);
   
@@ -111,37 +114,44 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     if (!player) return;
     clearMetronome(Tone);
     
-    // Determine interval and beats per measure based on mode
+    // One beat is a quarter note (Transport.bpm counts quarters). Meter modes click
+    // every beat and accent each measure's first beat; 'quarter' clicks every beat
+    // with no meter; 'triplet' clicks three times per beat and accents the beat.
     let interval: string;
-    let beatsPerMeasure: number | null = null;
-    
+    let accentEvery: number;
+
     if (mode === '2/4') {
-      interval = '2n';
-      beatsPerMeasure = 2;
-    } else if (mode === '3/4') {
-      interval = '3n';
-      beatsPerMeasure = 3;
-    } else if (mode === '4/4') {
       interval = '4n';
-      beatsPerMeasure = 4;
+      accentEvery = 2;
+    } else if (mode === '3/4') {
+      interval = '4n';
+      accentEvery = 3;
     } else if (mode === '6/4') {
-      interval = '6n';
-      beatsPerMeasure = 6;
+      interval = '4n';
+      accentEvery = 6;
+    } else if (mode === 'quarter') {
+      interval = '4n';
+      accentEvery = 1;
+    } else if (mode === 'triplet') {
+      interval = '8t';
+      accentEvery = 3;
     } else {
-      interval = '2n';
-      beatsPerMeasure = 2;
+      interval = '4n';
+      accentEvery = 4;
     }
-    
-    let beatInMeasure = 0;
+
+    const intervalTicks = Tone.Time(interval).toTicks();
+    // Start at 0 so clicks stay on the beat grid even when (re)scheduled mid-play;
+    // the click index comes from the transport position, not a local counter.
     metronomeIdRef.current = Tone.Transport.scheduleRepeat((time) => {
-      const isDownbeat = beatInMeasure === 0;
-      const buffer = isDownbeat ? player._highBuffer : player._lowBuffer;
+      const clickIndex = Math.round(Tone.Transport.getTicksAtTime(time) / intervalTicks);
+      const isAccent = clickIndex % accentEvery === 0;
+      const buffer = isAccent ? player._highBuffer : player._lowBuffer;
       if (buffer) {
         player.buffer = buffer;
         player.start(time);
       }
-      beatInMeasure = (beatInMeasure + 1) % beatsPerMeasure!;
-    }, interval);
+    }, interval, 0);
   }, [clearMetronome, getMetronomePlayer]);
   
   const { claimTransport, ownsTransport } = useTransportClaim();
@@ -181,7 +191,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     if (!Tone) return;
     
     const events = chordEventsRef.current;
-    const currentBeat = Tone.Transport.seconds * (bpm / 60);
+    const currentBeat = Tone.Transport.seconds * (playBpmRef.current / 60);
     
     const current = events.find(
       e => currentBeat >= e.startBeat && currentBeat < e.startBeat + e.durationBeats
@@ -195,7 +205,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
         handleStop();
       }
     }
-  }, [bpm, handleStop, getTone]);
+  }, [handleStop, getTone]);
   
   // Update current chord display during playback
   useEffect(() => {
@@ -230,6 +240,7 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
     claimTransport(handleStop);
     
     // Set BPM
+    playBpmRef.current = bpm;
     Tone.Transport.bpm.value = bpm;
     
     // Store events for current chord tracking

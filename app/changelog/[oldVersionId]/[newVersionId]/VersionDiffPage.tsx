@@ -132,7 +132,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
           <div className="bg-gray-900 p-2 font-mono text-sm whitespace-pre-wrap">
             {oldLines.map((line, idx) => (
               <div key={idx} className={`${line.type === 'removed' ? 'bg-red-900/40 text-red-300' : line.content === '' && line.type === 'unchanged' ? 'h-5' : 'text-gray-300'}`}>
-                {line.content || (line.type === 'unchanged' ? '\u00A0' : '')}
+                {line.content || '\u00A0'}
               </div>
             ))}
           </div>
@@ -142,7 +142,7 @@ const VersionDiffPage = ({ oldVersionId, newVersionId, oldText, newText, oldLabe
           <div className="bg-gray-900 p-2 font-mono text-sm whitespace-pre-wrap">
             {newLines.map((line, idx) => (
               <div key={idx} className={`${line.type === 'added' ? 'bg-green-900/40 text-green-300' : line.content === '' && line.type === 'unchanged' ? 'h-5' : 'text-gray-300'}`}>
-                {line.content || (line.type === 'unchanged' ? '\u00A0' : '')}
+                {line.content || '\u00A0'}
               </div>
             ))}
           </div>

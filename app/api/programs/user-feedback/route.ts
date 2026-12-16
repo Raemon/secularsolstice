@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
-import { latestProgramVersionCte } from '@/lib/programsRepository';
+import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
+import { byId, collectProgramIds } from '@/app/programs/programTree';
 import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
@@ -33,19 +34,11 @@ export async function GET(request: NextRequest) {
     const program = programResult[0];
     let allVersionIds: string[] = [...(program.element_ids || [])];
 
-    // Fetch sub-programs and their element IDs
+    // Add elements from all nested sub-programs
     if (program.program_ids && program.program_ids.length > 0) {
-      const subProgramsResult = await sql`
-        with latest_versions as (${latestProgramVersionCte()})
-        SELECT lv.element_ids
-        FROM programs p
-        JOIN latest_versions lv ON lv.program_id = p.id
-        WHERE p.id = ANY(${program.program_ids}) AND lv.archived = false
-      `;
-      
-      subProgramsResult.forEach((subProgram: any) => {
-        allVersionIds = [...allVersionIds, ...(subProgram.element_ids || [])];
-      });
+      const programMap = byId(await listPrograms());
+      const subProgramIds = collectProgramIds(program.id, programMap).slice(1);
+      allVersionIds = [...new Set([...allVersionIds, ...subProgramIds.flatMap((subId) => programMap[subId].elementIds)])];
     }
 
     if (allVersionIds.length === 0) {

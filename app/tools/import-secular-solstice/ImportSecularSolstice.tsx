@@ -34,8 +34,17 @@ const ImportSecularSolstice = () => {
     try {
       const typesParam = types ? `&types=${types.join(',')}` : '';
       const response = await fetch(`/api/admin/import-secular-solstice?dryRun=${dryRun ? 'true' : 'false'}&stream=true${typesParam}`, { method: 'POST' });
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        let message = errorText;
+        try { message = JSON.parse(errorText).error || errorText; } catch { /* not JSON */ }
+        setStatus(`Import failed (${response.status}): ${message || response.statusText}`);
+        setProgress('');
+        return;
+      }
       if (!response.body) {
         setStatus('No response body');
+        setProgress('');
         return;
       }
       setProgress('Streaming results...');
@@ -143,11 +152,15 @@ const ImportSecularSolstice = () => {
           const renderData = await renderResponse.json();
           const svgs = renderData.svgs || [];
           const renderedContent = { ...(version.renderedContent || {}), lilypond: JSON.stringify(svgs) };
-          await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
+          const patchResponse = await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ renderedContent }),
           });
+          if (!patchResponse.ok) {
+            const errorText = await patchResponse.text();
+            throw new Error(`Rendered but failed to save: ${errorText || patchResponse.status}`);
+          }
           completed += 1;
           setLilypondResults((prev) => [...prev, { songTitle, label: version.label, status: 'rendered', pages: svgs.length }]);
         } catch (error) {

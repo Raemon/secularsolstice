@@ -1,7 +1,7 @@
 'use client';
 
 import { menuPanelClass } from '../components/menuClasses';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
@@ -19,9 +19,14 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Reset from the prop only when its contents change: parents pass a fresh array
+  // (often a `tags = []` default) on every render, which would wipe a just-added tag.
+  const initialTagsKey = initialTags.join('\n');
+  const [syncedTagsKey, setSyncedTagsKey] = useState(initialTagsKey);
+  if (initialTagsKey !== syncedTagsKey) {
+    setSyncedTagsKey(initialTagsKey);
     setTags(initialTags);
-  }, [initialTags]);
+  }
 
   const filteredSuggestions = SUGGESTED_TAGS.filter(tag => 
     !tags.includes(tag) && tag.toLowerCase().includes(newTag.toLowerCase())

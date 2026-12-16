@@ -5,6 +5,7 @@ import type { Program } from '@/app/programs/types';
 import ProgramTitle from '@/app/feedback/components/ProgramTitle';
 import Link from 'next/link';
 import FilterCheckbox from './FilterCheckbox';
+import Tooltip from '@/app/components/Tooltip';
 
 // Vote record with performer info for filtering
 type VoteRecord = {
@@ -117,10 +118,10 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
 
   const allElementIds = useMemo(() => {
     if (!program) return [];
-    return [
+    return [...new Set([
       ...(program.elementIds || []),
       ...subPrograms.flatMap(sp => sp.elementIds || [])
-    ];
+    ])];
   }, [program, subPrograms]);
 
   const positionMap = useMemo(() => {
@@ -225,12 +226,14 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
                 const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : 'var(--secondary)';
                 const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
                 return (
-                    <span
-                      key={vote.id}
-                      className="inline-block rounded-full"
-                      title={tooltip}
-                      style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-                    />
+                    <Tooltip key={vote.id} content={tooltip} placement="top">
+                      <span
+                        className="inline-block rounded-full"
+                        role="img"
+                        aria-label={tooltip}
+                        style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
+                      />
+                    </Tooltip>
                 );
               })
             )}

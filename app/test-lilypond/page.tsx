@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 import LilypondViewer from '../songs/LilypondViewer';
+import Tooltip from '../components/Tooltip';
 import { sanitizeSvg } from '@/lib/sanitizeHtml';
 
 type LyVersion = {
@@ -283,8 +284,8 @@ const TestLilypondPage = () => {
               <tbody>
                 {lyVersions.map((v) => (
                   <tr key={v.versionId} className="border-t border-gray-700">
-                    <td className="pr-2 py-1 max-w-[120px] truncate" title={v.songTitle}>{v.songTitle}</td>
-                    <td className="pr-2 py-1 max-w-[100px] truncate" title={v.label}>{v.label}</td>
+                    <td className="pr-2 py-1"><Tooltip content={v.songTitle} wrapperClassName="block max-w-[120px]"><span className="block truncate">{v.songTitle}</span></Tooltip></td>
+                    <td className="pr-2 py-1"><Tooltip content={v.label} wrapperClassName="block max-w-[100px]"><span className="block truncate">{v.label}</span></Tooltip></td>
                     <td className="pr-1 py-1">{v.hasContent ? '✓' : '✗'}</td>
                     <td className="pr-1 py-1">{v.hasBlobUrl ? '✓' : '✗'}</td>
                     <td className="py-1">

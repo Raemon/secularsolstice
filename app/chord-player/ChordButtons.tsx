@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
+import Tooltip from '@/app/components/Tooltip';
 import { usePianoPlayback } from '../chordmark-converter/usePianoPlayback';
 
 interface ChordButtonsProps {
@@ -39,9 +40,13 @@ const ChordButtons = ({ startCollapsed = false }: ChordButtonsProps) => {
           <span className="w-12 text-gray-400 text-right pr-1">{label}</span>
           {chords.map((chord) => (
             <div key={chord} className="flex">
-              <button onClick={() => playSingleChord(chord, -1)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'left')} title="Low">-</button>
+              <Tooltip content="Low" placement="top">
+                <button onClick={() => playSingleChord(chord, -1)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'left')} aria-label={`Play ${chord} low`}>-</button>
+              </Tooltip>
               <button onClick={() => playSingleChord(chord, 0)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'center')}>{chord}</button>
-              <button onClick={() => playSingleChord(chord, 1)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'right')} title="High">+</button>
+              <Tooltip content="High" placement="top">
+                <button onClick={() => playSingleChord(chord, 1)} disabled={isLoading} className={getButtonClass(currentChord === chord, 'right')} aria-label={`Play ${chord} high`}>+</button>
+              </Tooltip>
             </div>
           ))}
         </div>
