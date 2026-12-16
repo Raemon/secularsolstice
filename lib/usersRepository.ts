@@ -1,7 +1,6 @@
 import sql from './db';
+import { UUID } from './uuid';
 import type { User } from '@/app/user/types';
-
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export const getPublicUserById = async (userId: string): Promise<User | null> => {
   const rows = await sql`SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, (password_hash IS NOT NULL OR google_sub IS NOT NULL) AS has_password FROM users WHERE id = ${userId}`;

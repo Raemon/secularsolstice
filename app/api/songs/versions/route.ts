@@ -5,6 +5,7 @@ import type { RenderedContent } from '@/lib/songsRepository';
 import { authorOf } from '@/lib/adminAuth';
 import { isBlobStorageUrl } from '@/lib/blobUtils';
 import { CONVERSION_KINDS, conversionUrlKey } from '@/lib/conversionKinds';
+import { serverError } from '@/lib/apiErrors';
 
 export async function POST(request: Request) {
   try {
@@ -67,13 +68,6 @@ export async function POST(request: Request) {
 
     return NextResponse.json({ version: newVersion });
   } catch (error) {
-    console.error('Failed to create version:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStack = error instanceof Error ? error.stack : undefined;
-    console.error('Error details:', { errorMessage, errorStack, hasDatabaseUrl: !!process.env.DATABASE_URL });
-    return NextResponse.json({ 
-      error: 'Failed to create version',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to create version', error, { logDetails: true });
   }
 }

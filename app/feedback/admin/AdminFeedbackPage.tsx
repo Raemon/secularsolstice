@@ -4,6 +4,8 @@ import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
 import Tooltip from '@/app/components/Tooltip';
+import VoteDot from '../components/VoteDot';
+import type { FeedbackComment, FeedbackVote } from '../types';
 
 type Version = {
   id: string;
@@ -13,22 +15,9 @@ type Version = {
   tags: string[];
 };
 
-type Vote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  user_id: string;
-  created_at: string;
-};
+type Vote = FeedbackVote & { user_id: string };
 
-type Comment = {
-  id: string;
-  version_id: string;
-  content: string;
-  user_id: string;
-  created_at: string;
-};
+type Comment = FeedbackComment & { user_id: string };
 
 type UserFeedback = {
   userId: string;
@@ -131,21 +120,7 @@ const AdminFeedbackPage = ({ programId }: { programId: string }) => {
     if (votes.length === 0) return null;
     return (
       <div className="flex items-center justify-center gap-0.5 flex-wrap">
-        {votes.sort((a, b) => b.weight - a.weight).map((vote, i) => {
-          const size = Math.abs(vote.weight) === 3 ? 10 : 5;
-          const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : 'var(--secondary)';
-          const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
-          return (
-            <Tooltip key={i} content={tooltip} placement="top">
-              <span
-                className="inline-block rounded-full"
-                role="img"
-                aria-label={tooltip}
-                style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-              />
-            </Tooltip>
-          );
-        })}
+        {votes.sort((a, b) => b.weight - a.weight).map((vote, i) => <VoteDot key={i} vote={vote} size={10} />)}
       </div>
     );
   };

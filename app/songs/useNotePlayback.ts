@@ -7,8 +7,18 @@ export type TimedNote = { pitch: string; seconds: number; durationSeconds: numbe
 // Safari only starts audio soon after a click, so call this before awaiting anything slow
 export const startAudioDuringClick = () => void import('tone').then(Tone => Tone.start());
 
-// Plays timed notes on the piano, tracking progress
-export const useNotePlayback = () => {
+type ToneModule = typeof import('tone');
+
+export type PlayOptions = {
+  // Set before scheduling: numeric times become ticks at the current BPM
+  bpm?: number;
+  // Schedules extra Transport events (e.g. a metronome) just before the Transport starts
+  beforeStart?: (Tone: ToneModule) => void;
+};
+
+// Plays timed notes on the piano, tracking progress. onStop runs on every stop, including
+// another player claiming the Transport, so extra events scheduled in beforeStart can be cleared.
+export const useNotePlayback = (onStop?: (Tone: ToneModule | null) => void) => {
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentSeconds, setCurrentSeconds] = useState(0);
 
@@ -17,6 +27,8 @@ export const useNotePlayback = () => {
   const scheduledIdsRef = useRef<number[]>([]);
   const progressTimerRef = useRef<number | null>(null);
   const isUnmountedRef = useRef(false);
+  const onStopRef = useRef(onStop);
+  onStopRef.current = onStop;
 
   const stopProgressTimer = useCallback(() => {
     if (progressTimerRef.current) clearInterval(progressTimerRef.current);
@@ -30,6 +42,7 @@ export const useNotePlayback = () => {
     const Tone = getTone();
     scheduledIdsRef.current.forEach(id => Tone?.Transport.clear(id));
     scheduledIdsRef.current = [];
+    onStopRef.current?.(Tone);
     if (Tone && ownsTransport()) {
       Tone.Transport.stop();
       Tone.Transport.position = 0;
@@ -47,7 +60,7 @@ export const useNotePlayback = () => {
     }, 50);
   }, [getTone, stop]);
 
-  const play = useCallback(async (notes: TimedNote[], totalSeconds: number) => {
+  const play = useCallback(async (notes: TimedNote[], totalSeconds: number, { bpm, beforeStart }: PlayOptions = {}) => {
     const loaded = await loadPiano();
     const sampler = getSampler();
     const Tone = getTone();
@@ -59,9 +72,11 @@ export const useNotePlayback = () => {
     claimTransport(stop);
     Tone.Transport.stop();
     Tone.Transport.position = 0;
+    if (bpm !== undefined) Tone.Transport.bpm.value = bpm;
     scheduledIdsRef.current = notes.map(note => Tone.Transport.schedule(time => {
       sampler.triggerAttackRelease(note.pitch, note.durationSeconds, time, note.velocity);
     }, note.seconds));
+    beforeStart?.(Tone);
     Tone.Transport.start();
 
     setIsPlaying(true);
@@ -76,5 +91,5 @@ export const useNotePlayback = () => {
     };
   }, [stop]);
 
-  return { isPlaying, isLoadingPiano: isLoading, pianoError: loadError, currentSeconds, play, stop };
+  return { isPlaying, isLoadingPiano: isLoading, pianoError: loadError, currentSeconds, play, stop, getTone };
 };

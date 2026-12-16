@@ -99,8 +99,6 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
                 )}
                 <PrintProgramRenderer
                   program={selectedProgram}
-                  level={0}
-                  visited={new Set()}
                   versionMap={versionMap}
                   programMap={programMap}
                 />

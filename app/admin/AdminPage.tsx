@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
 import PageTitle from '../components/PageTitle';
+import { ADMIN_LINKS, POWER_USER_LINKS } from '../navLinks';
 
 interface Admin {
   id: string;
@@ -16,18 +17,12 @@ interface User {
   username: string | null;
 }
 
+// Header's admin menu plus tools that aren't in it
 const TOOL_LINKS = [
-  { href: '/db-backups', label: 'Database Backups' },
-  { href: '/public-backups', label: 'Public Backups' },
-  { href: '/blobs', label: 'Blob Storage' },
-  { href: '/bulk-create-versions', label: 'Bulk Create Versions' },
+  ...ADMIN_LINKS,
+  ...POWER_USER_LINKS.filter(link => link.href === '/public-backups'),
   { href: '/chord-player', label: 'Chord Player' },
   { href: '/chordmark-converter', label: 'Chordmark Converter' },
-  { href: '/comments', label: 'All Comments' },
-  { href: '/votes', label: 'All Votes' },
-  { href: '/users/all', label: 'All Users' },
-  { href: '/test-lilypond', label: 'Test Lilypond' },
-  { href: '/tools/import-secular-solstice', label: 'Import Secular Solstice' },
 ];
 
 const AdminPage = () => {

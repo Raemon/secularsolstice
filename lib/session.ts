@@ -1,6 +1,7 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { UUID } from '@/lib/uuid';
 
 // Who is asking, proved by a token signed with SESSION_SECRET. User ids are not secret (they have appeared in public API
 // responses), so a route must never take the acting user from a query parameter or a request body.
@@ -10,7 +11,6 @@ export const SESSION_COOKIE = 'session';
 const DAY_SECONDS = 24 * 60 * 60;
 const LIFETIME_SECONDS = { session: 90 * DAY_SECONDS, mcp: 365 * DAY_SECONDS };
 const MIN_SECRET_LENGTH = 32;
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 type TokenPurpose = keyof typeof LIFETIME_SECONDS;
 export type Credentials = { password_hash: string | null; google_sub: string | null };

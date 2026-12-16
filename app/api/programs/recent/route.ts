@@ -1,21 +1,7 @@
 import { NextResponse } from 'next/server';
 import sql from '@/lib/db';
-import { latestProgramVersionCte } from '@/lib/programsRepository';
-
-type ProgramRow = {
-  id: string;
-  title: string;
-  element_ids: string[] | null;
-  program_ids: string[] | null;
-  created_at: string;
-  is_subprogram: boolean;
-  created_by: string | null;
-  archived: boolean;
-  video_url: string | null;
-  print_program_foreword: string | null;
-  print_program_epitaph: string | null;
-  locked: boolean;
-};
+import { latestProgramVersionCte, mapProgramRow, type ProgramRow } from '@/lib/programsRepository';
+import { serverError } from '@/lib/apiErrors';
 
 export async function GET(request: Request) {
   try {
@@ -31,27 +17,9 @@ export async function GET(request: Request) {
       order by lv.created_at desc
       limit ${limit}
     `;
-    const programs = (rows as ProgramRow[]).map(row => ({
-      id: row.id,
-      title: row.title,
-      elementIds: row.element_ids ?? [],
-      programIds: row.program_ids ?? [],
-      createdAt: row.created_at,
-      isSubprogram: row.is_subprogram,
-      createdBy: row.created_by,
-      archived: row.archived,
-      videoUrl: row.video_url,
-      printProgramForeword: row.print_program_foreword,
-      printProgramEpitaph: row.print_program_epitaph,
-      locked: row.locked,
-    }));
+    const programs = (rows as ProgramRow[]).map(mapProgramRow);
     return NextResponse.json({ programs });
   } catch (error) {
-    console.error('Failed to load recent programs:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({
-      error: 'Failed to load recent programs',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined,
-    }, { status: 500 });
+    return serverError('Failed to load recent programs', error);
   }
 }

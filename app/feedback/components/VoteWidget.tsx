@@ -3,17 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import Tooltip from '@/app/components/Tooltip';
-
-// Public vote record - user_id is never sent from API for privacy
-type VoteRecord = {
-  id: string;
-  weight: number;
-  type: string;
-  versionId: string;
-  songId: string;
-  createdAt: string;
-  category: string;
-};
+import VoteDot from './VoteDot';
+import type { FeedbackVote, VoteRecord } from '../types';
 
 type VoteOption = {
   weight: number;
@@ -35,13 +26,7 @@ export const voteOptions: Record<string, VoteOption[]> = {
   ],
 };
 
-export type PreloadedVote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  created_at: string;
-};
+export type PreloadedVote = FeedbackVote;
 
 export type VoteWidgetProps = {
   versionId: string;
@@ -233,19 +218,7 @@ const VoteDots = ({votes, isLoading}: {votes: VoteRecord[]; isLoading: boolean})
   }
   return (
     <>
-      {votes.map((vote) => {
-        const size = Math.abs(vote.weight) === 3 ? 6 : 3;
-        const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : '#9ca3af';
-        const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
-        return (
-          <Tooltip key={vote.id} content={tooltip}>
-            <span
-              className="inline-block rounded-full"
-              style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-            />
-          </Tooltip>
-        );
-      })}
+      {votes.map((vote) => <VoteDot key={vote.id} vote={vote} size={6} negativeColor="#9ca3af" placement="top-start" />)}
     </>
   );
 };
