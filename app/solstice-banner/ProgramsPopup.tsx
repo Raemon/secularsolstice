@@ -12,7 +12,7 @@ export const ProgramsPopup = ({programs, city, screenCoords, onClose}: {
 }) => {
   const popupRef = useRef<HTMLDivElement>(null);
   const [triangleStyle, setTriangleStyle] = useState<React.CSSProperties>({});
-  const bgColor = '#11101b';
+  const bgColor = '#22212c';
 
   const { refs, floatingStyles, placement: actualPlacement } = useFloating({
     placement: 'right',

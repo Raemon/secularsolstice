@@ -131,7 +131,7 @@ const HomePage = ({ initialSongs, initialPrograms, initialSolsticeEvents, homeCo
       </div>
     </div>
     <GlobeBanner layout="sidebar" dataSource={globeDataSource} events={solsticeEvents} programs={programLocations} />
-    <div className="hidden lg:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
+    <div className="hidden min-[1100px]:block fixed bottom-2 right-0 w-[50vw] z-[1] text-center text-gray-400">
       <button onClick={() => setGlobeDataSource('programs')} className={`${globeDataSource === 'programs' ? 'underline' : 'opacity-75'} text-2xs tracking-wider mr-3`}>PROGRAMS</button>
       <button onClick={() => setGlobeDataSource('lesswrong-events')} className={`${globeDataSource === 'lesswrong-events' ? 'underline' : 'opacity-75'} text-2xs tracking-wider`}>EVENTS</button>
     </div>
