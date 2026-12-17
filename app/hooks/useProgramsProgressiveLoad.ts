@@ -1,6 +1,7 @@
 'use client';
 
 import type { Program } from '../programs/types';
+import { fetchList } from '@/lib/fetchJson';
 import { createProgressiveLoadCache, useProgressiveLoad, type FetchOptions } from './useProgressiveLoad';
 
 const INITIAL_BATCH_SIZE = 20;
@@ -23,9 +24,7 @@ const fetchPrograms = async (limit: number, offset: number, signal: AbortSignal,
   if (limit > 0) params.set('limit', String(limit));
   if (offset > 0) params.set('offset', String(offset));
   if (bypassCache) params.set('t', String(Date.now()));
-  const res = await fetch(`/api/programs?${params}`, { signal, cache: bypassCache ? 'no-store' : 'default' });
-  if (!res.ok) throw new Error(`Failed to fetch programs: ${res.status}`);
-  return (await res.json()).programs;
+  return fetchList<Program>(`/api/programs?${params}`, 'programs', { signal, cache: bypassCache ? 'no-store' : 'default' });
 };
 
 const useProgramsProgressiveLoad = (): UseProgramsProgressiveLoadResult => {

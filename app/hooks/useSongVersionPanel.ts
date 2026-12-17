@@ -42,7 +42,6 @@ const useSongVersionPanel = () => {
     } catch (err) {
       if (isStale()) return null;
       console.error('Error loading version details:', err);
-      setPreviousVersions([]);
       if (options?.onError) {
         options.onError(err instanceof Error ? err.message : 'Failed to load version');
       }

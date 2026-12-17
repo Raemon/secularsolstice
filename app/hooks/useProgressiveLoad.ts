@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { requireArray } from '@/lib/fetchJson';
 
 export type FetchOptions = { bypassCache: boolean };
 
@@ -86,11 +87,14 @@ export const useProgressiveLoad = <T>({
     setLoadingMore(false);
     setHasMore(true);
 
+    // A refetch keeps what's shown until the full list replaces it, so a failure loses nothing.
+    const keepShown = (cache?.items.length ?? 0) > 0 || (bypassCache && itemsRef.current.length > 0);
+
     try {
-      // Quick first batch, unless a cached/seeded list is already on screen.
-      if (!(cache && cache.items.length > 0)) {
+      // Quick first batch, unless a list is already on screen.
+      if (!keepShown) {
         setLoading(true);
-        const initialBatch = await fetchItems(initialLimit, 0, signal, opts);
+        const initialBatch = requireArray<T>(await fetchItems(initialLimit, 0, signal, opts));
         if (signal.aborted) return;
         setItems(trackIds(initialBatch, true));
         setCurrentOffset(initialBatch.length);
@@ -102,7 +106,7 @@ export const useProgressiveLoad = <T>({
       }
 
       setLoadingMore(true);
-      const expanded = await fetchItems(fetchAll ? 0 : expandedLimit, 0, signal, opts);
+      const expanded = requireArray<T>(await fetchItems(fetchAll ? 0 : expandedLimit, 0, signal, opts));
       if (signal.aborted) return;
       setItems(trackIds(expanded, true));
       setCurrentOffset(expanded.length);
@@ -130,7 +134,7 @@ export const useProgressiveLoad = <T>({
     setError(null);
     try {
       const pageSize = expandedLimit - initialLimit;
-      const nextBatch = await fetchItems(pageSize, currentOffset, signal, { bypassCache: false });
+      const nextBatch = requireArray<T>(await fetchItems(pageSize, currentOffset, signal, { bypassCache: false }));
       if (signal.aborted) return;
       setItems([...itemsRef.current, ...trackIds(nextBatch, false)]);
       setCurrentOffset(prev => prev + nextBatch.length);

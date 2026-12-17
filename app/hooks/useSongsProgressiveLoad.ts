@@ -1,6 +1,7 @@
 'use client';
 
 import type { Song } from '../songs/types';
+import { fetchList } from '@/lib/fetchJson';
 import { createProgressiveLoadCache, useProgressiveLoad, type FetchOptions } from './useProgressiveLoad';
 
 const INITIAL_BATCH_SIZE = 20;
@@ -25,9 +26,7 @@ const fetchSongs = async (limit: number, offset: number, signal: AbortSignal, { 
   const params = new URLSearchParams(limit > 0 ? { limit: String(limit) } : { offset: String(offset) });
   params.set('includeArchived', '1');
   if (bypassCache) params.set('t', String(Date.now()));
-  const res = await fetch(`/api/songs?${params}`, { signal, cache: bypassCache ? 'no-store' : 'default' });
-  if (!res.ok) throw new Error(`Failed to fetch songs: ${res.status}`);
-  return (await res.json()).songs;
+  return fetchList<Song>(`/api/songs?${params}`, 'songs', { signal, cache: bypassCache ? 'no-store' : 'default' });
 };
 
 const useSongsProgressiveLoad = (seed?: Song[]): UseSongsProgressiveLoadResult => {

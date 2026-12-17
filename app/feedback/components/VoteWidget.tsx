@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import Tooltip from '@/app/components/Tooltip';
+import { requireArray } from '@/lib/fetchJson';
 import VoteDot from './VoteDot';
 import type { FeedbackVote, VoteRecord } from '../types';
 
@@ -57,7 +58,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
         throw new Error('Failed to load votes');
       }
       const data = await response.json();
-      const fetchedVotes = data.votes || [];
+      const fetchedVotes = requireArray<VoteRecord>(data.votes);
       setVotes(fetchedVotes);
       setCurrentUserVote(data.currentUserVote || null);
     } catch (err) {
@@ -118,7 +119,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
         }
 
         const data = await response.json();
-        setVotes(data.votes || []);
+        if (Array.isArray(data.votes)) setVotes(data.votes);
         setCurrentUserVote(data.currentUserVote || null);
       } catch (err) {
         console.error('Failed to delete vote:', err);
@@ -163,7 +164,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       }
 
       const data = await response.json();
-      setVotes(data.votes || []);
+      if (Array.isArray(data.votes)) setVotes(data.votes);
       setCurrentUserVote(data.currentUserVote || null);
     } catch (err) {
       console.error('Failed to save vote:', err);

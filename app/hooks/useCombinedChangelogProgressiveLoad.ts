@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react';
 import { ChangelogVersion } from './useChangelogProgressiveLoad';
 import { ProgramChangelogVersion } from './useProgramChangelogProgressiveLoad';
 import { useProgressiveLoad } from './useProgressiveLoad';
+import { fetchList } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 const FULL_BATCH_SIZE = 500;
@@ -41,11 +42,8 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     const cursor = offset === 0 ? { song: 0, program: 0 } : cursorsRef.current.get(offset);
     if (!cursor) throw new Error('Changelog paging out of sync; reload to continue');
     const exclude = excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '';
-    const get = async <V,>(path: string, streamOffset: number): Promise<V[]> => {
-      const res = await fetch(`/api/${path}?limit=${limit}&offset=${streamOffset}${exclude}`, { signal });
-      if (!res.ok) throw new Error(`Failed to fetch ${path}: ${res.status}`);
-      return (await res.json()).versions;
-    };
+    const get = <V,>(path: string, streamOffset: number) =>
+      fetchList<V>(`/api/${path}?limit=${limit}&offset=${streamOffset}${exclude}`, 'versions', { signal, cache: 'default' });
     const [songs, programs] = await Promise.all([
       get<ChangelogVersion>('changelog', cursor.song),
       get<ProgramChangelogVersion>('program-changelog', cursor.program),
