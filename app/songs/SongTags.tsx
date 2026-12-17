@@ -5,6 +5,7 @@ import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
+import { sectionHeadingClass } from './sectionHeadingClass';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
@@ -142,7 +143,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="flex flex-wrap items-center gap-2">
       {tags.map(tag => (
         <span key={tag} className="text-sm lg:text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
           {tag}
@@ -175,5 +176,13 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
     </div>
   );
 };
+
+// The labeled Tags section on a song page, above its comments.
+export const SongTagsSection = ({songId, tags}: {songId: string; tags: string[]}) => (
+  <div className="mt-16">
+    <h3 className={`${sectionHeadingClass} mb-2`}>Tags</h3>
+    <SongTags songId={songId} initialTags={tags} />
+  </div>
+);
 
 export default SongTags;

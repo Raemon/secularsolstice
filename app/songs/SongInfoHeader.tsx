@@ -1,13 +1,11 @@
 'use client';
 
-import SongTags from './SongTags';
 import SongTitle from './SongTitle';
 import BackToSongsButton from './BackToSongsButton';
 
-const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false, hideCloseOnMobile = false}: {
+const SongInfoHeader = ({songId, title, onClose, disableClose = false, hideCloseOnMobile = false}: {
   songId?: string;
   title: string;
-  tags?: string[];
   onClose: () => void;
   disableClose?: boolean;
   hideCloseOnMobile?: boolean;
@@ -18,7 +16,6 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
         <BackToSongsButton onClick={onClose} disabled={disableClose} hideOnMobile={hideCloseOnMobile} />
         <SongTitle songId={songId} title={title} />
       </h2>
-      <SongTags songId={songId} initialTags={tags} />
     </>
   );
 };
