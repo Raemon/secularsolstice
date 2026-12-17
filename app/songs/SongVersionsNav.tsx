@@ -9,7 +9,6 @@ import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
-import { sectionHeadingClass } from './sectionHeadingClass';
 import FilenameLabel from './FilenameLabel';
 import ShowArchivedButton from '../components/ShowArchivedButton';
 
@@ -118,8 +117,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
   const rows = showArchived ? allRows : allRows.filter(v => !v.listArchived);
 
   return (
-    <nav aria-labelledby="song-versions-heading" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
-      <h3 id="song-versions-heading" className={`${sectionHeadingClass} mb-2`}>Versions</h3>
+    <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
       <ul className="flex flex-col w-fit max-w-full">
         {rows.map(version => (
           <VersionRow
