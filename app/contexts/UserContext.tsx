@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { usePathname } from 'next/navigation';
 import { User } from '@/app/user/types';
 import { generateUsername } from '@/lib/usernameGenerator';
+import { stored, store } from '@/lib/storage';
 
 type UserContextType = {
   user: User | null;
@@ -41,7 +42,7 @@ let guestCreation: Promise<User | null> | null = null;
 
 const createGuestUser = async (): Promise<User | null> => {
   try {
-    const existingUsername = localStorage.getItem('userName');
+    const existingUsername = stored('userName');
     let usernameToUse = existingUsername || generateUsername();
     let response = await fetch('/api/users', {
       method: 'POST',
@@ -83,11 +84,11 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
         const response = await fetch('/api/users/session', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ legacyGuestId: localStorage.getItem(LEGACY_USER_ID_KEY) }),
+          body: JSON.stringify({ legacyGuestId: stored(LEGACY_USER_ID_KEY) }),
         });
         if (response.ok) {
           const { user: userData } = await response.json();
-          localStorage.removeItem(LEGACY_USER_ID_KEY);
+          store(LEGACY_USER_ID_KEY, null);
           setUser(userData);
           setUserNameState(userData?.username || '');
           setInitialized(true);
@@ -114,7 +115,7 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
       setUser(newUser);
       setUserNameState(newUser.username || '');
       if (newUser.username) {
-        localStorage.setItem('userName', newUser.username);
+        store('userName', newUser.username);
       }
     });
   }, [initialized, user, loading, pathname]);
@@ -128,14 +129,14 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     setUser(newUser);
     setUserNameState(newUser.username || '');
     if (newUser.username) {
-      localStorage.setItem('userName', newUser.username);
+      store('userName', newUser.username);
     }
   };
 
   const logout = async () => {
     const response = await fetch('/api/users/session', { method: 'DELETE' });
     if (!response.ok) return;
-    localStorage.removeItem('userName');
+    store('userName', null);
     setUser(null);
     setUserNameState('');
     window.location.reload();

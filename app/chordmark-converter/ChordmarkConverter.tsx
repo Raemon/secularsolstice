@@ -7,6 +7,7 @@ import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './Ch
 import ChordmarkEditor from './ChordmarkEditor';
 import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import PageTitle from '../components/PageTitle';
+import { stored, store } from '@/lib/storage';
 
 const ChordmarkConverter = () => {
   const [inputText, setInputText] = useState('');
@@ -16,7 +17,7 @@ const ChordmarkConverter = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('chordmark-converter-input');
+    const saved = stored('chordmark-converter-input');
     if (saved) {
       setInputText(saved);
       setDebouncedInputText(saved);
@@ -26,7 +27,7 @@ const ChordmarkConverter = () => {
   // Save to localStorage when inputText changes
   useEffect(() => {
     if (inputText) {
-      localStorage.setItem('chordmark-converter-input', inputText);
+      store('chordmark-converter-input', inputText);
     }
   }, [inputText]);
 
