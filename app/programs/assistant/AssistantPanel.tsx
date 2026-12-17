@@ -10,7 +10,7 @@ import Tooltip from '../../components/Tooltip';
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import { ASK_EFFORTS, ASK_MODELS, AskEffort, AskEvent, AskModel, AssistantContext, DEFAULT_INSTRUCTIONS, DEFAULT_SEARCH_MODEL, INSTRUCTIONS_KEY, ToolRun } from './protocol';
-import { stored, store } from './storage';
+import { stored, store } from '@/lib/storage';
 
 const ROUTE = '/api/assistant';
 const MODEL_KEY = 'program-assistant-model';

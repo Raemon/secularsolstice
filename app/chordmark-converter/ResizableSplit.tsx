@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { segmentButtonClass } from '../components/toolbarButtonClass';
+import { stored, store } from '@/lib/storage';
 
 const DEFAULT_SPLIT = 50;
 const MIN_SPLIT = 20;
@@ -12,11 +13,11 @@ const clampSplit = (split: number) => Math.min(MAX_SPLIT, Math.max(MIN_SPLIT, sp
 const useStoredSplit = (storageKey: string) => {
   const [split, setSplit] = useState(DEFAULT_SPLIT);
   useEffect(() => {
-    const stored = Number(window.localStorage.getItem(storageKey));
-    if (stored) setSplit(clampSplit(stored));
+    const saved = Number(stored(storageKey));
+    if (saved) setSplit(clampSplit(saved));
   }, [storageKey]);
   const saveSplit = (value: number) => {
-    try { window.localStorage.setItem(storageKey, String(value)); } catch { /* storage unavailable */ }
+    store(storageKey, String(value));
   };
   return { split, setSplit, saveSplit };
 };

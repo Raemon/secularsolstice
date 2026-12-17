@@ -11,6 +11,7 @@ import { extractChordEvents } from './chordUtils';
 import ChordmarkContent from './ChordmarkContent';
 import { CHORDMARK_STYLES } from './chordmarkStyles';
 import ViewModeSelect from '../components/ViewModeSelect';
+import { stored, store } from '@/lib/storage';
 
 export { CHORDMARK_STYLES } from './chordmarkStyles';
 
@@ -245,7 +246,7 @@ const ChordmarkRenderer = ({
 }) => {
   const [mode, setMode] = useState<ChordmarkViewMode>(() => {
     if (typeof window === 'undefined') return defaultMode;
-    const saved = localStorage.getItem('chordmark-view-mode');
+    const saved = stored('chordmark-view-mode');
     if (saved && VIEW_MODES.some(viewMode => viewMode.id === saved)) {
       return saved as ChordmarkViewMode;
     }
@@ -254,7 +255,7 @@ const ChordmarkRenderer = ({
   const [transposeSteps, setTransposeSteps] = useState(initialTranspose);
   
   useEffect(() => {
-    localStorage.setItem('chordmark-view-mode', mode);
+    store('chordmark-view-mode', mode);
   }, [mode]);
   
   useEffect(() => {

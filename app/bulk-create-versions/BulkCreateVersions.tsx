@@ -13,6 +13,7 @@ import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
 import type { PreviewItem } from './types';
 import { primaryButtonClass } from '../components/toolbarButtonClass';
+import { stored, store } from '@/lib/storage';
 
 type DiffModalState = {
   open: boolean;
@@ -35,7 +36,7 @@ const BulkCreateVersions = () => {
   const [diffModal, setDiffModal] = useState<DiffModalState>({ open: false, oldText: '', newText: '', oldLabel: '', newLabel: '', title: '' });
 
   useEffect(() => {
-    const saved = localStorage.getItem(LOCALSTORAGE_KEY);
+    const saved = stored(LOCALSTORAGE_KEY);
     if (saved) {
       setInitialContent(saved);
       setHtmlContent(saved);
@@ -44,7 +45,7 @@ const BulkCreateVersions = () => {
 
   useEffect(() => {
     if (htmlContent) {
-      localStorage.setItem(LOCALSTORAGE_KEY, htmlContent);
+      store(LOCALSTORAGE_KEY, htmlContent);
     }
   }, [htmlContent]);
 
