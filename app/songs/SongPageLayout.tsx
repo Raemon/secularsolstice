@@ -22,7 +22,7 @@ const SongPageLayout = ({songId, title, nav, disableClose = false, children}: {
           disableClose={disableClose}
           hideCloseOnMobile
         />
-        <div className="mt-8">{nav}</div>
+        <div className="mt-12">{nav}</div>
         {children}
       </main>
     </div>

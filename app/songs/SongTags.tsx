@@ -5,7 +5,6 @@ import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
-import { sectionHeadingClass } from './sectionHeadingClass';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
@@ -177,10 +176,9 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   );
 };
 
-// The labeled Tags section on a song page, above its comments.
+// The Tags section on a song page, above its comments.
 export const SongTagsSection = ({songId, tags}: {songId: string; tags: string[]}) => (
   <div className="mt-16">
-    <h3 className={`${sectionHeadingClass} mb-2`}>Tags</h3>
     <SongTags songId={songId} initialTags={tags} />
   </div>
 );

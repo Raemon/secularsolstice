@@ -126,7 +126,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
         </div>
       )}
       {!hideHistory && songId && (
-        <div className="mt-16 pt-4 border-t border-white/15 min-w-0 max-w-full overflow-hidden">
+        <div className="mt-16 pt-4 min-w-0 max-w-full overflow-hidden">
           <h3 className={`${sectionHeadingClass} mb-2`}>History</h3>
           <SongChangelogList songId={songId} filename={version.label} compact />
         </div>
