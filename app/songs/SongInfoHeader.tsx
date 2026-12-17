@@ -1,15 +1,13 @@
 'use client';
 
 import { useState } from 'react';
-import SongTags from './SongTags';
 import SongTitle from './SongTitle';
 import { useUser } from '../contexts/UserContext';
 import BackToSongsButton from './BackToSongsButton';
 
-const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false, hideCloseOnMobile = false, onArchive}: {
+const SongInfoHeader = ({songId, title, onClose, disableClose = false, hideCloseOnMobile = false, onArchive}: {
   songId?: string;
   title: string;
-  tags?: string[];
   onClose: () => void;
   disableClose?: boolean;
   hideCloseOnMobile?: boolean;
@@ -52,7 +50,6 @@ const SongInfoHeader = ({songId, title, tags = [], onClose, disableClose = false
           </button>
         )} */}
       </h2>
-      <SongTags songId={songId} initialTags={tags} />
     </>
   );
 };
