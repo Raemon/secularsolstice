@@ -232,12 +232,14 @@ export const latestVersionPerLabelCte = () => sql`
   order by song_id, label, created_at desc
 `;
 
-export const getCurrentVersionForLabel = async (songId: string, label: string): Promise<CurrentVersionSummary | null> => {
+// The newest version of the file (a song's label) that the given version belongs to.
+export const getCurrentVersionOfFile = async (versionId: string): Promise<CurrentVersionSummary | null> => {
   const rows = await sql`
-    select id, created_at as "createdAt", created_by as "createdBy", list_archived as "listArchived"
-    from song_versions
-    where song_id = ${songId} and label = ${label} and archived = false
-    order by created_at desc
+    select cur.id, cur.label, cur.created_at as "createdAt", cur.created_by as "createdBy", cur.list_archived as "listArchived"
+    from song_versions v
+    join song_versions cur on cur.song_id = v.song_id and cur.label = v.label and cur.archived = false
+    where v.id = ${versionId} and v.archived = false
+    order by cur.created_at desc
     limit 1
   `;
   return (rows[0] as CurrentVersionSummary | undefined) ?? null;
@@ -557,20 +559,11 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
   return newVersion;
 };
 
-// Saves always continue the newest version of a file, even if the client started from an older or stale one.
-export const resolveCurrentParentId = async (previousVersionId: string): Promise<string> => {
-  const previous = await getVersionByIdWithoutContent(previousVersionId);
-  if (!previous) return previousVersionId;
-  const current = await getCurrentVersionForLabel(previous.songId, previous.label);
-  return current?.id ?? previousVersionId;
-};
-
 // Copies an old version forward as the newest version of its file; nothing is overwritten.
 export const restoreVersion = async (versionId: string, createdBy: string): Promise<SongVersionRecord> => {
-  const old = await getVersionById(versionId);
-  if (!old) throw new Error(`Version ${versionId} not found`);
-  const current = await getCurrentVersionForLabel(old.songId, old.label);
-  if (!current || current.id === old.id) throw new Error('This is already the current version');
+  const [old, current] = await Promise.all([getVersionById(versionId), getCurrentVersionOfFile(versionId)]);
+  if (!old || !current) throw new Error(`Version ${versionId} not found`);
+  if (current.id === old.id) throw new Error('This is already the current version');
   const restored = await createVersionWithLineage({
     songId: old.songId,
     label: old.label,

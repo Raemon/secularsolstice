@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { createVersionWithLineage, getVersionById, mergeVersionRenderedContent, resolveCurrentParentId } from '@/lib/songsRepository';
+import { createVersionWithLineage, getCurrentVersionOfFile, mergeVersionRenderedContent } from '@/lib/songsRepository';
 import { processVersionLilypondIfNeeded } from '@/lib/savedConversions';
 import type { RenderedContent } from '@/lib/songsRepository';
 import { authorOf } from '@/lib/adminAuth';
@@ -26,12 +26,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'blobUrl must be a file uploaded to this site' }, { status: 400 });
     }
 
-    // Clients that don't send listArchived (assistant tools, bulk create) keep the archive status of the file they're editing
-    const inheritListArchived = async () => {
-      if (!previousVersionId) return false;
-      const previous = await getVersionById(previousVersionId);
-      return previous !== null && previous.label === label && previous.listArchived;
-    };
+    // A save under the same label continues the newest version of that file, even if the client started from an
+    // older or stale one. Under a different label it starts a new file from the version the client named.
+    const current = previousVersionId ? await getCurrentVersionOfFile(previousVersionId) : null;
+    const currentOfSameFile = current?.label === label ? current : null;
 
     const newVersion = await createVersionWithLineage({
       songId,
@@ -41,10 +39,11 @@ export async function POST(request: Request) {
       slidesMovieUrl: slidesMovieUrl ?? null,
       slideMovieStart: slideMovieStart ?? null,
       playMovieAudio: playMovieAudio ?? false,
-      listArchived: listArchived ?? await inheritListArchived(),
+      // Clients that don't send listArchived (assistant tools, bulk create) keep the archive status of the file they're editing
+      listArchived: listArchived ?? currentOfSameFile?.listArchived ?? false,
       bpm: bpm ?? null,
       transpose: transpose ?? null,
-      previousVersionId: previousVersionId ? await resolveCurrentParentId(previousVersionId) : null,
+      previousVersionId: currentOfSameFile?.id ?? previousVersionId ?? null,
       createdBy,
       slideCredits: slideCredits ?? null,
       programCredits: programCredits ?? null,

@@ -88,8 +88,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
     }
   }, [saveProgramStructure]);
 
-  const handleVersionCreated = useCallback(async (newVersion: SongVersion) => {
-    const oldVersionId = newVersion.previousVersionId;
+  const handleVersionCreated = useCallback(async (newVersion: SongVersion, oldVersionId: string | null) => {
     if (oldVersionId && selectedProgramId) {
       await replaceVersionInPrograms(selectedProgramId, oldVersionId, newVersion.id).catch((err) => console.error('Failed to point program at new version:', err));
     }
