@@ -34,7 +34,7 @@ export const listVotesForVersion = async (versionId: string, category?: string):
       created_at as "createdAt",
       category
     from votes
-    where version_id = ${versionId}
+    where version_id = ${versionId} and retracted_at is null
       ${category ? sql`and category = ${category}` : sql``}
     order by created_at asc
   `;
@@ -49,18 +49,21 @@ export const upsertVote = async (params: { versionId: string; songId: string; us
       set weight = excluded.weight,
           type = excluded.type,
           song_id = excluded.song_id,
-          created_at = now()
+          created_at = now(),
+          retracted_at = null
     returning id, weight, type, version_id as "versionId", song_id as "songId", created_at as "createdAt", category
   `;
   return (rows as VoteRecord[])[0];
 };
 
-export const deleteVote = async (versionId: string, userId: string, category: string): Promise<void> => {
+/** Takes a vote back. Its row stays, marked retracted and left out of every count; voting again brings it back. */
+export const retractVote = async (versionId: string, userId: string, category: string): Promise<void> => {
   await sql`
-    delete from votes
+    update votes set retracted_at = now()
     where version_id = ${versionId}
       and user_id = ${userId}
       and category = ${category}
+      and retracted_at is null
   `;
 };
 
@@ -78,6 +81,7 @@ export const getVotesSummary = async (versionId: string, category?: string, curr
       from votes
       where version_id = ${versionId}
         and user_id = ${currentUserId}
+        and retracted_at is null
         ${category ? sql`and category = ${category}` : sql``}
       limit 1
     `;

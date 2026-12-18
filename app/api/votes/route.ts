@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getVotesSummary, upsertVote, deleteVote } from '@/lib/votesRepository';
+import { getVotesSummary, upsertVote, retractVote } from '@/lib/votesRepository';
 import { fileArchivedSql, getVersionById, visibleDraftsFilter } from '@/lib/songsRepository';
 import sql from '@/lib/db';
 import { getSessionUser, getSessionUserId } from '@/lib/session';
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
         FROM votes v
         JOIN song_versions sv ON v.version_id = sv.id
         JOIN songs s ON sv.song_id = s.id
-        WHERE NOT ${fileArchivedSql(sql`sv`)} AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
+        WHERE v.retracted_at IS NULL AND NOT ${fileArchivedSql(sql`sv`)} AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
         ORDER BY v.created_at DESC
       `;
       return NextResponse.json(result);
@@ -113,14 +113,14 @@ export async function DELETE(request: Request) {
       return NextResponse.json({ error: 'category is invalid' }, { status: 400 });
     }
 
-    await deleteVote(versionId, userId, category);
+    await retractVote(versionId, userId, category);
 
     // Pass userId to get user's vote status
     const summary = await getVotesSummary(versionId, category, userId);
     return NextResponse.json(summary);
   } catch (error) {
-    console.error('Failed to delete vote:', error);
-    return NextResponse.json({ error: 'Failed to delete vote' }, { status: 500 });
+    console.error('Failed to retract vote:', error);
+    return NextResponse.json({ error: 'Failed to remove vote' }, { status: 500 });
   }
 }
 
