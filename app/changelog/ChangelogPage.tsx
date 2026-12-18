@@ -9,7 +9,7 @@ import PageTitle from '../components/PageTitle';
 const ChangelogPage = () => {
   const [hideImport, setHideImport] = useState(true);
   const { items, loading, loadingMore, error, hasMore, loadMore } = useCombinedChangelogProgressiveLoad(
-    hideImport ? 'secularsolstice-import' : undefined
+    { excludeUsername: hideImport ? 'secularsolstice-import' : undefined }
   );
 
   if (loading) return <div className="p-4 text-gray-400">Loading changelog...</div>;

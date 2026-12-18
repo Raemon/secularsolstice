@@ -20,7 +20,7 @@ type UseCombinedChangelogResult = {
   loadMore: () => Promise<void>;
 };
 
-const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombinedChangelogResult => {
+const useCombinedChangelogProgressiveLoad = ({ username, excludeUsername }: { username?: string; excludeUsername?: string } = {}): UseCombinedChangelogResult => {
   const [items, setItems] = useState<CombinedChangelogItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -32,12 +32,13 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
   const [programHasMore, setProgramHasMore] = useState(true);
   const abortControllerRef = useRef<AbortController | null>(null);
   const loadedIdsRef = useRef<Set<string>>(new Set());
-  const excludeParam = excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '';
+  const filterParams = (username ? `&username=${encodeURIComponent(username)}` : '')
+    + (excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '');
 
   const fetchBoth = useCallback(async (limit: number, sOffset: number, pOffset: number, signal: AbortSignal) => {
     const [songRes, programRes] = await Promise.all([
-      fetch(`/api/changelog?limit=${limit}&offset=${sOffset}${excludeParam}`, { signal }),
-      fetch(`/api/program-changelog?limit=${limit}&offset=${pOffset}${excludeParam}`, { signal }),
+      fetch(`/api/changelog?limit=${limit}&offset=${sOffset}${filterParams}`, { signal }),
+      fetch(`/api/program-changelog?limit=${limit}&offset=${pOffset}${filterParams}`, { signal }),
     ]);
     if (!songRes.ok) throw new Error(`Failed to fetch song changelog: ${songRes.status}`);
     if (!programRes.ok) throw new Error(`Failed to fetch program changelog: ${programRes.status}`);
@@ -47,7 +48,7 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
       songs: songData.versions as ChangelogVersion[],
       programs: programData.versions as ProgramChangelogVersion[],
     };
-  }, [excludeParam]);
+  }, [filterParams]);
 
   const mergeAndSort = useCallback((songs: ChangelogVersion[], programs: ProgramChangelogVersion[]): CombinedChangelogItem[] => {
     const combined: CombinedChangelogItem[] = [
@@ -124,8 +125,8 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
     try {
       const pageSize = FULL_BATCH_SIZE - INITIAL_BATCH_SIZE;
       const [songRes, programRes] = await Promise.all([
-        songHasMore ? fetch(`/api/changelog?limit=${pageSize}&offset=${songOffset}${excludeParam}`, { signal }) : Promise.resolve(null),
-        programHasMore ? fetch(`/api/program-changelog?limit=${pageSize}&offset=${programOffset}${excludeParam}`, { signal }) : Promise.resolve(null),
+        songHasMore ? fetch(`/api/changelog?limit=${pageSize}&offset=${songOffset}${filterParams}`, { signal }) : Promise.resolve(null),
+        programHasMore ? fetch(`/api/program-changelog?limit=${pageSize}&offset=${programOffset}${filterParams}`, { signal }) : Promise.resolve(null),
       ]);
 
       let newSongs: ChangelogVersion[] = [];
@@ -162,7 +163,7 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
       setError(err instanceof Error ? err.message : 'An error occurred');
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, songOffset, programOffset, songHasMore, programHasMore, mergeAndSort, excludeParam]);
+  }, [loadingMore, hasMore, songOffset, programOffset, songHasMore, programHasMore, mergeAndSort, filterParams]);
 
   useEffect(() => {
     load();
