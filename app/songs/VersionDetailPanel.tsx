@@ -53,17 +53,20 @@ export type VersionDetailBodyProps = {
   onFormChange?: (updates: Partial<VersionForm>) => void;
   onSubmitVersion?: () => void;
   onArchiveVersion?: () => void;
+  notice?: React.ReactNode;
+  editNotice?: React.ReactNode;
 };
 
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
-export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], draft, songCreatedBy, onDraftChange, hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
+export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], draft, songCreatedBy, onDraftChange, hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, notice, editNotice}: VersionDetailBodyProps) => {
   const { loading, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (isCreatingVersion && newVersionForm) {
     return (
       <div className="mt-16">
+        {editNotice}
         <CreateVersionForm
           form={newVersionForm}
           onFormChange={onFormChange ?? (() => {})}
@@ -121,6 +124,8 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           </div>
         </div>
       </div>
+      {notice}
+      {error && <div className="mb-4 text-sm text-red-400">{error}</div>}
       <VersionContent version={version} />
       {songId && <SongTagsSection songId={songId} tags={tags} draft={draft} createdBy={songCreatedBy} onDraftChange={onDraftChange} />}
       {!hideComments && songId && version.id && version.id !== 'new' && (
@@ -131,7 +136,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
       {!hideHistory && songId && (
         <div className="mt-16 pt-4 min-w-0 max-w-full overflow-hidden">
           <h3 className={`${sectionHeadingClass} mb-2`}>History</h3>
-          <SongChangelogList songId={songId} filename={version.label} compact />
+          <SongChangelogList songId={songId} filename={version.label} viewingVersionId={version.id} compact />
         </div>
       )}
     </div>

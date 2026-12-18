@@ -18,6 +18,9 @@ type ProgramEditPanelProps = {
 
 const ProgramEditPanel = ({ programId, onClose }: ProgramEditPanelProps) => {
   const program = useProgram(programId);
+  const { cacheProgram } = useProgramData();
+  // Restoring a version re-snapshots the form from the restored program.
+  const [restoreCount, setRestoreCount] = useState(0);
   if (!program) {
     return (
       <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-4xl mx-auto">
@@ -25,7 +28,16 @@ const ProgramEditPanel = ({ programId, onClose }: ProgramEditPanelProps) => {
       </div>
     );
   }
-  return <ProgramEditForm key={programId} program={program} onClose={onClose} />;
+  const handleRestored = (restored: Program) => {
+    cacheProgram(restored);
+    setRestoreCount((count) => count + 1);
+  };
+  return (
+    <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-2xl mx-auto overflow-x-hidden">
+      <ProgramEditForm key={`${programId}:${restoreCount}`} program={program} onClose={onClose} />
+      <ProgramChangelogList programId={programId} canRestore={!program.locked} onRestored={handleRestored} />
+    </div>
+  );
 };
 
 // Snapshot on open so background refreshes don't clobber typing.
@@ -83,7 +95,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const fieldsDisabled = program.locked;
 
   return (
-    <div className="md:pl-4 w-full lg:p-20 relative xl:max-w-2xl mx-auto overflow-x-hidden">
+    <>
       <h2 className="font-georgia sm:-ml-8 text-4xl my-8 sm:mt-0 flex items-center gap-3 text-balance">
         <button onClick={onClose} className="hidden sm:block text-gray-400 hover:text-gray-400">
           <ChevronLeftIcon />
@@ -144,8 +156,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className={secondaryButtonClass}>{saving ? 'Saving...' : 'Save'}</button>
         {error && <div className="text-red-400">{error}</div>}
       </div>
-      <ProgramChangelogList programId={programId} />
-    </div>
+    </>
   );
 };
 

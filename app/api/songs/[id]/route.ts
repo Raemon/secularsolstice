@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
-import { getSongWithVersions, updateSongTags, updateSongTitle, archiveSong, setSongDraft, getSongById } from '@/lib/songsRepository';
+import { getSongById, getSongWithVersions, updateSongTags, updateSongTitle, archiveSong, setSongDraft } from '@/lib/songsRepository';
 import { getSessionUser } from '@/lib/session';
-import { isOwnerOrAdmin } from '@/lib/programAuth';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 import { serverError } from '@/lib/apiErrors';
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
@@ -26,6 +26,11 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
     if (title !== undefined) {
       if (typeof title !== 'string' || !title.trim()) {
         return NextResponse.json({ error: 'title must be a non-empty string' }, { status: 400 });
+      }
+      const song = await getSongById(params.id);
+      if (!song) return NextResponse.json({ error: 'Song not found' }, { status: 404 });
+      if (!isOwnerOrAdmin(song, await getSessionUser(request))) {
+        return NextResponse.json({ error: 'Only the song\'s creator or an admin can rename it' }, { status: 403 });
       }
       const updatedSong = await updateSongTitle(params.id, title.trim());
       return NextResponse.json({ song: updatedSong });

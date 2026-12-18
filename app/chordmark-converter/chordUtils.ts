@@ -20,7 +20,7 @@ const transposeChord = (chordSymbol: string, semitones: number): string => {
     // Check if parsing was successful (parsed.input exists on successful parse)
     if (!parsed || !('input' in parsed)) return chordSymbol;
     
-    const renderTransposed = chordRendererFactory({ transposeValue: semitones });
+    const renderTransposed = chordRendererFactory({ transposeValue: semitones, useShortNamings: true });
     const transposed = renderTransposed(parsed);
     return transposed ? `${transposed}${dots}` : chordSymbol;
   } catch (err) {
@@ -39,16 +39,14 @@ export const chordToNotes = (chordSymbol: string, octaveOffset: number = 0): str
   // Handle slash chords - use the bass note
   let symbol = cleanedSymbol;
   let bassNote: string | null = null;
-  if (chordSymbol.includes('/')) {
-    const parts = chordSymbol.split('/');
+  if (cleanedSymbol.includes('/')) {
+    const parts = cleanedSymbol.split('/');
     symbol = parts[0];
     bassNote = parts[1];
   }
   
   // Use Chord.notes() to get the actual note names for the chord
-  console.log('symbol', symbol);
   const chordNotes = Chord.notes(symbol);
-  console.log('chordNotes', chordNotes);
   if (!chordNotes || chordNotes.length === 0) {
     // Try with just the root if chord parsing fails
     const rootMatch = symbol.match(/^([A-G][#b]?)/);

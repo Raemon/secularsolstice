@@ -29,7 +29,7 @@ const getId = (item: CombinedChangelogItem) => `${item.type}-${item.data.id}`;
 const byDateDesc = (a: CombinedChangelogItem, b: CombinedChangelogItem) =>
   new Date(b.data.createdAt).getTime() - new Date(a.data.createdAt).getTime();
 
-const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombinedChangelogResult => {
+const useCombinedChangelogProgressiveLoad = ({ username, excludeUsername }: { username?: string; excludeUsername?: string } = {}): UseCombinedChangelogResult => {
   // Merged offset -> stream offsets, recorded after each page so the next page
   // resumes each stream exactly where the merged list left it.
   const cursorsRef = useRef(new Map<number, Cursor>());
@@ -41,9 +41,10 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
   const fetchItems = useCallback(async (limit: number, offset: number, signal: AbortSignal): Promise<CombinedChangelogItem[]> => {
     const cursor = offset === 0 ? { song: 0, program: 0 } : cursorsRef.current.get(offset);
     if (!cursor) throw new Error('Changelog paging out of sync; reload to continue');
-    const exclude = excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '';
+    const filters = (username ? `&username=${encodeURIComponent(username)}` : '')
+      + (excludeUsername ? `&excludeUsername=${encodeURIComponent(excludeUsername)}` : '');
     const get = <V,>(path: string, streamOffset: number) =>
-      fetchList<V>(`/api/${path}?limit=${limit}&offset=${streamOffset}${exclude}`, 'versions', { signal, cache: 'default' });
+      fetchList<V>(`/api/${path}?limit=${limit}&offset=${streamOffset}${filters}`, 'versions', { signal, cache: 'default' });
     const [songs, programs] = await Promise.all([
       get<ChangelogVersion>('changelog', cursor.song),
       get<ProgramChangelogVersion>('program-changelog', cursor.program),
@@ -57,7 +58,7 @@ const useCombinedChangelogProgressiveLoad = (excludeUsername?: string): UseCombi
       cursorsRef.current.set(offset + page.length, { song: cursor.song + songCount, program: cursor.program + page.length - songCount });
     }
     return page;
-  }, [excludeUsername]);
+  }, [username, excludeUsername]);
 
   const { items, loading, loadingMore, error, hasMore, loadMore } = useProgressiveLoad<CombinedChangelogItem>({
     initialLimit: INITIAL_BATCH_SIZE,

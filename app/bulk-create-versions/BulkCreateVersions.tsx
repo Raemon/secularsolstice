@@ -9,8 +9,7 @@ import PreviewPanel from './components/PreviewPanel';
 import VersionDiffPage from '../changelog/[oldVersionId]/[newVersionId]/VersionDiffPage';
 import { useSongs, useSections, useStatus, useProcessSections, usePreviewItems, SelectionState } from './hooks';
 import { useUser } from '../contexts/UserContext';
-import useSignInPrompt from '../components/useSignInPrompt';
-import Tooltip from '../components/Tooltip';
+import RequiresLogin from '../components/RequiresLogin';
 import type { PreviewItem } from './types';
 import { primaryButtonClass } from '../components/toolbarButtonClass';
 import { stored, store } from '@/lib/storage';
@@ -28,7 +27,6 @@ const LOCALSTORAGE_KEY = 'bulk-create-versions-content';
 
 const BulkCreateVersions = () => {
   const { userName, loading } = useUser();
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [versionSuffix, setVersionSuffix] = useState('');
   const [htmlContent, setHtmlContent] = useState('');
   const [initialContent, setInitialContent] = useState<string | undefined>(undefined);
@@ -113,19 +111,19 @@ const BulkCreateVersions = () => {
         <VersionSuffixInput value={versionSuffix} onChange={setVersionSuffix} />
         <ContentEditor onContentChange={setHtmlContent} showStatus={showStatus} initialContent={initialContent} />
         <StatusMessage message={statusMessage} type={statusType} />
-        {!loading && (() => {
-          const button = (
-            <button
-              onClick={() => requireSignIn(() => processSectionsAfterSignIn.current())}
-              disabled={isProcessing}
-              className={primaryButtonClass}
-            >
-              {isProcessing ? 'Processing...' : 'Process Sections'}
-            </button>
-          );
-          return needsSignIn ? <Tooltip content="Log in to create versions" placement="bottom-start">{button}</Tooltip> : button;
-        })()}
-        {signInModal}
+        {!loading && (
+          <RequiresLogin tooltip="Log in to create versions" placement="bottom-start">
+            {(requireSignIn) => (
+              <button
+                onClick={() => requireSignIn(() => processSectionsAfterSignIn.current())}
+                disabled={isProcessing}
+                className={primaryButtonClass}
+              >
+                {isProcessing ? 'Processing...' : 'Process Sections'}
+              </button>
+            )}
+          </RequiresLogin>
+        )}
         <ResultsList results={results} />
       </div>
       <div className="w-1/2">

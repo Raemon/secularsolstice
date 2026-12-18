@@ -4,25 +4,23 @@ import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import { toolbarButtonClass } from '../../components/toolbarButtonClass';
 import ImportProgramModal from './ImportProgramModal';
-import useSignInPrompt from '../../components/useSignInPrompt';
-import Tooltip from '../../components/Tooltip';
+import RequiresLogin from '../../components/RequiresLogin';
 
 const ImportProgramButton = () => {
-  const { canUseClaude, loading } = useUser();
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt({ needsPassword: true });
+  const { loading } = useUser();
   const [open, setOpen] = useState(false);
-  if (loading || !(canUseClaude || needsSignIn)) return null;
-  const button = (
-    <button
-      type="button"
-      onClick={() => requireSignIn(() => setOpen(true))}
-      className={toolbarButtonClass}
-    >Import program</button>
-  );
+  if (loading) return null;
   return (
     <>
-      {needsSignIn ? <Tooltip content="Log in to import a program" placement="bottom">{button}</Tooltip> : button}
-      {signInModal}
+      <RequiresLogin needsPassword tooltip="Log in to import a program">
+        {(requireSignIn) => (
+          <button
+            type="button"
+            onClick={() => requireSignIn(() => setOpen(true))}
+            className={toolbarButtonClass}
+          >Import program</button>
+        )}
+      </RequiresLogin>
       {open && <ImportProgramModal onClose={() => setOpen(false)} />}
     </>
   );

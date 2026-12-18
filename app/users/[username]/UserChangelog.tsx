@@ -1,76 +1,21 @@
 'use client';
 
-import { useState, useEffect } from 'react';
-import Link from 'next/link';
-import { formatRelativeTimestamp } from '@/lib/dateUtils';
+import useCombinedChangelogProgressiveLoad from '@/app/hooks/useCombinedChangelogProgressiveLoad';
+import CombinedChangelogList from '@/app/changelog/CombinedChangelogList';
 import PageTitle from '../../components/PageTitle';
-import { calculateDiff, getChangedText } from '../../changelog/diffUtils';
-
-type ChangelogVersion = {
-  id: string;
-  songId: string;
-  songTitle: string;
-  label: string;
-  content: string | null;
-  previousVersionId: string | null;
-  previousContent: string | null;
-  createdBy: string | null;
-  createdAt: string;
-};
 
 const UserChangelog = ({username}: {username: string}) => {
-  const [versions, setVersions] = useState<ChangelogVersion[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    const fetchChangelog = async () => {
-      try {
-        const response = await fetch(`/api/changelog?username=${encodeURIComponent(username)}`);
-        if (!response.ok) throw new Error('Failed to fetch changelog');
-        const data = await response.json();
-        setVersions(data.versions);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'An error occurred');
-      } finally {
-        setLoading(false);
-      }
-    };
-    fetchChangelog();
-  }, [username]);
+  const { items, loading, loadingMore, error, hasMore, loadMore } = useCombinedChangelogProgressiveLoad({ username });
 
   if (loading) return <div className="p-4 text-gray-400">Loading changelog...</div>;
-  if (error) return <div className="p-4 text-red-400">Error: {error}</div>;
+  if (error && items.length === 0) return <div className="p-4 text-red-400">Error: {error}</div>;
 
   return (
-    <div className="px-4 pb-4 max-w-3xl mx-auto overflow-hidden">
+    <div className="max-w-5xl mx-auto px-3 sm:px-4 pb-4">
       <PageTitle>{username}&apos;s Changes</PageTitle>
-      {versions.length === 0 ? (
-        <div className="text-gray-400">No changes found for this user.</div>
-      ) : (
-        <div className="space-y-1 max-w-full overflow-x-auto">
-          {versions.map((version) => {
-            const { added, removed } = calculateDiff(version.content, version.previousContent);
-            const changedParts = getChangedText(version.content, version.previousContent);
-            return (
-              <div key={version.id} className="flex items-baseline gap-4 py-1 text-xs font-mono min-w-0">
-                <span className="w-20 shrink-0 text-right">
-                  {added > 0 && <span className="text-green-500">+{added}</span>}
-                  {added > 0 && removed > 0 && <span className="text-gray-400">/</span>}
-                  {removed > 0 && <span className="text-red-500">-{removed}</span>}
-                  {added === 0 && removed === 0 && version.previousContent !== null && <span className="text-gray-400">±0</span>}
-                </span>
-                <span className="text-gray-400 w-10 text-right shrink-0 text-2xs tabular-nums">{formatRelativeTimestamp(version.createdAt)}</span>
-                <Link href={`/songs/${version.songId}/${version.id}`} className="text-gray-200 hover:underline truncate min-w-0">
-                  {version.songTitle} / {version.label}
-                </Link>
-                {(changedParts.removed || changedParts.added) && <span className="truncate">{changedParts.removed && <span className="text-red-500">{changedParts.removed}</span>}{changedParts.added && <span className="text-green-500">{changedParts.added}</span>}</span>}
-                {version.previousVersionId && <Link href={`/changelog/${version.previousVersionId}/${version.id}`} className="text-gray-400 hover:text-gray-200 text-xs shrink-0">diff</Link>}
-              </div>
-            );
-          })}
-        </div>
-      )}
+      {items.length === 0
+        ? <div className="text-gray-400">No changes found for this user.</div>
+        : <CombinedChangelogList items={items} loadingMore={loadingMore} hasMore={hasMore} loadMore={loadMore} error={error} />}
     </div>
   );
 };

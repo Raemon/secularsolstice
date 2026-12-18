@@ -5,7 +5,7 @@ import { useUser } from '../contexts/UserContext';
 import Link from 'next/link';
 import Tooltip from '../components/Tooltip';
 import ConfirmModal from '../components/ConfirmModal';
-import useSignInPrompt from '../components/useSignInPrompt';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 
 const selectAllContents = (element: HTMLElement) => {
   const range = document.createRange();
@@ -15,9 +15,10 @@ const selectAllContents = (element: HTMLElement) => {
   selection?.addRange(range);
 };
 
-const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
-  const { loading } = useUser();
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+// createdBy is the song's creator; when it isn't known, only admins may rename.
+const SongTitle = ({songId, title, createdBy = null}: {songId?: string; title: string; createdBy?: string | null}) => {
+  const { loading, isAdmin, userName } = useUser();
+  const canRename = !loading && isOwnerOrAdmin({ createdBy }, { isAdmin, username: userName });
   const [isEditing, setIsEditing] = useState(false);
   const [displayTitle, setDisplayTitle] = useState(title);
   const [pendingTitle, setPendingTitle] = useState<string | null>(null);
@@ -101,10 +102,10 @@ const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
   return (
     <span className="flex flex-1 items-center gap-2 min-w-0">
       <span className="min-w-0">{titleText}</span>
-      {songId && !loading && (
-        <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit title'} wrapperClassName="ml-auto shrink-0">
+      {songId && canRename && (
+        <Tooltip content="Edit title" wrapperClassName="ml-auto shrink-0">
           <button
-            onClick={() => requireSignIn(() => setIsEditing(true))}
+            onClick={() => setIsEditing(true)}
             aria-label="Edit title"
             disabled={isEditing}
             className={`text-gray-400 opacity-50 py-4 hover:text-white hover:opacity-100 ${isEditing ? 'invisible' : ''}`}
@@ -123,7 +124,6 @@ const SongTitle = ({songId, title}: {songId?: string; title: string}) => {
           onCancel={stopEditing}
         />
       )}
-      {signInModal}
     </span>
   );
 };

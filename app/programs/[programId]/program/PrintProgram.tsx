@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import PrintProgramRenderer from './PrintProgramRenderer';
-import useSignInPrompt from '@/app/components/useSignInPrompt';
-import Tooltip from '@/app/components/Tooltip';
+import RequiresLogin from '@/app/components/RequiresLogin';
 import { PrintProgramEditorWrapper } from './PrintProgramEditor';
 import { useProgram, useProgramData } from '../../ProgramDataProvider';
 import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
@@ -18,7 +17,6 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
   const { programMap, versionMap } = useProgramData();
   const selectedProgram = useProgram(programId);
   const [isEditMode, setIsEditMode] = useState(false);
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (!selectedProgram) {
     return (
@@ -27,13 +25,6 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
       </div>
     );
   }
-  const editButton = (
-    <ProgramViewActionButton onClick={() => requireSignIn(() => setIsEditMode(true))}>
-      <EditIcon />
-      Edit
-    </ProgramViewActionButton>
-  );
-
   return (
     <>
       <style dangerouslySetInnerHTML={{__html: `
@@ -66,13 +57,19 @@ const PrintProgram = ({ programId }: PrintProgramProps) => {
         ) : (
           <>
             <ProgramViewActions>
-              {needsSignIn ? <Tooltip content="Log in to edit" placement="bottom">{editButton}</Tooltip> : editButton}
+              <RequiresLogin tooltip="Log in to edit">
+                {(requireSignIn) => (
+                  <ProgramViewActionButton onClick={() => requireSignIn(() => setIsEditMode(true))}>
+                    <EditIcon />
+                    Edit
+                  </ProgramViewActionButton>
+                )}
+              </RequiresLogin>
               <ProgramViewActionButton onClick={() => window.print()}>
                 <PrintIcon />
                 Print
               </ProgramViewActionButton>
             </ProgramViewActions>
-            {signInModal}
             
             {/* Sheet 1: Page 4 (left) | Page 1 (right) */}
             <div className="mb-5 w-[11in] h-[8.5in] flex flex-row my-5 mx-auto shadow-[0_0_10px_rgba(0,0,0,0.1)] bg-white print:shadow-none print:my-0 print:mx-0 print:mb-0 print:break-after-page print:w-full print:h-full">

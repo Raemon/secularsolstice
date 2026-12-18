@@ -6,6 +6,7 @@ import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
 import DraftCheckbox from '../components/DraftCheckbox';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
@@ -208,7 +209,7 @@ const SongDraftToggle = ({songId, draft: initialDraft, createdBy, onChange}: {so
     }
   };
 
-  if (loading || !(isAdmin || (userName && createdBy === userName))) return null;
+  if (loading || !isOwnerOrAdmin({ createdBy }, { isAdmin, username: userName })) return null;
   return (
     <DraftCheckbox checked={draft} disabled={saving} onChange={toggle} label="Draft" className="text-xs" />
   );
