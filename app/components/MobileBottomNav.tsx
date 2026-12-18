@@ -6,7 +6,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import DownloadAllSongsButton from '../songs/DownloadAllSongsButton';
 import { useCloseOnOutsideClick } from './useCloseOnOutsideClick';
-import { MAIN_LINKS, POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLinks';
+import { POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLinks';
+import { useMainLinks } from '../hooks/useMainLinks';
 
 const iconProps = {
   width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',
@@ -49,9 +50,16 @@ const MoreIcon = () => (
   </svg>
 );
 
+const FeedbackIcon = () => (
+  <svg {...iconProps}>
+    <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z" />
+  </svg>
+);
+
 const MAIN_ICONS: Record<string, () => React.ReactElement> = {
   '/songs': SongsIcon,
   '/programs': ProgramsIcon,
+  '/feedback': FeedbackIcon,
   '/blog': BlogIcon,
 };
 
@@ -93,6 +101,7 @@ const MoreSheet = ({open, pathname, isAdmin, onNavigate}: {open: boolean; pathna
 const MobileBottomNav = () => {
   const pathname = usePathname() ?? '';
   const { isAdmin } = useUser();
+  const mainLinks = useMainLinks();
   const [moreOpen, setMoreOpen] = useState(false);
   const navRef = useRef<HTMLElement>(null);
   const closeMore = () => setMoreOpen(false);
@@ -114,7 +123,7 @@ const MobileBottomNav = () => {
       >
         <MoreSheet open={moreOpen} pathname={pathname} isAdmin={isAdmin} onNavigate={closeMore} />
         <div className="flex">
-          {MAIN_LINKS.map(link => {
+          {mainLinks.map(link => {
             const Icon = MAIN_ICONS[link.href];
             const active = link.isActive(pathname);
             return (

@@ -3,6 +3,8 @@
 import { useState } from 'react';
 import type { Program } from '../types';
 import VideoFrameUploader from '../components/VideoFrameUploader';
+import ProgramDateInput from '../components/ProgramDateInput';
+import { isValidProgramDate } from '@/lib/programDate';
 import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
 import ChevronLeftIcon from '../../components/ChevronLeftIcon';
@@ -33,6 +35,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const { patchProgram, cacheProgram } = useProgramData();
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(program.title);
+  const [programDate, setProgramDate] = useState(program.programDate || '');
   const [foreword, setForeword] = useState(program.printProgramForeword || '');
   const [epitaph, setEpitaph] = useState(program.printProgramEpitaph || '');
   const [videoUrl, setVideoUrl] = useState(program.videoUrl || '');
@@ -45,6 +48,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const canToggleLock = isAdmin || (userName && program.createdBy === userName);
 
   const handleSave = async () => {
+    if (programDate && !isValidProgramDate(programDate)) {
+      setError('Date Performed must be a full date or a four-digit year');
+      return;
+    }
     setSaving(true);
     try {
       let body: Partial<Program>;
@@ -53,6 +60,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
       } else {
         body = {
           title,
+          programDate: programDate || null,
           printProgramForeword: foreword || null,
           printProgramEpitaph: epitaph || null,
           videoUrl: videoUrl || null,
@@ -86,6 +94,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Title</label>
           <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15 disabled:cursor-not-allowed"/>
+        </div>
+        <div className={fieldsDisabled ? 'opacity-50' : ''}>
+          <label className="block text-sm mb-1">Date Performed</label>
+          <ProgramDateInput value={programDate} onChange={setProgramDate} disabled={fieldsDisabled}/>
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Video for Slide Backgrounds</label>

@@ -10,7 +10,7 @@ export async function GET(request: Request) {
     const limit = limitParam ? parseInt(limitParam, 10) : 10;
     const rows = await sql`
       with latest_versions as (${latestProgramVersionCte()})
-      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_at, lv.is_subprogram, lv.created_by, lv.archived, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.locked
+      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_at, lv.is_subprogram, lv.created_by, lv.archived, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked
       from programs p
       join latest_versions lv on lv.program_id = p.id
       where lv.archived = false and lv.is_subprogram = false

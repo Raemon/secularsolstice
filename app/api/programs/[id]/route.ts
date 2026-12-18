@@ -3,6 +3,7 @@ import { getProgramById, updateProgramElementIds, updateProgram } from '../../..
 import { getSessionUser } from '@/lib/session';
 import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
 import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
+import { isValidProgramDate } from '@/lib/programDate';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -80,10 +81,15 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Only admins can change createdBy'}, {status: 403});
     }
   
-    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
+    if ('programDate' in body && body.programDate !== null && !(typeof body.programDate === 'string' && isValidProgramDate(body.programDate))) {
+      return NextResponse.json({error: 'programDate must be a year (YYYY) or a date (YYYY-MM-DD)'}, {status: 400});
+    }
+
+    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
     if ('title' in body) updates.title = body.title;
     if ('printProgramForeword' in body) updates.printProgramForeword = body.printProgramForeword;
     if ('printProgramEpitaph' in body) updates.printProgramEpitaph = body.printProgramEpitaph;
+    if ('programDate' in body) updates.programDate = body.programDate;
     if ('videoUrl' in body) updates.videoUrl = body.videoUrl;
     if ('isSubprogram' in body) updates.isSubprogram = body.isSubprogram === true;
     if ('locked' in body) updates.locked = body.locked === true;
