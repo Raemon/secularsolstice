@@ -89,7 +89,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
       </SongPageLayout>
     );
   }
-  return <VersionDetail key={version.id} version={version} previousVersions={[]} />;
+  return <VersionDetail key={version.id} version={version} previousVersions={[]} song={listedSong ? undefined : song} />;
 };
 
 export default SongOnlyDetail;

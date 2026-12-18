@@ -6,13 +6,14 @@ import { VersionDetailBody } from './VersionDetailPanel';
 import SongPageLayout from './SongPageLayout';
 import SongVersionsNav from './SongVersionsNav';
 import { useUser } from '../contexts/UserContext';
-import type { SongVersion } from './types';
+import type { Song, SongVersion } from './types';
 import { useSongs } from './SongsContext';
 import { useCreateVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 
 // A song's page with one version selected. `?edit=1` opens it in the editor.
-const VersionDetail = ({ version, previousVersions }: { version: SongVersion; previousVersions: SongVersion[] }) => {
+// `song` stands in for a song missing from the list, such as someone else's draft opened by its link.
+const VersionDetail = ({ version, previousVersions, song }: { version: SongVersion; previousVersions: SongVersion[]; song?: Song }) => {
   const router = useRouter();
   const pathname = usePathname();
   const wantsEdit = useSearchParams().get('edit') !== null;
@@ -23,8 +24,8 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   // Resolve the owning song from the persistent list for tags. Title and id
   // fall back to the server-fetched version so an off-seed song still works.
   const selectedSong = useMemo(
-    () => songs.find(s => s.id === version.songId) || songs.find(s => s.versions.some(v => v.id === version.id)) || null,
-    [songs, version.songId, version.id],
+    () => songs.find(s => s.id === version.songId) || songs.find(s => s.versions.some(v => v.id === version.id)) || song || null,
+    [songs, version.songId, version.id, song],
   );
   const songTitle = selectedSong?.title ?? (version as SongVersion & { songTitle?: string }).songTitle ?? '';
   const songId = selectedSong?.id ?? version.songId;

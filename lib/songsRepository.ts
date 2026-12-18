@@ -297,7 +297,6 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
         s.created_at as song_created_at,
         s.archived as song_archived,
         s.draft as song_draft,
-  s.draft as song_draft,
         s.tags as song_tags,
         max(v.created_at) as latest_version_at,
         (count(v.id) = 1 and bool_and(v.label = 'README.md')) as only_readme
@@ -376,6 +375,23 @@ export const getSongWithVersions = async (songId: string): Promise<SongWithVersi
   const typedRows = rows as SongVersionQueryRow[];
   if (typedRows.length === 0) return null;
   return groupSongVersionRows(typedRows)[0];
+};
+
+/** Songs `username` created or added a file to, drafts included, most recently changed first. */
+export const listSongsTouchedBy = async (username: string): Promise<SongWithVersions[]> => {
+  const rows = await sql`
+    with latest_per_label as (
+      ${latestVersionPerLabelCte()}
+    )
+    select ${songVersionJoinColumns()}
+    from songs s
+    left join latest_per_label v on v.song_id = s.id
+    where s.archived = false
+      and (s.created_by = ${username} or exists (select 1 from song_versions sv where sv.song_id = s.id and sv.created_by = ${username}))
+    order by v.created_at desc nulls last
+  `;
+  return groupSongVersionRows(rows as SongVersionQueryRow[]).sort((a, b) =>
+    Math.max(0, ...b.versions.map((v) => Date.parse(v.createdAt))) - Math.max(0, ...a.versions.map((v) => Date.parse(v.createdAt))));
 };
 
 export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song'], draft = false): Promise<SongRecord> => {
