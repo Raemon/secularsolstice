@@ -703,13 +703,14 @@ export const archiveVersion = async (versionId: string): Promise<SongVersionReco
   return version;
 };
 
-type VersionOptionRecord = { id: string; songId: string; label: string; songTitle: string; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; };
+type VersionOptionRecord = { id: string; songId: string; label: string; songTitle: string; songCreatedBy: string | null; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; };
 
 const versionOptionColumns = () => sql`
   v.id,
   v.song_id as "songId",
   v.label,
   s.title as "songTitle",
+  s.created_by as "songCreatedBy",
   v.created_at as "createdAt",
   v.next_version_id as "nextVersionId",
   v.program_credits as "programCredits",

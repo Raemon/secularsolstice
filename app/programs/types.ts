@@ -22,6 +22,7 @@ export type VersionOption = {
   songId: string;
   label: string;
   songTitle: string;
+  songCreatedBy: string | null;
   createdAt: string;
   nextVersionId: string | null;
   programCredits: string | null;
