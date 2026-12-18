@@ -3,6 +3,7 @@
 import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import SignInModal from './SignInModal';
+import Tooltip from '@/app/components/Tooltip';
 import MenuPanel from '@/app/components/MenuPanel';
 import { menuItemClass } from '@/app/components/menuClasses';
 import { useMenu } from '@/app/components/useMenu';
@@ -52,10 +53,15 @@ const UsernameInput = ({lightMode = false}: {lightMode?: boolean}) => {
   const openModal = (mode: 'login' | 'register') => { setModalMode(mode); setShowModal(true); };
   return (
     <div className="flex items-center gap-2">
-      {userName && (isGuest || loading
-        ? <div className={`flex items-center gap-2 px-3 py-1.5 outline outline-1 ${outlineColor} rounded-md`}>
-            <span className={`text-xs leading-tight ${textColor}`}>{userName}</span>
-          </div>
+      {userName && (loading
+        ? <div className={`px-3 py-1.5 outline outline-1 ${outlineColor} rounded-md text-xs leading-tight ${textColor}`}>{userName}</div>
+        : isGuest
+        // Guests get an auto-generated name; clicking it is how they pick their own, by creating an account.
+        ? <Tooltip content="Create an account to choose your name" placement="bottom">
+            <button type="button" onClick={() => openModal('register')} className={`px-3 py-1.5 outline outline-1 ${outlineColor} rounded-md text-xs leading-tight ${textColor} hover:text-white`}>
+              {userName}
+            </button>
+          </Tooltip>
         : <AccountMenu userName={userName} pillClass={`px-3 py-1.5 outline outline-1 ${outlineColor} rounded-md text-xs leading-tight ${textColor} hover:text-white`} />)}
       {loading || !isGuest ? null : (
         <>

@@ -82,9 +82,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
             Enter your name if you want admins to know who you are. You can edit your feedback later.
           </p>
           <div className="flex flex-wrap justify-center items-center gap-2 mt-4">
-            <label htmlFor="username-input" className="text-sm text-gray-300 whitespace-nowrap">
-              Your name:
-            </label>
+            <span className="text-sm text-gray-300 whitespace-nowrap">Your name:</span>
             <UsernameInput />
           </div>
           <div className="flex justify-center items-center flex-col gap-2 mt-3 mb-8">
