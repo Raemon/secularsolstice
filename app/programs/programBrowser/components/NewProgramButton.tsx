@@ -5,6 +5,7 @@ import { useUser } from '@/app/contexts/UserContext';
 import type { Program } from '../../types';
 import useSignInPrompt from '@/app/components/useSignInPrompt';
 import CreateModal, { modalTitleInputClass } from '@/app/components/CreateModal';
+import DraftCheckbox from '@/app/components/DraftCheckbox';
 
 const postProgram = async (title: string, createdBy: string, draft = false): Promise<Program> => {
   const response = await fetch('/api/programs', {
@@ -106,10 +107,7 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
             className={`${modalTitleInputClass} mb-2`}
             autoFocus
           />
-          <label className="flex items-center gap-2 text-sm text-gray-300 cursor-pointer mb-2">
-            <input type="checkbox" checked={draft} onChange={(e) => setDraft(e.target.checked)} />
-            Save as draft (only you and admins will see it listed)
-          </label>
+          <DraftCheckbox checked={draft} onChange={setDraft} className="text-sm mb-2" />
         </CreateModal>
       )}
     </>

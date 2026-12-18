@@ -7,6 +7,7 @@ import SignInModal from '../feedback/components/SignInModal';
 import Tooltip from './Tooltip';
 import MenuPanel from './MenuPanel';
 import { useMenu } from './useMenu';
+import AccountMenuItems from './AccountMenuItems';
 
 const UserIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -25,7 +26,7 @@ const SignInButton = () => {
 };
 
 const UserMenu = () => {
-  const { userName, logout } = useUser();
+  const { userName } = useUser();
   const menu = useMenu();
   return (
     <div className="relative" ref={menu.rootRef} onKeyDown={menu.onKeyDown}>
@@ -37,8 +38,7 @@ const UserMenu = () => {
       {menu.open && (
         <MenuPanel skin="bg-[#1c2340] border border-[#2e3760] shadow-2xl py-1 z-10" className="absolute right-0 top-full mt-1 min-w-[180px]">
           <Link role="menuitem" href={`/users/${encodeURIComponent(userName)}`} onClick={menu.close} className="block px-4 py-3 text-base text-white truncate outline-none active:bg-white/10 focus-visible:bg-white/10">{userName}</Link>
-          <Link role="menuitem" href="/my-content" onClick={menu.close} className="block px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10">My content</Link>
-          <button type="button" role="menuitem" onClick={() => { menu.close(); logout(); }} className="block w-full text-left px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10">Log out</button>
+          <AccountMenuItems close={menu.close} itemClassName="block px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10" />
         </MenuPanel>
       )}
     </div>

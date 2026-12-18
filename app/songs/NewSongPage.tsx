@@ -12,6 +12,7 @@ import { useUser } from '../contexts/UserContext';
 import { postNewSong } from '../hooks/useCreateSong';
 import BackToSongsButton from './BackToSongsButton';
 import useSignInPrompt from '../components/useSignInPrompt';
+import DraftCheckbox from '../components/DraftCheckbox';
 
 export type NewSongKind = 'song' | 'speech';
 
@@ -97,10 +98,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
             className="w-full mt-3 bg-transparent font-mono text-chart leading-6 outline-none resize-y placeholder:text-gray-500"
           />
         </section>
-        <label className="mt-6 flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
-          <input type="checkbox" checked={draft} disabled={Boolean(createdSongId)} onChange={(e) => setDraft(e.target.checked)} />
-          Save as draft (only you and admins will see it listed)
-        </label>
+        <DraftCheckbox checked={draft} disabled={Boolean(createdSongId)} onChange={setDraft} className="text-sm mt-6" />
         <div className="mt-12">
           <CreateVersionForm
             form={form}

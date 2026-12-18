@@ -1,6 +1,6 @@
 import sql from '@/lib/db';
 import { getProgramById, latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
-import { getSongWithVersions, getVersionById, latestVersionPerLabelCte } from '@/lib/songsRepository';
+import { getSongWithVersions, getVersionById, latestVersionPerLabelCte, visibleDraftsFilter } from '@/lib/songsRepository';
 import type { Actor } from './actor';
 import { apiRouteList, callApi } from './apiRoutes';
 import { fetchDocument } from './fetchDocument';
@@ -162,7 +162,7 @@ const versionUsage = async (versionIds: string[]): Promise<Record<string, number
 
 // Drafts are found only for their creator and admins, as on the site's lists.
 const searchSongs = async (actor: Actor, input: Input) => {
-  const visibleDraft = sql`(s.draft = false or ${actor.isAdmin} or s.created_by = ${actor.username})`;
+  const visibleDraft = visibleDraftsFilter(actor);
   const query = requireStr(input, 'query');
   const limit = Math.min(Math.max(Number(input.limit) || 10, 1), 40);
   const tags = strArray(input, 'tags') ?? [];

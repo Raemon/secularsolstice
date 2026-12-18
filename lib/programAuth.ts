@@ -6,7 +6,7 @@ import { getSessionUser, type SessionUser } from '@/lib/session';
 export const canLogIn = (user: SessionUser | null): user is SessionUser =>
   user !== null && (user.credentials.password_hash !== null || user.credentials.google_sub !== null);
 
-/** Admins and the account that owns a program may lock, unlock or archive it. */
+/** Admins and the account that owns a program or song may lock, unlock, archive it or change whether it's a draft. */
 export const isOwnerOrAdmin = (program: { createdBy: string | null }, user: SessionUser | null): boolean =>
   Boolean(user?.isAdmin || (user?.username && program.createdBy === user.username));
 

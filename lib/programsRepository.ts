@@ -1,5 +1,5 @@
 import sql from './db';
-import { ALL_DRAFTS, type DraftViewer } from './drafts';
+import { ALL_DRAFTS, visibleToViewerSql, type DraftViewer } from './drafts';
 
 // Reusable CTE for getting the latest version per program based on created_at
 export const latestProgramVersionCte = () => sql`
@@ -60,8 +60,7 @@ export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
 });
 
 // Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
-const visibleDraftsFilter = (viewer: DraftViewer) =>
-  sql`(lv.draft = false or ${viewer?.isAdmin ?? false} or p.created_by = ${viewer?.username ?? null} or lv.created_by = ${viewer?.username ?? null})`;
+const visibleDraftsFilter = (viewer: DraftViewer) => visibleToViewerSql(viewer, sql`lv.draft`, sql`p.created_by`, sql`lv.created_by`);
 
 // Archived programs are left out unless asked for: lists that include them hide them behind "Show archived".
 export const listPrograms = async ({ includeArchived = false, viewer = null }: { includeArchived?: boolean; viewer?: DraftViewer } = {}): Promise<ProgramRecord[]> => {
@@ -231,7 +230,7 @@ export const getProgramsContainingVersion = async (versionId: string, viewer: Dr
       union
       select * from parent_programs
     ) found
-    where found.draft = false or ${viewer?.isAdmin ?? false} or found.created_by = ${viewer?.username ?? null} or found.program_created_by = ${viewer?.username ?? null}
+    where ${visibleToViewerSql(viewer, sql`found.draft`, sql`found.created_by`, sql`found.program_created_by`)}
     order by created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);

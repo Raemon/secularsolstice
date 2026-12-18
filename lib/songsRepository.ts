@@ -1,6 +1,6 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
-import type { DraftViewer } from './drafts';
+import { visibleToViewerSql, type DraftViewer } from './drafts';
 
 export type RenderedContent = {
   htmlFull?: string;
@@ -252,8 +252,7 @@ export const getLatestVersionIdForSong = async (songId: string): Promise<string 
 };
 
 // Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
-const visibleDraftsFilter = (viewer: DraftViewer) =>
-  sql`(s.draft = false or ${viewer?.isAdmin ?? false} or s.created_by = ${viewer?.username ?? null})`;
+export const visibleDraftsFilter = (viewer: DraftViewer) => visibleToViewerSql(viewer, sql`s.draft`, sql`s.created_by`);
 
 export const listSongsWithVersions = async (viewer: DraftViewer = null): Promise<SongWithVersions[]> => {
   const rows = await sql`
