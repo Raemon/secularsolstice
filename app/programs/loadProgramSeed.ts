@@ -9,7 +9,17 @@ import type { FullVersion } from './ProgramDataProvider';
 
 // Server-only: data a program page needs for its first paint.
 
-export const listProgramsForRequest = cache(async () => (await listProgramsForViewer({ includeArchived: true, viewer: await getSessionUserFromCookies() })) as Program[]);
+const listProgramsWith = async (openProgramId?: string) =>
+  (await listProgramsForViewer({ includeArchived: true, viewer: await getSessionUserFromCookies(), openProgramId })) as Program[];
+
+export const listProgramsForRequest = cache(() => listProgramsWith());
+
+// The /programs layout that loads the list can't see which program is open, so a program missing from it
+// (someone else's draft, opened by its link) is loaded here with its subprograms.
+const listUnlistedOpenPrograms = async (programId: string) => {
+  const listed = byId(await listProgramsForRequest());
+  return listed[programId] ? [] : (await listProgramsWith(programId)).filter((p) => !listed[p.id]);
+};
 
 const loadFullVersions = async (ids: string[]) => {
   const found = byId(await getVersionsByIds(ids));
@@ -18,8 +28,10 @@ const loadFullVersions = async (ids: string[]) => {
 
 // Promises, not awaited: the shell streams first and these follow in the same response.
 export const startProgramSeed = (programId: string) => {
-  const versionIds = listProgramsForRequest().then((programs) => collectVersionIds(programId, byId(programs)));
+  const unlisted = listUnlistedOpenPrograms(programId);
+  const versionIds = Promise.all([listProgramsForRequest(), unlisted]).then(([listed, extra]) => collectVersionIds(programId, byId([...listed, ...extra])));
   return {
+    unlistedPrograms: orNull(unlisted, 'program seed'),
     versionOptions: orNull(versionIds.then((ids) => listVersionOptionsByIds(ids) as Promise<VersionOption[]>), 'program seed'),
     fullVersions: orNull(versionIds.then(loadFullVersions), 'program seed'),
   };

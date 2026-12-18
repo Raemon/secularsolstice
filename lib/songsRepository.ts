@@ -1,6 +1,7 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
 import { visibleToViewerSql, type DraftViewer } from './drafts';
+import { latestProgramVersionCte } from './programsRepository';
 
 export type RenderedContent = {
   htmlFull?: string;
@@ -389,8 +390,8 @@ export const listSongsTouchedBy = async (username: string): Promise<SongWithVers
       and (s.created_by = ${username} or exists (select 1 from song_versions sv where sv.song_id = s.id and sv.created_by = ${username}))
     order by v.created_at desc nulls last
   `;
-  return groupSongVersionRows(rows as SongVersionQueryRow[]).sort((a, b) =>
-    Math.max(0, ...b.versions.map((v) => Date.parse(v.createdAt))) - Math.max(0, ...a.versions.map((v) => Date.parse(v.createdAt))));
+  // Grouping keeps each song where its first (newest) row was.
+  return groupSongVersionRows(rows as SongVersionQueryRow[]);
 };
 
 export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song'], draft = false): Promise<SongRecord> => {
@@ -673,7 +674,7 @@ const versionOptionColumns = () => sql`
   s.tags
 `;
 
-// Also keeps a draft song's files that a program uses, so the program can still show them.
+// Also keeps a draft song's files that a program's latest version uses, so the program can still show them.
 export const listAllVersionsWithSongTitles = async (viewer: DraftViewer = null) => {
   const rows = await sql`
     select ${versionOptionColumns()}
@@ -681,7 +682,7 @@ export const listAllVersionsWithSongTitles = async (viewer: DraftViewer = null) 
     join songs s on s.id = v.song_id
     where v.archived = false
       and s.archived = false
-      and (${visibleDraftsFilter(viewer)} or v.id in (select unnest(element_ids) from program_versions pv where pv.archived = false))
+      and (${visibleDraftsFilter(viewer)} or v.id in (select unnest(lv.element_ids) from (${latestProgramVersionCte()}) lv where lv.archived = false))
     order by s.title asc, v.label asc
   `;
   return rows as VersionOptionRecord[];
@@ -765,11 +766,6 @@ export const updateSongTitle = async (songId: string, title: string): Promise<So
     throw new Error(`Song ${songId} not found`);
   }
   return typedRows[0];
-};
-
-export const getSongCreatedBy = async (songId: string): Promise<{ createdBy: string | null } | null> => {
-  const rows = await sql`select created_by as "createdBy" from songs where id = ${songId}`;
-  return (rows[0] as { createdBy: string | null } | undefined) ?? null;
 };
 
 export const setSongDraft = async (songId: string, draft: boolean): Promise<SongRecord> => {

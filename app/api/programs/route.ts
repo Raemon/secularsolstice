@@ -28,7 +28,7 @@ export async function POST(request: Request) {
     if (!rawTitle) {
       return NextResponse.json({ error: 'title is required' }, { status: 400 });
     }
-    const program = await createProgram(rawTitle, createdBy, isSubprogram, false, undefined, undefined, draft);
+    const program = await createProgram(rawTitle, createdBy, { isSubprogram, draft });
     return NextResponse.json({ program });
   } catch (error) {
     return serverError('Failed to create program', error, { logDetails: true });

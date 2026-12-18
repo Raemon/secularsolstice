@@ -63,27 +63,15 @@ export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
 const visibleDraftsFilter = (viewer: DraftViewer) => visibleToViewerSql(viewer, sql`lv.draft`, sql`p.created_by`, sql`lv.created_by`);
 
 // Archived programs are left out unless asked for: lists that include them hide them behind "Show archived".
-export const listPrograms = async ({ includeArchived = false, viewer = null }: { includeArchived?: boolean; viewer?: DraftViewer } = {}): Promise<ProgramRecord[]> => {
+// `touchedBy` keeps only the programs that username created or changed at least once.
+export const listPrograms = async ({ includeArchived = false, viewer = null, touchedBy }: { includeArchived?: boolean; viewer?: DraftViewer; touchedBy?: string } = {}): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where ${visibleDraftsFilter(viewer)} ${includeArchived ? sql`` : sql`and lv.archived = false`}
-    order by lv.created_at desc
-  `;
-  return (rows as ProgramRow[]).map(mapProgramRow);
-};
-
-/** Programs `username` created or changed at least once, drafts and subprograms included, most recently changed first. */
-export const listProgramsTouchedBy = async (username: string): Promise<ProgramRecord[]> => {
-  const rows = await sql`
-    with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
-    from programs p
-    join latest_versions lv on lv.program_id = p.id
-    where lv.archived = false
-      and (p.created_by = ${username} or exists (select 1 from program_versions pv where pv.program_id = p.id and pv.created_by = ${username}))
+      ${touchedBy ? sql`and (p.created_by = ${touchedBy} or exists (select 1 from program_versions pv where pv.program_id = p.id and pv.created_by = ${touchedBy}))` : sql``}
     order by lv.created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);
@@ -106,7 +94,7 @@ export const listProgramsForViewer = async ({ includeArchived = false, viewer = 
   return all.filter((p) => keep.has(p.id));
 };
 
-export const createProgram = async (title: string, createdBy?: string | null, isSubprogram?: boolean, locked?: boolean, createdAt?: string, dbCreatedAt?: Date, draft = false): Promise<ProgramRecord> => {
+export const createProgram = async (title: string, createdBy?: string | null, { isSubprogram = false, draft = false, createdAt, dbCreatedAt }: { isSubprogram?: boolean; draft?: boolean; createdAt?: string; dbCreatedAt?: Date } = {}): Promise<ProgramRecord> => {
   // dbCreatedAt only applies to programs.db_created_at when createdAt is given too.
   const programRows = await sql`
     insert into programs (created_by, created_at, db_created_at)
@@ -118,7 +106,7 @@ export const createProgram = async (title: string, createdBy?: string | null, is
   const versionCreatedAt = createdAt ?? programCreatedAt;
   await sql`
     insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, draft, created_at, created_by, db_created_at)
-    values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram ?? false}, ${locked ?? false}, ${draft}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
+    values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram}, false, ${draft}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
   `;
   // Return the program with its version data
   return {
@@ -129,12 +117,12 @@ export const createProgram = async (title: string, createdBy?: string | null, is
     createdBy: createdBy ?? null,
     createdAt: versionCreatedAt,
     archived: false,
-    isSubprogram: isSubprogram ?? false,
+    isSubprogram,
     videoUrl: null,
     printProgramForeword: null,
     printProgramEpitaph: null,
     programDate: null,
-    locked: locked ?? false,
+    locked: false,
     draft,
   };
 };

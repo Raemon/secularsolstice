@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSongWithVersions, updateSongTags, updateSongTitle, archiveSong, setSongDraft, getSongCreatedBy } from '@/lib/songsRepository';
+import { getSongWithVersions, updateSongTags, updateSongTitle, archiveSong, setSongDraft, getSongById } from '@/lib/songsRepository';
 import { getSessionUser } from '@/lib/session';
 import { isOwnerOrAdmin } from '@/lib/programAuth';
 import { serverError } from '@/lib/apiErrors';
@@ -51,7 +51,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
       if (typeof draft !== 'boolean') {
         return NextResponse.json({ error: 'draft must be a boolean' }, { status: 400 });
       }
-      const song = await getSongCreatedBy(params.id);
+      const song = await getSongById(params.id);
       if (!song) return NextResponse.json({ error: 'Song not found' }, { status: 404 });
       if (!isOwnerOrAdmin(song, await getSessionUser(request))) {
         return NextResponse.json({ error: 'Only the creator or an admin can change whether a song is a draft' }, { status: 403 });

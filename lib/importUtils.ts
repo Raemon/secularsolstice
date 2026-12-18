@@ -664,7 +664,7 @@ const resolveProgramItems = async (items: ParsedProgramItem[], dryRun: boolean):
 };
 
 const createSection = async (name: string, versionIds: string[]): Promise<string> => {
-  const subprogram = await createProgram(name, IMPORT_USER, true, false, undefined, new Date());
+  const subprogram = await createProgram(name, IMPORT_USER, { isSubprogram: true, dbCreatedAt: new Date() });
   await updateProgramElementIds(subprogram.id, versionIds, [], IMPORT_USER);
   return subprogram.id;
 };
@@ -813,7 +813,7 @@ export const importProgramFile = async (
     }
     let program;
     try {
-      program = await createProgram(programTitle, IMPORT_USER, false, false, fileCreatedAt, new Date());
+      program = await createProgram(programTitle, IMPORT_USER, { createdAt: fileCreatedAt, dbCreatedAt: new Date() });
     } catch (error) {
       const result: ProgramImportResult = { title: programTitle, status: 'failed', error: `Failed to create program: ${error instanceof Error ? error.message : 'unknown error'}` };
       onResult?.(result);

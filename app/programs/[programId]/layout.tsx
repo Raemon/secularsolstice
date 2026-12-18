@@ -10,11 +10,11 @@ type ProgramLayoutProps = {
 
 const ProgramLayout = async ({ children, params }: ProgramLayoutProps) => {
   const { programId } = await params;
-  const { versionOptions, fullVersions } = startProgramSeed(programId);
+  const { unlistedPrograms, versionOptions, fullVersions } = startProgramSeed(programId);
   return (
     <ProgramViews fallbackProgramId={programId}>
       <Suspense fallback={<p className="p-4 text-gray-400">Loading...</p>}>
-        <ProgramSeed programId={programId} versionOptions={versionOptions} fullVersions={fullVersions}>
+        <ProgramSeed programId={programId} unlistedPrograms={unlistedPrograms} versionOptions={versionOptions} fullVersions={fullVersions}>
           {children}
         </ProgramSeed>
       </Suspense>

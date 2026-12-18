@@ -8,25 +8,33 @@ import { menuItemClass } from '@/app/components/menuClasses';
 import { useMenu } from '@/app/components/useMenu';
 import AccountMenuItems from '@/app/components/AccountMenuItems';
 
-// The signed-in username, which opens its menu on hover (or click, or the arrow keys).
+// The signed-in username and its menu. Hovering with a mouse only shows the menu; a click, tap or arrow key opens it
+// through useMenu, which moves keyboard focus into it (hovering must not take focus from whatever is being typed in).
 const AccountMenu = ({ userName, pillClass }: { userName: string; pillClass: string }) => {
   const menu = useMenu();
+  const [hovered, setHovered] = useState(false);
+  const shown = menu.open || hovered;
+  const close = () => { setHovered(false); menu.close(); };
   return (
     <div
       className="relative"
       ref={menu.rootRef}
       onKeyDown={menu.onKeyDown}
-      onMouseEnter={() => { if (!menu.open) menu.toggle(); }}
-      onMouseLeave={() => { if (menu.open) menu.toggle(); }}
+      onPointerEnter={(e) => { if (e.pointerType === 'mouse') setHovered(true); }}
+      onPointerLeave={(e) => {
+        if (e.pointerType !== 'mouse') return;
+        setHovered(false);
+        if (menu.open) menu.toggle();
+      }}
     >
-      <button type="button" onClick={() => { if (!menu.open) menu.toggle(); }} aria-haspopup="menu" aria-expanded={menu.open} className={pillClass}>
+      <button type="button" onClick={menu.toggle} aria-haspopup="menu" aria-expanded={shown} className={pillClass}>
         {userName}
       </button>
-      {menu.open && (
+      {shown && (
         // Padding, not margin, so the pointer stays inside while it moves down to the items.
         <div className="absolute right-0 top-full pt-1 z-10">
           <MenuPanel className="min-w-[140px]">
-            <AccountMenuItems close={menu.close} itemClassName={`${menuItemClass} whitespace-nowrap`} />
+            <AccountMenuItems close={close} itemClassName={`${menuItemClass} whitespace-nowrap`} />
           </MenuPanel>
         </div>
       )}
