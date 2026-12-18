@@ -1,21 +1,22 @@
 'use client';
 
 import React from 'react';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useRouter } from 'next/navigation';
 
 import type { Entry } from './scriptEntries';
 
 type TableOfContentsProps = {
   entries: Entry[];
-  programId: string;
+  onNavigate?: () => void;
 };
 
-export const TableOfContents = ({ entries, programId }: TableOfContentsProps) => {
+export const TableOfContents = ({ entries, onNavigate }: TableOfContentsProps) => {
   const router = useRouter();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string, itemType: 'program' | 'song') => {
     e.preventDefault();
-    
+    onNavigate?.();
+
     // Update URL with query param
     const url = new URL(window.location.href);
     url.searchParams.set('scrollTo', targetId);
@@ -31,7 +32,7 @@ export const TableOfContents = ({ entries, programId }: TableOfContentsProps) =>
 
   return (
     <div className="mb-8">
-      <div className="space-y-1">
+      <div className="space-y-1 [&>a:first-child]:mt-0 [&>a:first-child]:pt-0">
         {entries.map((entry) => (
           <React.Fragment key={`toc-${entry.type === 'version' ? entry.version.id : entry.program.id}`}>
             {(entry.type === 'program' || entry.type === 'programHeading') && (
