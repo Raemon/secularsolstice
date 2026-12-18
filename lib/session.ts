@@ -15,10 +15,10 @@ const MIN_SECRET_LENGTH = 32;
 
 type TokenPurpose = keyof typeof LIFETIME_SECONDS;
 export type Credentials = { password_hash: string | null; google_sub: string | null };
-type Account = Credentials & { id: string; username: string | null; is_admin: boolean };
+type Account = Credentials & { id: string; username: string | null; is_admin: boolean; is_ai: boolean; ever_set_username: boolean };
 
 /** `credentials` are for issuing further tokens; never send them to the browser. */
-export type SessionUser = { id: string; username: string | null; isAdmin: boolean; credentials: Credentials };
+export type SessionUser = { id: string; username: string | null; isAdmin: boolean; isAi: boolean; credentials: Credentials };
 
 export const GUEST_CREDENTIALS: Credentials = { password_hash: null, google_sub: null };
 
@@ -32,7 +32,7 @@ const getSecret = () => {
 
 const getAccount = async (userId: string): Promise<Account | undefined> => {
   // A guest account that was merged into a real one is kept for the record and can't be used again
-  const rows = await sql`SELECT id, username, is_admin, password_hash, google_sub FROM users WHERE id = ${userId} AND merged_into IS NULL`;
+  const rows = await sql`SELECT id, username, is_admin, is_ai, ever_set_username, password_hash, google_sub FROM users WHERE id = ${userId} AND merged_into IS NULL`;
   return rows[0] as Account | undefined;
 };
 
@@ -58,7 +58,10 @@ export const readToken = async (token: string, purpose: TokenPurpose): Promise<S
   if (received.length !== expected.length || !timingSafeEqual(received, expected)) return null;
   // A guest's session can be had with just the guest's id, so it never carries admin rights.
   const canLogIn = account.password_hash !== null || account.google_sub !== null;
-  return { id: account.id, username: account.username, isAdmin: account.is_admin && canLogIn, credentials: { password_hash: account.password_hash, google_sub: account.google_sub } };
+  // Accounts from when a visitor could pick a name without a password. Nothing proves who holds one, so they can't
+  // be used until an admin sets a password on them (scripts/setUserPassword.ts). AI accounts are the server's own.
+  if (!canLogIn && account.ever_set_username && !account.is_ai) return null;
+  return { id: account.id, username: account.username, isAdmin: account.is_admin && canLogIn, isAi: account.is_ai, credentials: { password_hash: account.password_hash, google_sub: account.google_sub } };
 };
 
 /** The logged-in user, from the session cookie. */

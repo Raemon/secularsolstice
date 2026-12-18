@@ -1,6 +1,7 @@
 import Link from 'next/link';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import Tooltip from '../components/Tooltip';
+import AuthorName from '@/app/components/AuthorName';
 
 type ChangelogRowProps = {
   createdAt: string;
@@ -25,7 +26,7 @@ const ChangelogRow = ({createdAt, createdBy, diffHref, delta, type, children}: C
       <span className="text-2xs text-gray-400 tabular-nums whitespace-nowrap">{formatRelativeTimestamp(createdAt)}</span>
     </Tooltip>
     {createdBy
-      ? <Link href={`/users/${createdBy}`} className="hidden sm:block truncate text-gray-400 hover:text-white">{createdBy}</Link>
+      ? <Link href={`/users/${encodeURIComponent(createdBy)}`} className="hidden sm:block truncate text-gray-400 hover:text-white"><AuthorName name={createdBy} compact /></Link>
       : <span className="hidden sm:block truncate text-gray-400">anonymous</span>}
     {type && <span className={`hidden sm:block ${type.className}`}>{type.label}</span>}
     <div className="flex items-baseline gap-x-3 min-w-0 flex-1">{children}</div>

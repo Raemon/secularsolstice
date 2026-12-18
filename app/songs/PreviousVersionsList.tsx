@@ -2,6 +2,7 @@ import ChevronArrow from '@/app/components/ChevronArrow';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import { calculateDiff } from '@/app/changelog/diffUtils';
 import type { SongVersion } from './types';
+import AuthorName from '@/app/components/AuthorName';
 
 const PreviousVersionsList = ({previousVersions, currentVersion, isExpanded, onToggle, onVersionClick}: {
   previousVersions: SongVersion[];
@@ -43,7 +44,7 @@ const PreviousVersionsList = ({previousVersions, currentVersion, isExpanded, onT
                 </span>
                 <span className="text-2xs text-gray-400 w-10 text-right shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
                 <span className={`shrink-0 ${isCurrent ? 'text-gray-400' : 'text-gray-200'}`}>{version.label}{isCurrent && ' (current)'}</span>
-                <span className="text-gray-400 shrink-0">{version.createdBy || 'anon'}</span>
+                <span className="text-gray-400 shrink-0">{version.createdBy ? <AuthorName name={version.createdBy} compact /> : 'anon'}</span>
                 {changedText && <span className={`truncate ${removed > added ? 'text-red-400' : 'text-green-400'} opacity-75`}>{changedText}</span>}
               </div>
             );
