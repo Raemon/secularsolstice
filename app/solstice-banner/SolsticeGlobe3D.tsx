@@ -1,9 +1,9 @@
 'use client';
-import React, { useState, useRef, useMemo, useCallback, useEffect } from 'react';
+import React, { useState, useRef, useMemo, useCallback, useEffect, useLayoutEffect } from 'react';
 import { SolsticeGlobe3DProps, SolsticeGlobePoint } from './types';
 import { useGlobeDayNightMaterial, useGlobeReadyEffects, useEventListener } from './hooks';
 import { mapPointsToMarkers, type GlobeMarkerData } from './utils';
-import { createLightBeams, setBeamHovered } from './LightBeams';
+import { createLightBeams, setBeamHovered, clearLightBeams } from './LightBeams';
 import { pinMarkerHtml, pinAltitude } from './pinMarker';
 import { DEGREES } from './globeView';
 import Globe, { type GlobeMethods } from 'react-globe.gl';
@@ -242,6 +242,10 @@ export const SolsticeGlobe3D = ({
     window.addEventListener('mousemove', trackMouse);
     return () => window.removeEventListener('mousemove', trackMouse);
   }, []);
+
+  // Beam animation state is module-level. Clear it in a layout cleanup, which runs before a replacement globe
+  // (the hero/sidebar swap at the lg breakpoint) can register its own beams.
+  useLayoutEffect(() => clearLightBeams, []);
 
   const handleObjectHover = useCallback((obj: object | null) => {
     if (hoveredIndexRef.current !== null) {
