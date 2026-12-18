@@ -28,6 +28,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
   const { refetch } = useSongs();
   const [title, setTitle] = useState('');
   const [readme, setReadme] = useState('');
+  const [draft, setDraft] = useState(false);
   const [form, setForm] = useState<VersionForm>(() => ({ ...emptyVersionForm, label: `.${defaultExtension(kind)}` }));
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -54,7 +55,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
     setError(null);
     const userName = userNameRef.current;
     try {
-      const songId = createdSongId ?? (await postNewSong({ title: trimmedTitle, createdBy: userName, tags: [kind] })).song.id;
+      const songId = createdSongId ?? (await postNewSong({ title: trimmedTitle, createdBy: userName, tags: [kind], draft })).song.id;
       setCreatedSongId(songId);
       if (!created.current.hasReadme) {
         await postNewVersion({ songId, form: { ...emptyVersionForm, label: README_LABEL, content: readme.trim() }, previousVersionId: null, userName });
@@ -96,6 +97,10 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
             className="w-full mt-3 bg-transparent font-mono text-chart leading-6 outline-none resize-y placeholder:text-gray-500"
           />
         </section>
+        <label className="mt-6 flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
+          <input type="checkbox" checked={draft} disabled={Boolean(createdSongId)} onChange={(e) => setDraft(e.target.checked)} />
+          Save as draft (hidden from the home page until you publish it)
+        </label>
         <div className="mt-12">
           <CreateVersionForm
             form={form}

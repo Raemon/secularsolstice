@@ -47,6 +47,7 @@ create table if not exists program_versions (
   created_by text,
   db_created_at timestamptz not null default now(),
   program_date text,
+  draft boolean not null default false,
   constraint program_versions_pkey PRIMARY KEY (id),
   constraint program_versions_program_date_format CHECK (program_date ~ '^\d{4}(-\d{2}-\d{2})?$'::text),
   constraint program_versions_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
@@ -130,6 +131,7 @@ create table if not exists songs (
   archived boolean not null default false,
   created_by text,
   tags text[] not null default '{}'::text[],
+  draft boolean not null default false,
   constraint songs_pkey PRIMARY KEY (id)
 );
 

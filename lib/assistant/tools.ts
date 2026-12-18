@@ -269,7 +269,7 @@ const listProgramsTool = async (input: Input) => {
   return {
     programs: programs
       .filter(p => !query || (p.title ?? '').toLowerCase().includes(query))
-      .map(p => ({ programId: p.id, title: p.title, createdBy: p.createdBy, createdAt: p.createdAt, isSubprogram: p.isSubprogram, locked: p.locked, elements: p.elementIds.length, subprograms: p.programIds.length })),
+      .map(p => ({ programId: p.id, title: p.title, createdBy: p.createdBy, createdAt: p.createdAt, isSubprogram: p.isSubprogram, locked: p.locked, draft: p.draft, elements: p.elementIds.length, subprograms: p.programIds.length })),
   };
 };
 
@@ -288,7 +288,7 @@ const describeProgram = async (programId: string, depth: number, seen: Set<strin
     subprograms.push(depth < 3 && !seen.has(id) ? await describeProgram(id, depth + 1, seen) : { programId: id, note: 'not expanded' });
   }
   return {
-    programId: program.id, title: program.title, createdBy: program.createdBy, isSubprogram: program.isSubprogram, locked: program.locked,
+    programId: program.id, title: program.title, createdBy: program.createdBy, isSubprogram: program.isSubprogram, locked: program.locked, draft: program.draft,
     printProgramForeword: program.printProgramForeword, printProgramEpitaph: program.printProgramEpitaph, programDate: program.programDate, videoUrl: program.videoUrl,
     elements: program.elementIds.map((id, index) => {
       const row = byId.get(id);

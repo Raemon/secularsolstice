@@ -55,7 +55,7 @@ const NewVersion = ({ song }: { song: Song }) => {
 // /songs/<id>: the README (or newest file) selected, from the song list already
 // in memory so it appears without a round trip. `?new=1` shows the new-version form.
 const SongOnlyDetail = ({ songId }: { songId: string }) => {
-  const { songs, loading, loadingMore } = useSongs();
+  const { songs, loading, loadingMore, refetch } = useSongs();
   const isNew = useSearchParams().get('new') !== null;
   const song = songs.find(s => s.id === songId);
 
@@ -67,7 +67,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
     return (
       <SongPageLayout songId={song.id} title={song.title} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
         <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
-        <SongTagsSection songId={song.id} tags={song.tags} />
+        <SongTagsSection songId={song.id} tags={song.tags} draft={song.draft} onDraftChange={refetch} />
       </SongPageLayout>
     );
   }

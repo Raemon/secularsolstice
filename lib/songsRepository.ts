@@ -18,6 +18,7 @@ export type SongRecord = {
   createdBy: string | null;
   createdAt: string;
   archived: boolean;
+  draft: boolean;
   tags: string[];
 };
 
@@ -58,6 +59,7 @@ type SongVersionQueryRow = {
   song_created_by: string | null;
   song_created_at: string;
   song_archived: boolean | null;
+  song_draft: boolean | null;
   song_tags: string[] | null;
   version_id: string | null;
   label: string | null;
@@ -88,6 +90,7 @@ type SongRowResult = {
   createdBy: string | null;
   createdAt: string;
   archived: boolean;
+  draft: boolean;
   tags: string[];
 };
 
@@ -123,6 +126,7 @@ const mapSongRow = (row: SongVersionQueryRow): SongRecord => ({
   createdBy: row.song_created_by,
   createdAt: row.song_created_at,
   archived: Boolean(row.song_archived),
+  draft: Boolean(row.song_draft),
   tags: row.song_tags || [],
 });
 
@@ -187,6 +191,7 @@ const songVersionJoinColumns = () => sql`
   s.created_by as song_created_by,
   s.created_at as song_created_at,
   s.archived as song_archived,
+  s.draft as song_draft,
   s.tags as song_tags,
   v.id as version_id,
   v.label,
@@ -286,6 +291,8 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
         s.created_by as song_created_by,
         s.created_at as song_created_at,
         s.archived as song_archived,
+        s.draft as song_draft,
+  s.draft as song_draft,
         s.tags as song_tags,
         max(v.created_at) as latest_version_at,
         (count(v.id) = 1 and bool_and(v.label = 'README.md')) as only_readme
@@ -302,6 +309,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
       rs.song_created_by,
       rs.song_created_at,
       rs.song_archived,
+      rs.song_draft,
       rs.song_tags,
       v.id as version_id,
       v.label,
@@ -365,11 +373,11 @@ export const getSongWithVersions = async (songId: string): Promise<SongWithVersi
   return groupSongVersionRows(typedRows)[0];
 };
 
-export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song']): Promise<SongRecord> => {
+export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song'], draft = false): Promise<SongRecord> => {
   const rows = await sql`
-    insert into songs (title, created_by, tags)
-    values (${title}, ${createdBy ?? null}, ${tags}::text[])
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    insert into songs (title, created_by, tags, draft)
+    values (${title}, ${createdBy ?? null}, ${tags}::text[], ${draft})
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   return (rows as SongRowResult[])[0];
 };
@@ -690,7 +698,7 @@ export const updateSongTags = async (songId: string, tags: string[]): Promise<So
     update songs
     set tags = ${tags}::text[]
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -705,7 +713,7 @@ export const addSongTags = async (songId: string, newTags: string[]): Promise<So
     update songs
     set tags = (select array_agg(distinct elem) from unnest(coalesce(tags, array[]::text[]) || ${newTags}::text[]) as elem)
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -716,7 +724,7 @@ export const addSongTags = async (songId: string, newTags: string[]): Promise<So
 
 export const getSongById = async (songId: string): Promise<SongRecord | null> => {
   const rows = await sql`
-    select id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    select id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
     from songs where id = ${songId}
   `;
   const typedRows = rows as SongRowResult[];
@@ -728,7 +736,21 @@ export const updateSongTitle = async (songId: string, title: string): Promise<So
     update songs
     set title = ${title}
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
+  `;
+  const typedRows = rows as SongRowResult[];
+  if (typedRows.length === 0) {
+    throw new Error(`Song ${songId} not found`);
+  }
+  return typedRows[0];
+};
+
+export const setSongDraft = async (songId: string, draft: boolean): Promise<SongRecord> => {
+  const rows = await sql`
+    update songs
+    set draft = ${draft}
+    where id = ${songId}
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -742,7 +764,7 @@ export const archiveSong = async (songId: string, archived: boolean): Promise<So
     update songs
     set archived = ${archived}
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {

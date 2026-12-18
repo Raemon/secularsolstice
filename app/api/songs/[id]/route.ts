@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getSongWithVersions, updateSongTags, updateSongTitle, archiveSong } from '@/lib/songsRepository';
+import { getSongWithVersions, updateSongTags, updateSongTitle, archiveSong, setSongDraft } from '@/lib/songsRepository';
 import { serverError } from '@/lib/apiErrors';
 
 export async function GET(_: Request, context: { params: Promise<{ id: string }> }) {
@@ -19,7 +19,7 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
   try {
     const params = await context.params;
     const body = await request.json();
-    const { tags, title, archived } = body;
+    const { tags, title, archived, draft } = body;
     
     if (title !== undefined) {
       if (typeof title !== 'string' || !title.trim()) {
@@ -42,6 +42,14 @@ export async function PATCH(request: Request, context: { params: Promise<{ id: s
         return NextResponse.json({ error: 'archived must be a boolean' }, { status: 400 });
       }
       const updatedSong = await archiveSong(params.id, archived);
+      return NextResponse.json({ song: updatedSong });
+    }
+    
+    if (draft !== undefined) {
+      if (typeof draft !== 'boolean') {
+        return NextResponse.json({ error: 'draft must be a boolean' }, { status: 400 });
+      }
+      const updatedSong = await setSongDraft(params.id, draft);
       return NextResponse.json({ song: updatedSong });
     }
     

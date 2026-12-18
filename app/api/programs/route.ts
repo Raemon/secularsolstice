@@ -18,10 +18,11 @@ export async function POST(request: Request) {
     const rawTitle = typeof body.title === 'string' ? body.title.trim() : '';
     const createdBy = await authorOf(request, body.createdBy);
     const isSubprogram = body.isSubprogram === true;
+    const draft = body.draft === true;
     if (!rawTitle) {
       return NextResponse.json({ error: 'title is required' }, { status: 400 });
     }
-    const program = await createProgram(rawTitle, createdBy, isSubprogram);
+    const program = await createProgram(rawTitle, createdBy, isSubprogram, false, undefined, undefined, draft);
     return NextResponse.json({ program });
   } catch (error) {
     return serverError('Failed to create program', error, { logDetails: true });

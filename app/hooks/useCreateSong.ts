@@ -40,7 +40,7 @@ const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
   return `${camelCase(title) || 'untitled'}.${extension}`;
 };
 
-export const postNewSong = async (body: { title: string; createdBy: string | null; tags?: string[]; readme?: string | null; versionLabel?: string; content?: string | null; slideCredits?: string | null; programCredits?: string | null }): Promise<{ song: SongRecord; version?: SongVersionRecord }> => {
+export const postNewSong = async (body: { title: string; createdBy: string | null; tags?: string[]; draft?: boolean; readme?: string | null; versionLabel?: string; content?: string | null; slideCredits?: string | null; programCredits?: string | null }): Promise<{ song: SongRecord; version?: SongVersionRecord }> => {
   const response = await fetch('/api/songs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
