@@ -7,6 +7,7 @@ import UploadButton from './UploadButton';
 import { useFileUpload, whyTooLarge } from './useFileUpload';
 import VersionOptions, { useOptionVisibility } from './VersionOptions';
 import CaretDown from '../components/CaretDown';
+import Tooltip from '../components/Tooltip';
 import { BLOB_UPLOAD_ACCEPT, NEW_FILE_ACCEPT, extensionOf, menuExtensionFor, nameAfterUpload } from '@/lib/fileExtensions';
 import { primaryButtonClass } from '../components/toolbarButtonClass';
 
@@ -15,7 +16,9 @@ export type CreateVersionFormProps = {
   onFormChange: (updates: Partial<VersionForm>) => void;
   onSubmit: () => void;
   onCancel: () => void;
-  onDelete?: () => void;
+  /** Archives the file, or unarchives it when `isArchived`. */
+  onArchive?: () => void;
+  isArchived?: boolean;
   isSubmitting: boolean;
   error: string | null;
   autosaveKey?: string;
@@ -70,7 +73,8 @@ const CreateVersionForm = ({
   onFormChange,
   onSubmit,
   onCancel,
-  onDelete,
+  onArchive,
+  isArchived = false,
   isSubmitting,
   error,
   autosaveKey,
@@ -119,10 +123,12 @@ const CreateVersionForm = ({
           {isBlank && <UploadButton tip="Upload a file" accept={NEW_FILE_ACCEPT} isUploading={attachmentUpload.isUploading} onPick={fillBlankEntry} />}
           {isFile && <UploadButton tip="Replace file" accept={BLOB_UPLOAD_ACCEPT} isUploading={attachmentUpload.isUploading} onPick={attachmentUpload.upload} />}
         </FilenameField>
-        {onDelete && (
-          <button type="button" onClick={onDelete} disabled={isSubmitting} className="text-xs text-red-500 hover:text-red-400 disabled:opacity-50">
-            Delete
-          </button>
+        {onArchive && (
+          <Tooltip content={isArchived ? 'Show this file in the version list again' : 'Hide this file from the version list. It stays available under “Show Archived”.'} placement="bottom">
+            <button type="button" onClick={onArchive} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
+              {isArchived ? 'Unarchive' : 'Archive'}
+            </button>
+          </Tooltip>
         )}
         {!actionsAtBottom && (
           <>

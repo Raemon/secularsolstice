@@ -75,10 +75,10 @@ const SlideOptions = ({form, onFormChange, shows, songId}: OptionsProps & {songI
 
 const ListingOptions = ({form, onFormChange, shows, canSetPreviousVersion}: OptionsProps & {canSetPreviousVersion: boolean}) => (
   <OptionGroup>
-    {shows('listArchived') && (
+    {shows('archived') && (
       <div className="self-end">
         <Tooltip content="Archived versions only appear in the version list after clicking “Show Archived”" placement="bottom-start" inlineBlock>
-          <CheckboxField label="Archived" checked={form.listArchived} onChange={(listArchived) => onFormChange({ listArchived })} />
+          <CheckboxField label="Archived" checked={form.archived} onChange={(archived) => onFormChange({ archived })} />
         </Tooltip>
       </div>
     )}

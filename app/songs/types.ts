@@ -25,7 +25,6 @@ export type SongVersion = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
-  listArchived: boolean;
   createdAt: string;
   dbCreatedAt: string;
   createdBy: string | null;
@@ -34,7 +33,7 @@ export type SongVersion = {
   blobUrl: string | null;
 };
 
-export type CurrentVersionSummary = { id: string; label: string; createdAt: string; createdBy: string | null; listArchived: boolean };
+export type CurrentVersionSummary = { id: string; label: string; createdAt: string; createdBy: string | null; archived: boolean };
 
 export type Song = {
   id: string;
@@ -65,7 +64,6 @@ export const createFallbackSongVersion = (partial: Pick<SongVersion, 'id' | 'son
   bpm: null,
   transpose: null,
   archived: false,
-  listArchived: false,
   slideCredits: null,
   programCredits: null,
   createdBy: null,

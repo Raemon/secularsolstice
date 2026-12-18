@@ -16,6 +16,8 @@ const LengthDelta = ({version}: {version: ChangelogVersion}) => {
 
 const SongChangelogItem = ({version, compact = false, showType = false, isCurrent = false, isViewing = false}: {version: ChangelogVersion; compact?: boolean; showType?: boolean; isCurrent?: boolean; isViewing?: boolean}) => {
   const changedParts = getChangedText(version.content, version.previousContent);
+  // Archiving and unarchiving a file each save a version; a first version saved archived counts as archiving too.
+  const archiveChange = Boolean(version.archived) !== Boolean(version.previousArchived) ? (version.archived ? 'archived' : 'unarchived') : null;
   return (
     <ChangelogRow
       createdAt={version.createdAt}
@@ -28,6 +30,7 @@ const SongChangelogItem = ({version, compact = false, showType = false, isCurren
         {!compact && <span className="text-sm shrink-0 max-w-[75%] truncate group-hover/entry:underline">{version.songTitle}</span>}
         <span className={`font-mono truncate group-hover/entry:underline ${compact ? '' : 'text-gray-400'}`}>{version.label}</span>
       </Link>
+      {archiveChange && <span className={`shrink-0 text-xs ${archiveChange === 'archived' ? 'text-red-400' : 'text-green-400'}`}>{archiveChange}</span>}
       {isCurrent && <span className="shrink-0 text-2xs text-gray-400">current</span>}
       {isViewing && !isCurrent && <span className="shrink-0 text-2xs text-amber-300">viewing</span>}
       {!compact && (changedParts.removed || changedParts.added) && (

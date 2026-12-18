@@ -9,6 +9,7 @@ import useSignInPrompt from '../../../components/useSignInPrompt';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 import { defaultExtension } from '@/lib/fileExtensions';
 import ProgramActionButton from './ProgramActionButton';
+import ShowArchivedButton from '../../../components/ShowArchivedButton';
 
 type CreateKind = 'song' | 'speech';
 
@@ -32,11 +33,12 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
   const [creatingKind, setCreatingKind] = useState<CreateKind | null>(null);
   const [newItemTitle, setNewItemTitle] = useState('');
+  const [showArchived, setShowArchived] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const { requireSignIn, signInModal } = useSignInPrompt();
 
-  const filteredVersions = useMemo(() => {
+  const matchingVersions = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
     if (!normalizedSearch) {
       return [];
@@ -48,9 +50,13 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
           version.label.trim().toLowerCase().includes(normalizedSearch)
         )
       )
-      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
-      .slice(0, 8);
+      .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
   }, [searchTerm, versions]);
+  const archivedMatchCount = useMemo(() => matchingVersions.filter((version) => version.archived).length, [matchingVersions]);
+  const filteredVersions = useMemo(
+    () => matchingVersions.filter((version) => showArchived || !version.archived).slice(0, 8),
+    [matchingVersions, showArchived],
+  );
 
   useEffect(() => {
     setSelectedIndex(-1);
@@ -70,6 +76,7 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
   const close = () => {
     setIsOpen(false);
     setSearchTerm('');
+    setShowArchived(false);
   };
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
@@ -152,10 +159,16 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
                   onClick={() => chooseOption(index)}
                   className={optionClass(index)}
                 >
-                  <span className="min-w-0 truncate"><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
+                  <span className={`min-w-0 truncate ${version.archived ? 'opacity-60' : ''}`}><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span>{version.archived && <span className="ml-2 italic text-gray-500">archived</span>}</span>
                   <span className="text-2xs text-gray-400 shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
                 </button>
               ))}
+            </div>
+          )}
+          {archivedMatchCount > 0 && (
+            // preventDefault keeps focus in the search box, so toggling doesn't close the list
+            <div className="px-3 py-1.5 border-t border-white/10" onMouseDown={(event) => event.preventDefault()}>
+              <ShowArchivedButton count={archivedMatchCount} shown={showArchived} onToggle={() => setShowArchived(!showArchived)} />
             </div>
           )}
           <div className={`flex flex-col py-1 ${filteredVersions.length > 0 ? 'border-t border-white/10' : ''}`}>

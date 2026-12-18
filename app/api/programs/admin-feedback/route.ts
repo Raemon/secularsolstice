@@ -44,7 +44,7 @@ export async function GET(request: NextRequest) {
       SELECT sv.id, sv.song_id, sv.label, s.title as song_title, s.tags
       FROM song_versions sv
       JOIN songs s ON sv.song_id = s.id
-      WHERE sv.id = ANY(${allVersionIds}) AND sv.archived = false
+      WHERE sv.id = ANY(${allVersionIds})
     `;
 
     // Fetch all votes for these versions with user info

@@ -22,7 +22,7 @@ const selectSongComments = (filter: ReturnType<typeof sql>) => sql`
   join song_versions sv on c.version_id = sv.id
   left join programs p on p.id = c.program_id
   left join latest_versions lv on lv.program_id = c.program_id
-  where sv.archived = false and ${filter}
+  where ${filter}
   order by c.created_at desc
 `;
 

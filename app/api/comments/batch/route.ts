@@ -20,7 +20,7 @@ export async function POST(request: NextRequest) {
       SELECT c.id, c.version_id, c.content, c.user_id, c.created_at, sv.label as version_label
       FROM comments c
       JOIN song_versions sv ON c.version_id = sv.id
-      WHERE c.version_id = ANY(${versionIds}) AND c.user_id = ${userId} AND sv.archived = false
+      WHERE c.version_id = ANY(${versionIds}) AND c.user_id = ${userId}
       ORDER BY c.created_at DESC
     `;
 

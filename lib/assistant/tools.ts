@@ -337,9 +337,9 @@ const setProgramStructure = async (actor: Actor, input: Input) => {
   const uuid = /^[0-9a-f-]{36}$/i;
   const badShape = [...elementIds, ...programIds].filter(id => !uuid.test(id));
   if (badShape.length) throw new Error(`Not ids: ${badShape.join(', ')}`);
-  const found = elementIds.length ? await sql`select id from song_versions where archived = false and id = any(${elementIds}::uuid[])` as { id: string }[] : [];
+  const found = elementIds.length ? await sql`select id from song_versions where id = any(${elementIds}::uuid[])` as { id: string }[] : [];
   const missingVersions = elementIds.filter(id => !found.some(r => r.id === id));
-  if (missingVersions.length) throw new Error(`No such (or archived) versions: ${missingVersions.join(', ')}`);
+  if (missingVersions.length) throw new Error(`No such versions: ${missingVersions.join(', ')}`);
   for (const id of programIds) {
     if (id === programId) throw new Error('A program cannot contain itself');
     if (!(await getProgramById(id))) throw new Error(`No such program: ${id}`);

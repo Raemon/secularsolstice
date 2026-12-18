@@ -159,29 +159,29 @@ const useVersionPanelManager = ({
       return;
     }
 
-    if (typeof window !== 'undefined' && !window.confirm('Delete this version?')) {
-      return;
-    }
-
+    // Archiving saves a new version with the flag flipped, so it needs no confirmation: the same button undoes it.
+    const archived = !selectedVersion.archived;
     setIsArchiving(true);
     resetPanelError();
 
     try {
       const response = await fetch(`/api/songs/versions/${selectedVersion.id}/archive`, {
         method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archived }),
       });
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to delete version');
+        throw new Error(errorData.error || 'Failed to archive version');
       }
 
       await onVersionArchived?.(selectedVersion);
       clearSelection();
       pushHistory(getBasePath());
     } catch (err) {
-      console.error('Error deleting version:', err);
-      setPanelError(err instanceof Error ? err.message : 'Failed to delete version');
+      console.error('Error archiving version:', err);
+      setPanelError(err instanceof Error ? err.message : 'Failed to archive version');
     } finally {
       setIsArchiving(false);
     }

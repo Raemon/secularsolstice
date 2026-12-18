@@ -87,20 +87,24 @@ const VersionDetail = ({ version, previousVersions, song, currentVersion = null 
 
   const handleArchiveVersion = async () => {
     if (!songId) return;
-    if (!window.confirm('Delete this version?')) return;
     setIsArchiving(true);
     creation.setError(null);
     try {
-      const response = await fetch(`/api/songs/versions/${version.id}/archive`, { method: 'POST' });
+      // Saves a new version with the flag flipped; the same button undoes it.
+      const response = await fetch(`/api/songs/versions/${version.id}/archive`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ archived: !version.archived }),
+      });
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to delete version');
+        throw new Error(errorData.error || 'Failed to archive version');
       }
       await refetch();
       router.push(`/songs/${songId}`);
     } catch (err) {
-      console.error('Error deleting version:', err);
-      creation.setError(err instanceof Error ? err.message : 'Failed to delete version');
+      console.error('Error archiving version:', err);
+      creation.setError(err instanceof Error ? err.message : 'Failed to archive version');
     } finally {
       setIsArchiving(false);
     }
@@ -111,6 +115,8 @@ const VersionDetail = ({ version, previousVersions, song, currentVersion = null 
       songId={songId}
       title={songTitle}
       createdBy={selectedSong?.createdBy ?? null}
+      archived={selectedSong?.archived}
+      onArchivedChange={refetch}
       disableClose={creation.isCreating}
       nav={<SongVersionsNav songId={songId} versions={selectedSong?.versions ?? [version]} activeVersion={version} onEdit={handleEditFromNav} />}
     >

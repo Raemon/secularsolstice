@@ -4,7 +4,7 @@ import { originalFilename } from '@/lib/storedFilename';
 
 export const emptyVersionForm = {
   label: '', content: '', audioUrl: '', slidesMovieUrl: '', slideMovieStart: 0,
-  playMovieAudio: false, listArchived: false, bpm: 0, transpose: 0, previousVersionId: '',
+  playMovieAudio: false, archived: false, bpm: 0, transpose: 0, previousVersionId: '',
   slideCredits: '', programCredits: '', blobUrl: '',
   // Held for the edit, not read off the text: emptying a text entry must not turn it into a file.
   isUploadedFile: false,
@@ -23,7 +23,7 @@ export const versionToForm = (version: SongVersion, content: string): VersionFor
   label: version.label, content,
   audioUrl: version.audioUrl || '', slidesMovieUrl: version.slidesMovieUrl || '',
   slideMovieStart: version.slideMovieStart || 0, playMovieAudio: version.playMovieAudio ?? false,
-  listArchived: version.listArchived ?? false,
+  archived: version.archived ?? false,
   bpm: version.bpm || 0, transpose: version.transpose || 0,
   previousVersionId: version.id,
   slideCredits: version.slideCredits || '', programCredits: version.programCredits || '',

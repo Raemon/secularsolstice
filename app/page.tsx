@@ -23,8 +23,9 @@ const solsticeEventsIfReadyInTime = () => {
 
 export default async function Home() {
   const [{ songs }, programs, homeContent, aboutContent, solsticeEvents] = await Promise.all([
-    listSongsWithVersionsPaginated({ limit: 6 }),
-    listPrograms(),
+    // Archived ones come along, hidden behind the lists' "Show Archived"
+    listSongsWithVersionsPaginated({ limit: 12, includeArchived: true }),
+    listPrograms({ includeArchived: true }),
     fs.readFile(path.join(process.cwd(), 'public', 'home.md'), 'utf-8').catch(() => ''),
     fs.readFile(path.join(process.cwd(), 'public', 'about.md'), 'utf-8').catch(() => ''),
     solsticeEventsIfReadyInTime(),

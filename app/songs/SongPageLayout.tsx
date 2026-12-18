@@ -4,10 +4,12 @@ import { useRouter } from 'next/navigation';
 import SongInfoHeader from './SongInfoHeader';
 
 // A song's page: title and the versions list above the selected version.
-const SongPageLayout = ({songId, title, createdBy, nav, disableClose = false, children}: {
+const SongPageLayout = ({songId, title, createdBy, archived, onArchivedChange, nav, disableClose = false, children}: {
   songId: string;
   title: string;
   createdBy: string | null;
+  archived?: boolean;
+  onArchivedChange?: () => void;
   nav: React.ReactNode;
   disableClose?: boolean;
   children: React.ReactNode;
@@ -20,6 +22,8 @@ const SongPageLayout = ({songId, title, createdBy, nav, disableClose = false, ch
           songId={songId}
           title={title}
           createdBy={createdBy}
+          archived={archived}
+          onArchivedChange={onArchivedChange}
           onClose={() => router.push('/songs')}
           disableClose={disableClose}
           hideCloseOnMobile

@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { getSessionUser, getSessionUserId } from '@/lib/session';
-import { visibleDraftsFilter } from '@/lib/songsRepository';
+import { fileArchivedSql, visibleDraftsFilter } from '@/lib/songsRepository';
 import { createComment, getSongComments, InvalidProgramError } from '@/lib/commentsRepository';
 
 export async function GET(request: NextRequest) {
@@ -24,7 +24,7 @@ export async function GET(request: NextRequest) {
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
         JOIN songs s ON sv.song_id = s.id
-        WHERE sv.archived = false AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
+        WHERE NOT ${fileArchivedSql(sql`sv`)} AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
         ORDER BY c.created_at DESC
       `;
 
@@ -42,7 +42,7 @@ export async function GET(request: NextRequest) {
         SELECT c.id, c.version_id, c.content, c.created_at, sv.label as version_label
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
-        WHERE sv.song_id = ANY(${songIdArray}) AND sv.archived = false
+        WHERE sv.song_id = ANY(${songIdArray})
         ORDER BY c.created_at DESC
       `;
 
