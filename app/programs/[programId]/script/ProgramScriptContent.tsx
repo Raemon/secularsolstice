@@ -1,6 +1,6 @@
 'use client';
 import CaretDown from '@/app/components/CaretDown';
-import React, { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import VersionContent from '@/app/songs/VersionContent';
 import ScriptFilterMenu from './ScriptFilterMenu';
@@ -23,19 +23,37 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
   const [showActivities, setShowActivities] = useState(true);
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false);
   const tocRef = useStickyTocScroll();
-  const inlineTocRef = useRef<HTMLDivElement>(null);
+  const mobileTocRef = useRef<HTMLDivElement>(null);
   const [isPastInlineToc, setIsPastInlineToc] = useState(false);
 
   // The desktop sidebar only appears once the contents under the title have scrolled out of view.
-  useEffect(() => {
-    const inlineToc = inlineTocRef.current;
+  const inlineTocRef = useCallback((inlineToc: HTMLDivElement | null) => {
     if (!inlineToc) return;
     const observer = new IntersectionObserver(([entry]) => {
       setIsPastInlineToc(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
     });
     observer.observe(inlineToc);
-    return () => observer.disconnect();
+    return () => {
+      observer.disconnect();
+      setIsPastInlineToc(false);
+    };
   }, []);
+
+  useEffect(() => {
+    if (!isMobileTocOpen) return;
+    const closeOnOutsideTap = (e: PointerEvent) => {
+      if (!mobileTocRef.current?.contains(e.target as Node)) setIsMobileTocOpen(false);
+    };
+    const closeOnEscape = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setIsMobileTocOpen(false);
+    };
+    document.addEventListener('pointerdown', closeOnOutsideTap);
+    document.addEventListener('keydown', closeOnEscape);
+    return () => {
+      document.removeEventListener('pointerdown', closeOnOutsideTap);
+      document.removeEventListener('keydown', closeOnEscape);
+    };
+  }, [isMobileTocOpen]);
 
   const getVersionCategory = (version: FullVersion): 'song' | 'speech' | 'activity' => {
     const tags = version.tags || [];
@@ -62,23 +80,25 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
   const filteredEntries = filterEntries(entries);
   const tocEntries = filteredEntries.filter(entry => entry.type !== 'program');
 
-  const inlineToc = filteredEntries.length > 0 && (
+  const inlineToc = tocEntries.length > 0 && (
     <>
-      <div className="lg:hidden print:hidden sticky top-0 z-20 -mx-4 sm:-mx-8 px-4 sm:px-8 bg-[#11101b]">
+      <div ref={mobileTocRef} className="lg:hidden print:!hidden sticky top-0 z-20 -mx-4 sm:-mx-8 px-4 sm:px-8 bg-[#11101b]">
         <button
           onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
           aria-expanded={isMobileTocOpen}
+          aria-controls="mobile-toc-list"
           className="w-full flex items-center justify-between py-3 border-y border-white/15 text-gray-300"
         >
           <span className="font-georgia text-lg">Table of Contents</span>
           <CaretDown className={`transition-transform duration-300 ${isMobileTocOpen ? 'rotate-180' : ''}`} />
         </button>
         <div
+          id="mobile-toc-list"
           inert={!isMobileTocOpen}
           className={`absolute inset-x-0 top-full grid transition-[grid-template-rows] duration-300 ease-out bg-[#11101b] ${isMobileTocOpen ? 'grid-rows-[1fr] border-b border-white/15 shadow-lg shadow-black/50' : 'grid-rows-[0fr]'}`}
         >
           <div className="min-h-0 overflow-hidden">
-            <div className="max-h-[70vh] overflow-y-auto px-4 sm:px-8 pt-4 font-georgia">
+            <div className="max-h-[70vh] overflow-y-auto overscroll-contain px-4 sm:px-8 pt-4 font-georgia">
               <TableOfContents entries={filteredEntries} onNavigate={() => setIsMobileTocOpen(false)} />
             </div>
           </div>
@@ -106,7 +126,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             direction: rtl;
             scrollbar-width: thin;
             scrollbar-color: transparent transparent;
-            transition: scrollbar-color 0.3s;
+            transition: scrollbar-color 0.3s, opacity 0.5s;
           }
           .script-toc.is-scrolling {
             scrollbar-color: rgba(156, 163, 175, 0.5) transparent;
@@ -115,25 +135,8 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             direction: ltr;
           }
         }
-        .script-song-body {
-          overflow-x: auto;
-        }
-        .script-song-body table {
-          display: block;
-          max-width: 100%;
-          overflow-x: auto;
-        }
-        .script-song-body,
-        .script-song-body * {
-          scrollbar-width: none;
-        }
-        .script-song-body::-webkit-scrollbar,
-        .script-song-body *::-webkit-scrollbar {
-          display: none;
-        }
         @media print {
-          .script-song-body,
-          .script-song-body table {
+          .script-song-body {
             overflow: visible;
           }
           @page {
@@ -221,33 +224,29 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
       <div
         ref={tocRef}
         inert={!isPastInlineToc}
-        className={`hidden lg:block print:hidden lg:max-w-xs px-4 font-georgia script-toc transition-opacity duration-500 ${isPastInlineToc ? 'opacity-100' : 'opacity-0'}`}
+        className={`hidden lg:block print:hidden lg:max-w-xs px-4 font-georgia script-toc ${isPastInlineToc ? 'opacity-100' : 'opacity-0'}`}
       >
-        {filteredEntries.length > 0 && <TableOfContents entries={filteredEntries} />}
+        <TableOfContents entries={filteredEntries} />
       </div>
-      <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8">
-        {filteredEntries.map((entry) => {
-          if (entry.type === 'program') {
-            return (
-              <React.Fragment key={`program-${entry.program.id}`}>
-                <h1
-                  className="text-4xl sm:text-5xl my-4 sm:my-8 print-top-level-program-title text-center text-balance scroll-mt-16 lg:scroll-mt-4"
-                  id={`program-${entry.program.id}`}
-                >
-                  <Link href={`/programs/${entry.program.id}`} className="hover:underline">
-                    {entry.program.title}
-                  </Link>
-                </h1>
-                {inlineToc}
-              </React.Fragment>
-            );
-          }
+      <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8 [&_[id]]:scroll-mt-16 lg:[&_[id]]:scroll-mt-4">
+        {programEntry && (
+          <h1
+            className="text-4xl sm:text-5xl my-4 sm:my-8 print-top-level-program-title text-center text-balance"
+            id={`program-${programEntry.program.id}`}
+          >
+            <Link href={`/programs/${programEntry.program.id}`} className="hover:underline">
+              {programTitle}
+            </Link>
+          </h1>
+        )}
+        {inlineToc}
+        {tocEntries.map((entry) => {
 
           if (entry.type === 'programHeading') {
             return (
               <h2
                 key={`heading-${entry.program.id}`}
-                className="text-2xl uppercase font-semibold text-center mt-8 mb-4 print-subprogram-title scroll-mt-16 lg:scroll-mt-4"
+                className="text-2xl uppercase font-semibold text-center mt-8 mb-4 print-subprogram-title"
                 id={`program-${entry.program.id}`}
               >
                 <Link href={`/programs/${entry.program.id}`} className="hover:underline">
@@ -263,7 +262,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             return (
               <div 
                 key={`song-${version.id}`} 
-                className="mb-16 print:mb-0 print-song-container sm:ml-4 min-w-0 scroll-mt-16 lg:scroll-mt-4" 
+                className="mb-16 print-song-container sm:ml-4 min-w-0" 
                 id={`song-${version.id}`}
               >
                 <div className="print-song-content">
@@ -278,7 +277,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
                       </Link>
                     </h3>
                   </div>
-                  <div className="script-song-body">
+                  <div className="script-song-body overflow-x-auto scrollbar-hide">
                     <VersionContent version={version} print={true} />
                   </div>
                 </div>
