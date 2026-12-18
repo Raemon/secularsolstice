@@ -165,7 +165,7 @@ create table if not exists users (
   google_sub text,
   email text,
   merged_into uuid,
-  constraint users_merged_into_fkey FOREIGN KEY (merged_into) REFERENCES users(id),
+  constraint users_merged_into_fkey FOREIGN KEY (merged_into) REFERENCES users(id) ON DELETE SET NULL,
   constraint users_pkey PRIMARY KEY (id)
 );
 
