@@ -176,10 +176,9 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   );
 };
 
-// Marks a song as a draft, or publishes it. Drafts stay listed but are left off the home page.
-const SongDraftToggle = ({songId, draft: initialDraft, onChange}: {songId: string; draft: boolean; onChange?: () => void}) => {
-  const { loading } = useUser();
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+// Marks a song as a draft, or publishes it. Drafts are listed only for their creator and admins, who alone may change this.
+const SongDraftToggle = ({songId, draft: initialDraft, createdBy, onChange}: {songId: string; draft: boolean; createdBy: string | null; onChange?: () => void}) => {
+  const { loading, userName, isAdmin } = useUser();
   const [draft, setDraft] = useState(initialDraft);
   const [saving, setSaving] = useState(false);
   const [syncedDraft, setSyncedDraft] = useState(initialDraft);
@@ -208,26 +207,20 @@ const SongDraftToggle = ({songId, draft: initialDraft, onChange}: {songId: strin
     }
   };
 
-  if (loading) return null;
-  const checkbox = (
-    <label className={`flex items-center gap-2 text-xs text-gray-300 ${saving ? 'opacity-50' : 'cursor-pointer'}`}>
-      <input type="checkbox" checked={draft} disabled={saving} onChange={() => requireSignIn(toggle)} />
-      Draft (still in progress; hidden from the home page)
-    </label>
-  );
+  if (loading || !(isAdmin || (userName && createdBy === userName))) return null;
   return (
-    <>
-      {needsSignIn ? <Tooltip content="Log in to change draft status" placement="bottom">{checkbox}</Tooltip> : checkbox}
-      {signInModal}
-    </>
+    <label className={`flex items-center gap-2 text-xs text-gray-300 ${saving ? 'opacity-50' : 'cursor-pointer'}`}>
+      <input type="checkbox" checked={draft} disabled={saving} onChange={toggle} />
+      Draft (only you and admins see it listed)
+    </label>
   );
 };
 
 // The Tags section on a song page, above its comments. The draft toggle shows when the song's draft status is known.
-export const SongTagsSection = ({songId, tags, draft, onDraftChange}: {songId: string; tags: string[]; draft?: boolean; onDraftChange?: () => void}) => (
+export const SongTagsSection = ({songId, tags, draft, createdBy = null, onDraftChange}: {songId: string; tags: string[]; draft?: boolean; createdBy?: string | null; onDraftChange?: () => void}) => (
   <div className="mt-16 space-y-3">
     <SongTags songId={songId} initialTags={tags} />
-    {draft !== undefined && <SongDraftToggle songId={songId} draft={draft} onChange={onDraftChange} />}
+    {draft !== undefined && <SongDraftToggle songId={songId} draft={draft} createdBy={createdBy} onChange={onDraftChange} />}
   </div>
 );
 

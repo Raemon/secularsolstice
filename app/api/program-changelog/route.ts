@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { listProgramVersionsForChangelog } from '@/lib/programsRepository';
+import { getSessionUser } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   try {
@@ -10,7 +11,7 @@ export async function GET(request: NextRequest) {
     const offsetParam = request.nextUrl.searchParams.get('offset');
     const limit = limitParam ? parseInt(limitParam, 10) : undefined;
     const offset = offsetParam ? parseInt(offsetParam, 10) : undefined;
-    const versions = await listProgramVersionsForChangelog({ programId, username, excludeUsername, limit, offset });
+    const versions = await listProgramVersionsForChangelog({ programId, username, excludeUsername, limit, offset, viewer: await getSessionUser(request) });
     return NextResponse.json({ versions });
   } catch (error) {
     console.error('Error fetching program changelog:', error);

@@ -1,4 +1,5 @@
 import sql from './db';
+import { ALL_DRAFTS, type DraftViewer } from './drafts';
 
 // Reusable CTE for getting the latest version per program based on created_at
 export const latestProgramVersionCte = () => sql`
@@ -58,17 +59,38 @@ export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
   draft: row.draft,
 });
 
+// Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
+const visibleDraftsFilter = (viewer: DraftViewer) =>
+  sql`(lv.draft = false or ${viewer?.isAdmin ?? false} or p.created_by = ${viewer?.username ?? null} or lv.created_by = ${viewer?.username ?? null})`;
+
 // Archived programs are left out unless asked for: lists that include them hide them behind "Show archived".
-export const listPrograms = async ({ includeArchived = false } = {}): Promise<ProgramRecord[]> => {
+export const listPrograms = async ({ includeArchived = false, viewer = null }: { includeArchived?: boolean; viewer?: DraftViewer } = {}): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
     from programs p
     join latest_versions lv on lv.program_id = p.id
-    ${includeArchived ? sql`` : sql`where lv.archived = false`}
+    where ${visibleDraftsFilter(viewer)} ${includeArchived ? sql`` : sql`and lv.archived = false`}
     order by lv.created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);
+};
+
+/** The programs for the viewer's program pages: those they may see listed, every subprogram of those (a published program
+ *  may hold a draft subprogram), and the tree of `openProgramId`, so a draft opened by its link still shows. */
+export const listProgramsForViewer = async ({ includeArchived = false, viewer = null, openProgramId }: { includeArchived?: boolean; viewer?: DraftViewer; openProgramId?: string | null } = {}): Promise<ProgramRecord[]> => {
+  const [all, visible] = await Promise.all([listPrograms({ includeArchived, viewer: ALL_DRAFTS }), listPrograms({ includeArchived, viewer })]);
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const keep = new Set<string>();
+  const pending = [...visible.map((p) => p.id), ...(openProgramId ? [openProgramId] : [])];
+  while (pending.length) {
+    const id = pending.pop()!;
+    const program = byId.get(id);
+    if (!program || keep.has(id)) continue;
+    keep.add(id);
+    pending.push(...program.programIds);
+  }
+  return all.filter((p) => keep.has(p.id));
 };
 
 export const createProgram = async (title: string, createdBy?: string | null, isSubprogram?: boolean, locked?: boolean, createdAt?: string, dbCreatedAt?: Date, draft = false): Promise<ProgramRecord> => {
@@ -169,11 +191,11 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
   return mapProgramRow((rows as ProgramRow[])[0]);
 };
 
-export const getProgramsContainingVersion = async (versionId: string): Promise<ProgramRecord[]> => {
+export const getProgramsContainingVersion = async (versionId: string, viewer: DraftViewer = null): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()}),
     programs_with_versions as (
-      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
+      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft, p.created_by as program_created_by
       from programs p
       join latest_versions lv on lv.program_id = p.id
       where lv.archived = false
@@ -190,9 +212,12 @@ export const getProgramsContainingVersion = async (versionId: string): Promise<P
       from programs_with_versions pv
       where exists (select 1 from direct_programs dp where dp.is_subprogram = true and dp.id = ANY(pv.program_ids))
     )
-    select * from non_subprogram_direct
-    union
-    select * from parent_programs
+    select * from (
+      select * from non_subprogram_direct
+      union
+      select * from parent_programs
+    ) found
+    where found.draft = false or ${viewer?.isAdmin ?? false} or found.created_by = ${viewer?.username ?? null} or found.program_created_by = ${viewer?.username ?? null}
     order by created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);
@@ -266,6 +291,7 @@ export type ProgramChangelogVersionRecord = {
 };
 
 type ProgramChangelogOptions = {
+  viewer?: DraftViewer;
   programId?: string;
   username?: string;
   excludeUsername?: string;
@@ -273,9 +299,16 @@ type ProgramChangelogOptions = {
   offset?: number;
 };
 
-export const listProgramVersionsForChangelog = async ({ programId, username, excludeUsername, limit, offset }: ProgramChangelogOptions = {}): Promise<ProgramChangelogVersionRecord[]> => {
+// A program's own history is shown to whoever can open it; the site-wide changelog leaves out drafts the viewer can't see.
+export const listProgramVersionsForChangelog = async ({ programId, username, excludeUsername, limit, offset, viewer = null }: ProgramChangelogOptions = {}): Promise<ProgramChangelogVersionRecord[]> => {
   const rows = await sql`
-    with versions_with_prev as (
+    with latest_versions as (${latestProgramVersionCte()}),
+    visible_programs as (
+      select p.id from programs p
+      join latest_versions lv on lv.program_id = p.id
+      where ${visibleDraftsFilter(viewer)}
+    ),
+    versions_with_prev as (
       select
         v.id,
         v.program_id,
@@ -334,7 +367,7 @@ export const listProgramVersionsForChangelog = async ({ programId, username, exc
       vp.created_at as "createdAt"
     from versions_with_prev vp
     where 1=1
-      ${programId ? sql`and vp.program_id = ${programId}` : sql``}
+      ${programId ? sql`and vp.program_id = ${programId}` : sql`and vp.program_id in (select id from visible_programs)`}
       ${username ? sql`and vp.created_by = ${username}` : sql``}
       ${excludeUsername ? sql`and vp.created_by != ${excludeUsername}` : sql``}
     order by vp.created_at desc

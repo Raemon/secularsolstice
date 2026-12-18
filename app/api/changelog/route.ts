@@ -1,5 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { listVersionsForChangelog } from '@/lib/songsRepository';
+import { getSessionUser } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
   try {
@@ -11,7 +12,7 @@ export async function GET(request: NextRequest) {
     const offsetParam = request.nextUrl.searchParams.get('offset');
     const limit = limitParam ? parseInt(limitParam, 10) : undefined;
     const offset = offsetParam ? parseInt(offsetParam, 10) : undefined;
-    const versions = await listVersionsForChangelog({ songId, filename, username, excludeUsername, limit, offset });
+    const versions = await listVersionsForChangelog({ songId, filename, username, excludeUsername, limit, offset, viewer: await getSessionUser(request) });
     return NextResponse.json({ versions });
   } catch (error) {
     console.error('Error fetching changelog:', error);

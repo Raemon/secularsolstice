@@ -66,9 +66,8 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           printProgramEpitaph: epitaph || null,
           videoUrl: videoUrl || null,
           isSubprogram,
-          draft,
         };
-        if (canToggleLock) Object.assign(body, { locked, archived });
+        if (canToggleLock) Object.assign(body, { locked, archived, draft });
         if (isAdmin) body.createdBy = createdBy || null;
       }
       await patchProgram(programId, body);
@@ -124,9 +123,9 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           <input type="checkbox" checked={isSubprogram} readOnly />
           <span>Mark as subprogram (hidden from main dropdown)</span>
         </div>
-        <div className={`flex items-center gap-2 text-sm text-gray-200 ${fieldsDisabled && !canToggleLock ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => (!fieldsDisabled || canToggleLock) && setDraft(!draft)}>
-          <input type="checkbox" checked={draft} readOnly />
-          <span>Draft (still in progress; hidden from the home page)</span>
+        <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setDraft(!draft)}>
+          <input type="checkbox" checked={draft} readOnly disabled={!canToggleLock} />
+          <span>Draft (only you and admins see it listed; only the creator or an admin can change this)</span>
         </div>
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setLocked(!locked)}>
           <input type="checkbox" checked={locked} readOnly disabled={!canToggleLock} />

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { requireAdmin } from '@/lib/adminAuth';
 import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
+import { ALL_DRAFTS } from '@/lib/drafts';
 import { byId, collectVersionIds } from '@/app/programs/programTree';
 
 export async function GET(request: NextRequest) {
@@ -31,7 +32,7 @@ export async function GET(request: NextRequest) {
     const program = programResult[0];
     // Elements of the program and all nested sub-programs, depth-first in program order, each once
     const allVersionIds: string[] = program.program_ids?.length
-      ? collectVersionIds(program.id, byId(await listPrograms()))
+      ? collectVersionIds(program.id, byId(await listPrograms({ viewer: ALL_DRAFTS })))
       : [...(program.element_ids || [])];
 
     if (allVersionIds.length === 0) {

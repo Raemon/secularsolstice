@@ -44,6 +44,7 @@ export type VersionDetailBodyProps = {
   songId?: string;
   tags?: string[];
   draft?: boolean;
+  songCreatedBy?: string | null;
   onDraftChange?: () => void;
   hideComments?: boolean;
   hideHistory?: boolean;
@@ -56,7 +57,7 @@ export type VersionDetailBodyProps = {
 
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
-export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], draft, onDraftChange, hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
+export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], draft, songCreatedBy, onDraftChange, hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion}: VersionDetailBodyProps) => {
   const { loading, isAdmin } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
@@ -121,7 +122,7 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
         </div>
       </div>
       <VersionContent version={version} />
-      {songId && <SongTagsSection songId={songId} tags={tags} draft={draft} onDraftChange={onDraftChange} />}
+      {songId && <SongTagsSection songId={songId} tags={tags} draft={draft} createdBy={songCreatedBy} onDraftChange={onDraftChange} />}
       {!hideComments && songId && version.id && version.id !== 'new' && (
         <div className="mt-16">
           <Comments songId={songId} currentVersionId={version.id} />

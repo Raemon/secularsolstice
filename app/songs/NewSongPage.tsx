@@ -99,7 +99,7 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
         </section>
         <label className="mt-6 flex items-center gap-2 text-sm text-gray-300 cursor-pointer">
           <input type="checkbox" checked={draft} disabled={Boolean(createdSongId)} onChange={(e) => setDraft(e.target.checked)} />
-          Save as draft (hidden from the home page until you publish it)
+          Save as draft (only you and admins will see it listed)
         </label>
         <div className="mt-12">
           <CreateVersionForm

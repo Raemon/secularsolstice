@@ -72,6 +72,10 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Sign in with a password or Google to lock a program'}, {status: 401});
     }
 
+    if ('draft' in body && body.draft !== existingProgram.draft && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
+      return NextResponse.json({error: 'Only the creator or an admin can change whether a program is a draft'}, {status: 403});
+    }
+
     if ('archived' in body && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
       return NextResponse.json({error: 'Only the creator or an admin can archive a program'}, {status: 403});
     }

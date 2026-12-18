@@ -1,11 +1,17 @@
 import { NextResponse } from 'next/server';
 import { authorOf } from '@/lib/adminAuth';
-import { createProgram, listPrograms } from '@/lib/programsRepository';
+import { createProgram, listProgramsForViewer } from '@/lib/programsRepository';
 import { serverError } from '@/lib/apiErrors';
+import { getSessionUser } from '@/lib/session';
 
 export async function GET(request: Request) {
   try {
-    const programs = await listPrograms({ includeArchived: new URL(request.url).searchParams.get('includeArchived') === '1' });
+    const { searchParams } = new URL(request.url);
+    const programs = await listProgramsForViewer({
+      includeArchived: searchParams.get('includeArchived') === '1',
+      viewer: await getSessionUser(request),
+      openProgramId: searchParams.get('programId'),
+    });
     return NextResponse.json({ programs });
   } catch (error) {
     return serverError('Failed to load programs', error, { logDetails: true });

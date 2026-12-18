@@ -1,5 +1,6 @@
 import { cache } from 'react';
-import { listPrograms } from '@/lib/programsRepository';
+import { listProgramsForViewer } from '@/lib/programsRepository';
+import { getSessionUserFromCookies } from '@/lib/session';
 import { getVersionsByIds, listVersionOptionsByIds } from '@/lib/songsRepository';
 import { orNull } from '@/lib/asyncUtils';
 import { byId, collectVersionIds } from './programTree';
@@ -8,7 +9,7 @@ import type { FullVersion } from './ProgramDataProvider';
 
 // Server-only: data a program page needs for its first paint.
 
-export const listProgramsForRequest = cache(async () => (await listPrograms({ includeArchived: true })) as Program[]);
+export const listProgramsForRequest = cache(async () => (await listProgramsForViewer({ includeArchived: true, viewer: await getSessionUserFromCookies() })) as Program[]);
 
 const loadFullVersions = async (ids: string[]) => {
   const found = byId(await getVersionsByIds(ids));

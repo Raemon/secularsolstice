@@ -104,6 +104,7 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
         songId={songId}
         tags={tags}
         draft={selectedSong?.draft}
+        songCreatedBy={selectedSong?.createdBy}
         onDraftChange={refetch}
         onCreateVersionClick={handleCreateVersionClick}
         onCancelCreateVersion={handleCancel}

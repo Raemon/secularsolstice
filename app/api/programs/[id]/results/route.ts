@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, listPrograms } from '@/lib/programsRepository';
+import { ALL_DRAFTS } from '@/lib/drafts';
 import { byId, collectProgramIds, collectVersionIds } from '@/app/programs/programTree';
 import { listVotesForVersion, type PublicVoteRecord, type VoteRecord } from '@/lib/votesRepository';
 import sql from '@/lib/db';
@@ -14,7 +15,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
 
     // All nested sub-programs (archived included), depth-first in program order
     const programMap = program.programIds.length > 0
-      ? { ...byId(await listPrograms({ includeArchived: true })), [program.id]: program }
+      ? { ...byId(await listPrograms({ includeArchived: true, viewer: ALL_DRAFTS })), [program.id]: program }
       : { [program.id]: program };
     const subPrograms = collectProgramIds(program.id, programMap).slice(1).map((subId) => programMap[subId]);
 

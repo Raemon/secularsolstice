@@ -1,5 +1,6 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
+import type { DraftViewer } from './drafts';
 
 export type RenderedContent = {
   htmlFull?: string;
@@ -250,7 +251,11 @@ export const getLatestVersionIdForSong = async (songId: string): Promise<string 
   return rows.length > 0 ? (rows[0] as { id: string }).id : null;
 };
 
-export const listSongsWithVersions = async (): Promise<SongWithVersions[]> => {
+// Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
+const visibleDraftsFilter = (viewer: DraftViewer) =>
+  sql`(s.draft = false or ${viewer?.isAdmin ?? false} or s.created_by = ${viewer?.username ?? null})`;
+
+export const listSongsWithVersions = async (viewer: DraftViewer = null): Promise<SongWithVersions[]> => {
   const rows = await sql`
     with latest_per_label as (
       ${latestVersionPerLabelCte()}
@@ -258,7 +263,7 @@ export const listSongsWithVersions = async (): Promise<SongWithVersions[]> => {
     select ${songVersionJoinColumns()}
     from songs s
     left join latest_per_label v on v.song_id = s.id
-    where s.archived = false
+    where s.archived = false and ${visibleDraftsFilter(viewer)}
     order by s.title asc, v.created_at desc nulls last
   `;
   return groupSongVersionRows(rows as SongVersionQueryRow[]);
@@ -271,9 +276,9 @@ export type PaginatedSongsResult = {
 };
 
 // Archived songs are left out unless asked for: lists that include them hide them behind "Show archived".
-export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number; includeArchived?: boolean } = {}): Promise<PaginatedSongsResult> => {
-  const { limit, offset = 0, excludeIds = [], maxVersions, includeArchived = false } = options;
-  const archivedFilter = includeArchived ? sql`true` : sql`s.archived = false`;
+export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number; includeArchived?: boolean; viewer?: DraftViewer } = {}): Promise<PaginatedSongsResult> => {
+  const { limit, offset = 0, excludeIds = [], maxVersions, includeArchived = false, viewer = null } = options;
+  const archivedFilter = includeArchived ? visibleDraftsFilter(viewer) : sql`s.archived = false and ${visibleDraftsFilter(viewer)}`;
   // Get total count first
   const countResult = await sql`
     select count(*)::int as total from songs s where ${archivedFilter}
@@ -346,12 +351,12 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
   return { songs, total, hasMore: loadedCount < total };
 };
 
-export const listSongsWithAllVersions = async (): Promise<SongWithVersions[]> => {
+export const listSongsWithAllVersions = async (viewer: DraftViewer = null): Promise<SongWithVersions[]> => {
   const rows = await sql`
     select ${songVersionJoinColumns()}
     from songs s
     left join song_versions v on v.song_id = s.id and v.archived = false
-    where s.archived = false
+    where s.archived = false and ${visibleDraftsFilter(viewer)}
     order by s.title asc, v.created_at desc nulls last
   `;
   return groupSongVersionRows(rows as SongVersionQueryRow[]);
@@ -653,13 +658,15 @@ const versionOptionColumns = () => sql`
   s.tags
 `;
 
-export const listAllVersionsWithSongTitles = async () => {
+// Also keeps a draft song's files that a program uses, so the program can still show them.
+export const listAllVersionsWithSongTitles = async (viewer: DraftViewer = null) => {
   const rows = await sql`
     select ${versionOptionColumns()}
     from song_versions v
     join songs s on s.id = v.song_id
     where v.archived = false
       and s.archived = false
+      and (${visibleDraftsFilter(viewer)} or v.id in (select unnest(element_ids) from program_versions pv where pv.archived = false))
     order by s.title asc, v.label asc
   `;
   return rows as VersionOptionRecord[];
@@ -745,6 +752,11 @@ export const updateSongTitle = async (songId: string, title: string): Promise<So
   return typedRows[0];
 };
 
+export const getSongCreatedBy = async (songId: string): Promise<{ createdBy: string | null } | null> => {
+  const rows = await sql`select created_by as "createdBy" from songs where id = ${songId}`;
+  return (rows[0] as { createdBy: string | null } | undefined) ?? null;
+};
+
 export const setSongDraft = async (songId: string, draft: boolean): Promise<SongRecord> => {
   const rows = await sql`
     update songs
@@ -792,9 +804,11 @@ type ChangelogOptions = {
   excludeUsername?: string;
   limit?: number;
   offset?: number;
+  viewer?: DraftViewer;
 };
 
-export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
+// A song's own history is shown to whoever can open it; the site-wide changelog leaves out drafts the viewer can't see.
+export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset, viewer = null }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
   const rows = await sql`
     select
       v.id,
@@ -810,7 +824,7 @@ export const listVersionsForChangelog = async ({ songId, filename, username, exc
     join songs s on s.id = v.song_id
     left join song_versions prev on prev.id = v.previous_version_id
     where v.archived = false and s.archived = false
-      ${songId ? sql`and v.song_id = ${songId}` : sql``}
+      ${songId ? sql`and v.song_id = ${songId}` : sql`and ${visibleDraftsFilter(viewer)}`}
       ${filename ? sql`and v.label = ${filename}` : sql``}
       ${username ? sql`and v.created_by = ${username}` : sql``}
       ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}
