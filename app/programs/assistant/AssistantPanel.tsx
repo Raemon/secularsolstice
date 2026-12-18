@@ -6,10 +6,11 @@
 
 import type Anthropic from '@anthropic-ai/sdk';
 import Link from 'next/link';
+import Tooltip from '../../components/Tooltip';
 import { FormEvent, ReactNode, useCallback, useEffect, useRef, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import { ASK_EFFORTS, ASK_MODELS, AskEffort, AskEvent, AskModel, AssistantContext, DEFAULT_INSTRUCTIONS, DEFAULT_SEARCH_MODEL, INSTRUCTIONS_KEY, ToolRun } from './protocol';
-import { stored, store } from './storage';
+import { stored, store } from '@/lib/storage';
 
 const ROUTE = '/api/assistant';
 const MODEL_KEY = 'program-assistant-model';
@@ -26,10 +27,11 @@ export const ClaudeSpark = ({ className = 'h-4 w-4' }: { className?: string }) =
   </svg>
 );
 
-const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/)[^)\s]+\))/).map((part, i) => {
+// A site path starts with exactly one slash: browsers treat "//host" and "/\host" as links to another site
+const inline = (text: string): ReactNode[] => text.split(/(\*\*[^*]+\*\*|`[^`]+`|\[[^\]]+\]\((?:https?:\/\/|\/(?![\/\\]))[^)\s]+\))/).map((part, i) => {
   if (/^\*\*[^*]+\*\*$/.test(part)) return <strong key={i}>{part.slice(2, -2)}</strong>;
   if (/^`[^`]+`$/.test(part)) return <code key={i} className="font-mono text-xs text-gray-300">{part.slice(1, -1)}</code>;
-  const link = /^\[([^\]]+)\]\(((?:https?:\/\/|\/)[^)\s]+)\)$/.exec(part);
+  const link = /^\[([^\]]+)\]\(((?:https?:\/\/|\/(?![\/\\]))[^)\s]+)\)$/.exec(part);
   if (link) return <a key={i} href={link[2]} target={link[2].startsWith('/') ? undefined : '_blank'} rel="noopener noreferrer" className="text-link underline decoration-dotted">{link[1]}</a>;
   return part;
 });
@@ -49,7 +51,7 @@ const Rich = ({ text }: { text: string }) => (
 
 type Entry = { kind: 'me' | 'claude' | 'note'; text: string; error?: string; link?: string; thinking?: string; live?: boolean; ms?: number };
 
-const ErrorTip = ({ error }: { error: string }) => <span title={error} className="cursor-help font-mono text-xs text-red-400 underline decoration-dotted">Error</span>;
+const ErrorTip = ({ error }: { error: string }) => <Tooltip content={error}><span tabIndex={0} className="cursor-help font-mono text-xs text-red-400 underline decoration-dotted">Error</span></Tooltip>;
 
 const Thinking = ({ text, open }: { text: string; open: boolean }) => {
   const body = <div className="border-l-2 border-gray-700 pl-2.5 text-xs italic leading-[1.45] text-gray-400"><Rich text={text} /></div>;
@@ -318,9 +320,11 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
           <select className={SELECT} value={effort} aria-label="Effort" onChange={e => { const x = ASK_EFFORTS.find(y => y.id === e.target.value); if (x) { setEffort(x.id); store(EFFORT_KEY, x.id); } }}>
             {ASK_EFFORTS.map(x => <option key={x.id} value={x.id} className="bg-black">{x.name}</option>)}
           </select>
-          <select className={SELECT} value={searchModel} aria-label="Model for web searches" title="Model for web searches" onChange={e => { const m = ASK_MODELS.find(x => x.id === e.target.value); if (m) { setSearchModel(m.id); store(SEARCH_MODEL_KEY, m.id); } }}>
-            {ASK_MODELS.map(m => <option key={m.id} value={m.id} className="bg-black">Search: {m.name}</option>)}
-          </select>
+          <Tooltip content="Model for web searches" placement="bottom">
+            <select className={SELECT} value={searchModel} aria-label="Model for web searches" onChange={e => { const m = ASK_MODELS.find(x => x.id === e.target.value); if (m) { setSearchModel(m.id); store(SEARCH_MODEL_KEY, m.id); } }}>
+              {ASK_MODELS.map(m => <option key={m.id} value={m.id} className="bg-black">Search: {m.name}</option>)}
+            </select>
+          </Tooltip>
         </div>
       </header>
       <details className="border-b border-gray-700 text-xs text-gray-400">
@@ -362,7 +366,7 @@ const AssistantPanel = ({ context, seed, onChanged, onClose }: AssistantPanelPro
             <div key={i} className="max-h-60 max-w-[85%] self-end overflow-y-auto whitespace-pre-wrap rounded-md bg-[#232136] px-[11px] py-[7px] [overflow-wrap:anywhere]">{entry.text}</div>
           ) : entry.kind === 'note' ? (
             <div key={i} className="flex gap-[1ch] font-mono text-xs text-gray-400">
-              <span className="min-w-0 truncate" title={entry.text}>{entry.link ? <Link href={entry.link} className="underline decoration-dotted hover:text-gray-300">{entry.text}</Link> : entry.text}</span>
+              <Tooltip content={entry.text} wrapperClassName="min-w-0"><span className="block truncate">{entry.link ? <Link href={entry.link} className="underline decoration-dotted hover:text-gray-300">{entry.text}</Link> : entry.text}</span></Tooltip>
               {entry.error && <ErrorTip error={entry.error} />}
               {entry.ms !== undefined && <span className="ml-auto shrink-0">{seconds(entry.ms)}</span>}
             </div>

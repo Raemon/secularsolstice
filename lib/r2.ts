@@ -6,12 +6,13 @@ export type BackupInfo = {
   lastModified: Date;
 };
 
-const getB2Client = (): S3Client => {
+/** keyVar names the env var holding the application key; its id is in `${keyVar}_ID`. */
+export const getB2Client = (keyVar = 'B2_APPLICATION_KEY', label = 'B2'): S3Client => {
   const region = process.env.B2_REGION; // e.g., 'us-west-004'
-  const keyId = process.env.B2_APPLICATION_KEY_ID;
-  const applicationKey = process.env.B2_APPLICATION_KEY;
+  const keyId = process.env[`${keyVar}_ID`];
+  const applicationKey = process.env[keyVar];
   if (!region || !keyId || !applicationKey) {
-    throw new Error('B2 credentials not configured. Set B2_REGION, B2_APPLICATION_KEY_ID, and B2_APPLICATION_KEY.');
+    throw new Error(`${label} credentials not configured. Set B2_REGION, ${keyVar}_ID, and ${keyVar}.`);
   }
   return new S3Client({
     region,

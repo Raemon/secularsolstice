@@ -2,6 +2,10 @@
 
 import { useState, useEffect } from 'react';
 import LilypondViewer from '../songs/LilypondViewer';
+import Tooltip from '../components/Tooltip';
+import { sanitizeSvg } from '@/lib/sanitizeHtml';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
+import PageTitle from '../components/PageTitle';
 
 type LyVersion = {
   songTitle: string;
@@ -76,7 +80,7 @@ const TestLilypondPage = () => {
 }`;
 
     try {
-      const lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+      const lilypondServerUrl = '/api/lilypond';
       const endpoint = lilypondServerUrl 
         ? `${lilypondServerUrl}/convert`
         : '/api/lilypond-to-svg';
@@ -160,7 +164,7 @@ const TestLilypondPage = () => {
       const lilypondContent = lyVersion.content;
       addLog(`Using ${lyVersion.songTitle}/${lyVersion.label} (${lilypondContent.length} bytes)`);
 
-      const lilypondServerUrl = process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL;
+      const lilypondServerUrl = '/api/lilypond';
       const endpoint = lilypondServerUrl 
         ? `${lilypondServerUrl}/convert`
         : '/api/lilypond-to-svg';
@@ -253,13 +257,13 @@ const TestLilypondPage = () => {
   };
 
   return (
-    <div className="p-4 h-screen flex flex-col">
-      <h1 className="text-2xl font-bold mb-4">LilyPond to SVG Test</h1>
+    <div className="px-4 pb-4 h-screen flex flex-col">
+      <PageTitle>LilyPond to SVG Test</PageTitle>
       <div className="flex gap-4 flex-1 min-h-0">
         {/* Left column - list */}
         <div className="w-[400px] flex-shrink-0 overflow-y-auto">
           <div className="mb-4">
-            <button onClick={testSimple} disabled={loading} className="bg-blue-500 text-white px-3 py-1 text-sm disabled:bg-gray-400 mr-2">
+            <button onClick={testSimple} disabled={loading} className={`${primaryButtonClass} mr-2`}>
               Test Simple
             </button>
           </div>
@@ -282,15 +286,15 @@ const TestLilypondPage = () => {
               <tbody>
                 {lyVersions.map((v) => (
                   <tr key={v.versionId} className="border-t border-gray-700">
-                    <td className="pr-2 py-1 max-w-[120px] truncate" title={v.songTitle}>{v.songTitle}</td>
-                    <td className="pr-2 py-1 max-w-[100px] truncate" title={v.label}>{v.label}</td>
+                    <td className="pr-2 py-1"><Tooltip content={v.songTitle} wrapperClassName="block max-w-[120px]"><span className="block truncate">{v.songTitle}</span></Tooltip></td>
+                    <td className="pr-2 py-1"><Tooltip content={v.label} wrapperClassName="block max-w-[100px]"><span className="block truncate">{v.label}</span></Tooltip></td>
                     <td className="pr-1 py-1">{v.hasContent ? '✓' : '✗'}</td>
                     <td className="pr-1 py-1">{v.hasBlobUrl ? '✓' : '✗'}</td>
                     <td className="py-1">
                       <button
                         onClick={() => testVersion(v)}
                         disabled={loading || (!v.hasContent && !v.hasBlobUrl)}
-                        className="text-blue-400 hover:underline disabled:text-gray-500 disabled:no-underline"
+                        className="text-link hover:underline disabled:text-gray-500 disabled:no-underline"
                       >
                         Test
                       </button>
@@ -315,7 +319,7 @@ const TestLilypondPage = () => {
           {loading && <div className="text-gray-400">Converting...</div>}
           
           {error && (
-            <div className="bg-red-100 text-red-700 px-3 py-2 text-sm mb-4">
+            <div className="bg-red-900/30 text-red-400 px-3 py-2 text-sm mb-4">
               <strong>Error:</strong> {error}
             </div>
           )}
@@ -328,7 +332,7 @@ const TestLilypondPage = () => {
               {result.svgs && result.svgs.map((svg: string, index: number) => (
                 <div key={index} className="border p-4">
                   <h3 className="font-bold mb-2 text-sm">Page {index + 1} ({svg.length} bytes)</h3>
-                  <div className="overflow-auto" dangerouslySetInnerHTML={{ __html: svg }} />
+                  <div className="overflow-auto" dangerouslySetInnerHTML={{ __html: sanitizeSvg(svg) }} />
                 </div>
               ))}
             </div>

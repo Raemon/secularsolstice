@@ -10,7 +10,8 @@ import type { SongVersion, CurrentVersionSummary } from './types';
 import { useSongs } from './SongsContext';
 import { useCreateVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
-import OlderVersionBanner from './OlderVersionBanner';
+import OlderVersionBanner, { olderVersionNoticeClass } from './OlderVersionBanner';
+import { fetchJson } from '@/lib/fetchJson';
 import useSignInPrompt from '../components/useSignInPrompt';
 
 // A song's page with one version selected. `?edit=1` opens it in the editor.
@@ -73,11 +74,9 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
     setIsRestoring(true);
     creation.setError(null);
     try {
-      const response = await fetch(`/api/songs/versions/${version.id}/restore`, { method: 'POST' });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Failed to restore version');
+      const { version: restored } = await fetchJson<{ version: SongVersion }>(`/api/songs/versions/${version.id}/restore`, { method: 'POST' });
       await refetch();
-      router.push(`/songs/${songId}/${data.version.id}`);
+      router.push(`/songs/${songId}/${restored.id}`);
     } catch (err) {
       console.error('Error restoring version:', err);
       creation.setError(err instanceof Error ? err.message : 'Failed to restore version');
@@ -110,7 +109,6 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
     <SongPageLayout
       songId={songId}
       title={songTitle}
-      tags={tags}
       disableClose={creation.isCreating}
       nav={<SongVersionsNav songId={songId} versions={selectedSong?.versions ?? [version]} activeVersion={version} onEdit={handleEditFromNav} />}
     >
@@ -131,7 +129,7 @@ const VersionDetail = ({ version, previousVersions, currentVersion = null }: { v
         onSubmitVersion={() => creation.submit(version.id || null)}
         onArchiveVersion={handleArchiveVersion}
         editNotice={isOlderVersion && (
-          <div role="status" className="mb-4 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+          <div role="status" className={`mb-4 ${olderVersionNoticeClass}`}>
             You&apos;re editing an older version. Saving makes this text the current <span className="font-mono">{version.label}</span>; the current version stays in History.
           </div>
         )}

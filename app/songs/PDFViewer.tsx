@@ -41,7 +41,7 @@ const PDFViewer = ({fileUrl}:{fileUrl: string}) => {
   return (
     <div className="w-full">
       {error ? (
-        <p className="text-red-600 text-xs">{error}</p>
+        <p className="text-red-400 text-xs">{error}</p>
       ) : (
         <Document file={fileUrl} onLoadSuccess={onDocumentLoadSuccess} onLoadError={onDocumentLoadError} className="flex flex-col items-center">
           {numPages && Array.from(new Array(numPages), (el, index) => (

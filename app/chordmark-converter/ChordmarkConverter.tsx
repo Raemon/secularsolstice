@@ -5,6 +5,9 @@ import { useState, useEffect } from 'react';
 import { serializeToChordmark, combineChordsAndLyrics } from './utils';
 import { useChordmarkParser, useChordmarkRenderer, CHORDMARK_STYLES } from './ChordmarkRenderer';
 import ChordmarkEditor from './ChordmarkEditor';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import PageTitle from '../components/PageTitle';
+import { stored, store } from '@/lib/storage';
 
 const ChordmarkConverter = () => {
   const [inputText, setInputText] = useState('');
@@ -14,7 +17,7 @@ const ChordmarkConverter = () => {
 
   // Load from localStorage on mount
   useEffect(() => {
-    const saved = localStorage.getItem('chordmark-converter-input');
+    const saved = stored('chordmark-converter-input');
     if (saved) {
       setInputText(saved);
       setDebouncedInputText(saved);
@@ -24,7 +27,7 @@ const ChordmarkConverter = () => {
   // Save to localStorage when inputText changes
   useEffect(() => {
     if (inputText) {
-      localStorage.setItem('chordmark-converter-input', inputText);
+      store('chordmark-converter-input', inputText);
     }
   }, [inputText]);
 
@@ -52,10 +55,10 @@ const ChordmarkConverter = () => {
   }, [parsedSong.error, renderedOutputs.renderError]);
 
   return (
-    <div className="px-4 pt-4 pb-16 sm:px-5 sm:pt-10">
+    <div className="px-4 pb-16 sm:px-5">
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
+      <PageTitle>Chordmark Converter</PageTitle>
       <div className="flex flex-wrap gap-3 justify-between items-center mb-6">
-        <h1 className="text-3xl sm:text-4xl font-georgia">Chordmark Converter</h1>
         <div className="flex gap-1">
           <button
             onClick={() => setViewMode('editor')}
@@ -93,7 +96,7 @@ const ChordmarkConverter = () => {
           </div>
 
           {error && (
-            <div className="mb-4 p-2 bg-red-100 text-red-800 text-xs">
+            <div className="mb-4 p-2 bg-red-900/30 text-red-400 text-xs">
               {error}
             </div>
           )}
@@ -115,7 +118,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Chords Only)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono">
                 {renderedOutputs.htmlChordsOnly ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlChordsOnly) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}
@@ -126,7 +129,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Lyrics Only)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlLyricsOnly ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlLyricsOnly) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}
@@ -137,7 +140,7 @@ const ChordmarkConverter = () => {
               <h2 className="text-sm font-semibold mb-2">HTML (Full Chart)</h2>
               <div className="flex-1 p-2 border border-white/15 rounded-md overflow-auto text-chart font-mono styled-chordmark">
                 {renderedOutputs.htmlFull ? (
-                  <div dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlFull }} />
+                  <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlFull) }} />
                 ) : (
                   <div className="text-gray-400">Enter chordmark to see rendered output</div>
                 )}

@@ -1,11 +1,12 @@
 'use client';
 
 import Link from 'next/link';
-import { useRef, useState } from 'react';
+import { useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import SignInModal from '../feedback/components/SignInModal';
 import Tooltip from './Tooltip';
-import { useCloseOnOutsideClick } from './useCloseOnOutsideClick';
+import MenuPanel from './MenuPanel';
+import { useMenu } from './useMenu';
 
 const UserIcon = () => (
   <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -25,22 +26,19 @@ const SignInButton = () => {
 
 const UserMenu = () => {
   const { userName, logout } = useUser();
-  const [open, setOpen] = useState(false);
-  const ref = useRef<HTMLDivElement>(null);
-  const close = () => setOpen(false);
-  useCloseOnOutsideClick(open, ref, close);
+  const menu = useMenu();
   return (
-    <div className="relative" ref={ref}>
+    <div className="relative" ref={menu.rootRef} onKeyDown={menu.onKeyDown}>
       <Tooltip content="Account" placement="bottom-end">
-        <button onClick={() => setOpen(!open)} aria-label="Account menu" aria-expanded={open} aria-haspopup="menu" className="flex items-center justify-center w-12 h-12 text-gray-300 hover:text-white">
+        <button type="button" onClick={menu.toggle} aria-label="Account menu" aria-expanded={menu.open} aria-haspopup="menu" className="flex items-center justify-center w-12 h-12 text-gray-300 hover:text-white">
           <UserIcon />
         </button>
       </Tooltip>
-      {open && (
-        <div role="menu" className="absolute right-0 top-full mt-1 min-w-[180px] bg-[#1c2340] border border-[#2e3760] shadow-2xl py-1 z-10">
-          <Link role="menuitem" href={`/users/${encodeURIComponent(userName)}`} onClick={close} className="block px-4 py-3 text-base text-white truncate active:bg-white/10">{userName}</Link>
-          <button role="menuitem" onClick={() => { close(); logout(); }} className="block w-full text-left px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] active:bg-white/10">Log out</button>
-        </div>
+      {menu.open && (
+        <MenuPanel skin="bg-[#1c2340] border border-[#2e3760] shadow-2xl py-1 z-10" className="absolute right-0 top-full mt-1 min-w-[180px]">
+          <Link role="menuitem" href={`/users/${encodeURIComponent(userName)}`} onClick={menu.close} className="block px-4 py-3 text-base text-white truncate outline-none active:bg-white/10 focus-visible:bg-white/10">{userName}</Link>
+          <button type="button" role="menuitem" onClick={() => { menu.close(); logout(); }} className="block w-full text-left px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10">Log out</button>
+        </MenuPanel>
       )}
     </div>
   );

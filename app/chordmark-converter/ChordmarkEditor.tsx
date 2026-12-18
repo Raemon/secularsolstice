@@ -13,6 +13,7 @@ import { generateSlidesFromChordmark } from '../../src/components/slides/slideGe
 import TransposeControls from './TransposeControls';
 import ResizableSplit from './ResizableSplit';
 import PlayableTextarea from './PlayableTextarea';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 
 interface ChordmarkEditorProps {
   value: string;
@@ -135,36 +136,29 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
     setError(parsedSong.error || renderedOutputs.renderError);
   }, [parsedSong.error, renderedOutputs.renderError]);
 
+  // Read the saved draft once, before the persist effect below can overwrite it.
+  const loadedValueRef = useRef(value);
+  const draftCheckedRef = useRef(false);
   useEffect(() => {
-    const payload: AutosaveSnapshot = {
-      value: debouncedValue,
-      savedAt: new Date().toISOString(),
-    };
-    persistAutosaveSnapshot(payload);
-  }, [debouncedValue, persistAutosaveSnapshot]);
-
-  useEffect(() => {
-    if (!versionCreatedAt) {
-      setPendingAutosave(null);
-      return;
-    }
+    if (draftCheckedRef.current) return;
+    draftCheckedRef.current = true;
+    if (!versionCreatedAt) return;
     const parsed = loadAutosaveSnapshot();
-    if (!parsed?.savedAt) {
-      setPendingAutosave(null);
-      return;
-    }
+    if (!parsed?.savedAt) return;
     const savedAtMs = new Date(parsed.savedAt).getTime();
     const createdAtMs = new Date(versionCreatedAt).getTime();
-    if (Number.isNaN(savedAtMs) || Number.isNaN(createdAtMs)) {
-      setPendingAutosave(null);
-      return;
-    }
-    if (savedAtMs > createdAtMs && parsed.value !== value) {
+    if (savedAtMs > createdAtMs && parsed.value !== loadedValueRef.current) {
       setPendingAutosave(parsed);
-    } else {
-      setPendingAutosave(null);
     }
-  }, [versionCreatedAt, value, loadAutosaveSnapshot]);
+  }, [versionCreatedAt, loadAutosaveSnapshot]);
+
+  // Only persist after a real edit, so merely opening the editor keeps the old draft.
+  const hasEditedRef = useRef(false);
+  useEffect(() => {
+    if (debouncedValue !== loadedValueRef.current) hasEditedRef.current = true;
+    if (!hasEditedRef.current) return;
+    persistAutosaveSnapshot({ value: debouncedValue, savedAt: new Date().toISOString() });
+  }, [debouncedValue, persistAutosaveSnapshot]);
 
   const handleRestoreAutosave = () => {
     if (!pendingAutosave) {
@@ -209,7 +203,7 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
       
       {error && (
-        <div className="p-2 bg-red-100 text-red-800 text-xs">
+        <div className="p-2 bg-red-900/30 text-red-400 text-xs">
           {error}
         </div>
       )}
@@ -277,21 +271,21 @@ const ChordmarkEditor = ({ value, onChange, bpm, autosaveKey, versionCreatedAt, 
                   <div className="flex gap-4 h-full">
                     <div className="flex-0 min-w-0">
                       <div className="text-gray-400 mb-1 text-xs">Chords</div>
-                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlChordsOnly || '' }} />
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlChordsOnly || '') }} />
                     </div>
                     <div className="flex-1 min-w-0">
                       <div className="text-gray-400 mb-1 text-xs">Lyrics</div>
-                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: renderedOutputs.htmlLyricsOnly || '' }} />
+                      <div className="styled-chordmark" dangerouslySetInnerHTML={{ __html: sanitizeHtml(renderedOutputs.htmlLyricsOnly || '') }} />
                     </div>
                   </div>
                 ) : (
                   examplePreview
                 )
               )}
-              {previewMode === 'full' && (
+              {(previewMode === 'full' || previewMode === 'chords' || previewMode === 'lyrics') && (
                 <div className="styled-chordmark">
                   {previewContent ? (
-                    <div dangerouslySetInnerHTML={{ __html: previewContent }} />
+                    <div dangerouslySetInnerHTML={{ __html: sanitizeHtml(previewContent) }} />
                   ) : (
                     examplePreview
                   )}

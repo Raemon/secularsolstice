@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import { detectFileType } from '@/lib/lyricsExtractor';
 import { runWithLimit } from '@/lib/asyncUtils';
+import { primaryButtonClass, secondaryButtonClass } from '../../components/toolbarButtonClass';
 
 type ImportResult = { title: string; label: string; status: string; url?: string; error?: string };
 type ProgramImportResult = { title: string; status: string; url?: string; error?: string; elementCount?: number; missingElements?: string[]; createdPlaceholders?: string[] };
@@ -34,8 +35,17 @@ const ImportSecularSolstice = () => {
     try {
       const typesParam = types ? `&types=${types.join(',')}` : '';
       const response = await fetch(`/api/admin/import-secular-solstice?dryRun=${dryRun ? 'true' : 'false'}&stream=true${typesParam}`, { method: 'POST' });
+      if (!response.ok) {
+        const errorText = await response.text().catch(() => '');
+        let message = errorText;
+        try { message = JSON.parse(errorText).error || errorText; } catch { /* not JSON */ }
+        setStatus(`Import failed (${response.status}): ${message || response.statusText}`);
+        setProgress('');
+        return;
+      }
       if (!response.body) {
         setStatus('No response body');
+        setProgress('');
         return;
       }
       setProgress('Streaming results...');
@@ -143,11 +153,15 @@ const ImportSecularSolstice = () => {
           const renderData = await renderResponse.json();
           const svgs = renderData.svgs || [];
           const renderedContent = { ...(version.renderedContent || {}), lilypond: JSON.stringify(svgs) };
-          await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
+          const patchResponse = await fetch(`/api/songs/versions/${version.id}/rendered-content`, {
             method: 'PATCH',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ renderedContent }),
           });
+          if (!patchResponse.ok) {
+            const errorText = await patchResponse.text();
+            throw new Error(`Rendered but failed to save: ${errorText || patchResponse.status}`);
+          }
           completed += 1;
           setLilypondResults((prev) => [...prev, { songTitle, label: version.label, status: 'rendered', pages: svgs.length }]);
         } catch (error) {
@@ -173,10 +187,10 @@ const ImportSecularSolstice = () => {
 
   const ImportButton = ({ types, label }: { types?: ImportType[]; label: string }) => (
     <div className="flex gap-1">
-      <button onClick={() => runImport(true, types)} disabled={!isAdmin || isRunning} className="text-xs px-2 py-0.5 bg-gray-600 text-white disabled:opacity-50">
+      <button onClick={() => runImport(true, types)} disabled={!isAdmin || isRunning} className={secondaryButtonClass}>
         {isRunning ? '...' : `${label} (dry)`}
       </button>
-      <button onClick={() => runImport(false, types)} disabled={!isAdmin || isRunning} className="text-xs px-2 py-0.5 bg-blue-600 text-white disabled:opacity-50">
+      <button onClick={() => runImport(false, types)} disabled={!isAdmin || isRunning} className={primaryButtonClass}>
         {isRunning ? '...' : label}
       </button>
     </div>
@@ -211,7 +225,7 @@ const ImportSecularSolstice = () => {
               {r.missingElements && r.missingElements.length > 0 && <span className="text-yellow-500">[missing: {r.missingElements.join(', ')}]</span>}
               {r.createdPlaceholders && r.createdPlaceholders.length > 0 && <span className="text-orange-400">[placeholders: {r.createdPlaceholders.join(', ')}]</span>}
               {r.url && (
-                <a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>
+                <a className="text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">open</a>
               )}
             </li>
           ))}
@@ -225,7 +239,7 @@ const ImportSecularSolstice = () => {
               {result.speechResults?.filter(r => r.status !== 'exists').map((r, index) => (
                 <li key={`${r.title}-${r.label}-${index}`}>
                   {r.title} / {r.label} - {r.status}{' '}
-                  {r.url && (<a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>)}
+                  {r.url && (<a className="text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">open</a>)}
                 </li>
               ))}
             </ul>
@@ -247,7 +261,7 @@ const ImportSecularSolstice = () => {
               {result.activityResults?.filter(r => r.status !== 'exists').map((r, index) => (
                 <li key={`activity-${r.title}-${r.label}-${index}`}>
                   {r.title} / {r.label} - {r.status}{' '}
-                  {r.url && (<a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>)}
+                  {r.url && (<a className="text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">open</a>)}
                 </li>
               ))}
             </ul>
@@ -260,7 +274,7 @@ const ImportSecularSolstice = () => {
                   {r.title} - {r.status}{r.elementCount ? ` (${r.elementCount} elements)` : ''}{' '}
                   {r.missingElements && r.missingElements.length > 0 && <span className="text-yellow-500">[missing: {r.missingElements.join(', ')}]</span>}
                   {r.createdPlaceholders && r.createdPlaceholders.length > 0 && <span className="text-orange-400">[placeholders: {r.createdPlaceholders.join(', ')}]</span>}
-                  {r.url && (<a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>)}
+                  {r.url && (<a className="text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">open</a>)}
                 </li>
               ))}
             </ul>
@@ -272,7 +286,7 @@ const ImportSecularSolstice = () => {
                 <li key={`resync-${r.title}-${index}`}>
                   {r.title} - {r.status}{r.updatedSections?.length ? ` (updated sections: ${r.updatedSections.join(', ')})` : ''}{' '}
                   {r.createdPlaceholders && r.createdPlaceholders.length > 0 && <span className="text-orange-400">[placeholders: {r.createdPlaceholders.join(', ')}]</span>}
-                  {r.url && (<a className="underline text-blue-600" href={r.url} target="_blank" rel="noreferrer">open</a>)}
+                  {r.url && (<a className="text-link hover:underline" href={r.url} target="_blank" rel="noreferrer">open</a>)}
                 </li>
               ))}
             </ul>

@@ -1,7 +1,7 @@
 'use client';
 
 import { menuPanelClass } from '../components/menuClasses';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
@@ -19,9 +19,14 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Reset from the prop only when its contents change: parents pass a fresh array
+  // (often a `tags = []` default) on every render, which would wipe a just-added tag.
+  const initialTagsKey = initialTags.join('\n');
+  const [syncedTagsKey, setSyncedTagsKey] = useState(initialTagsKey);
+  if (initialTagsKey !== syncedTagsKey) {
+    setSyncedTagsKey(initialTagsKey);
     setTags(initialTags);
-  }, [initialTags]);
+  }
 
   const filteredSuggestions = SUGGESTED_TAGS.filter(tag => 
     !tags.includes(tag) && tag.toLowerCase().includes(newTag.toLowerCase())
@@ -137,7 +142,7 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   );
 
   return (
-    <div className="flex flex-wrap items-center gap-2 mb-4">
+    <div className="flex flex-wrap items-center gap-2">
       {tags.map(tag => (
         <span key={tag} className="text-sm lg:text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
           {tag}
@@ -170,5 +175,12 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
     </div>
   );
 };
+
+// The Tags section on a song page, above its comments.
+export const SongTagsSection = ({songId, tags}: {songId: string; tags: string[]}) => (
+  <div className="mt-16">
+    <SongTags songId={songId} initialTags={tags} />
+  </div>
+);
 
 export default SongTags;

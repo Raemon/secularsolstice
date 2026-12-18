@@ -4,6 +4,8 @@ import Link from 'next/link';
 import type { SongVersion, CurrentVersionSummary } from './types';
 import Tooltip from '../components/Tooltip';
 
+export const olderVersionNoticeClass = 'border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100';
+
 const OlderVersionBanner = ({version, currentVersion, songId, isRestoring, needsSignIn, onRestore}: {
   version: SongVersion;
   currentVersion: CurrentVersionSummary;
@@ -12,7 +14,7 @@ const OlderVersionBanner = ({version, currentVersion, songId, isRestoring, needs
   needsSignIn: boolean;
   onRestore: () => void;
 }) => (
-  <div role="status" className="mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-100">
+  <div role="status" className={`mb-6 flex flex-wrap items-center gap-x-4 gap-y-2 ${olderVersionNoticeClass}`}>
     <span className="min-w-0 flex-1">
       You&apos;re viewing an older version of <span className="font-mono">{version.label}</span>
       {' '}from {new Date(version.createdAt).toLocaleDateString()}{version.createdBy ? ` by ${version.createdBy}` : ''}.

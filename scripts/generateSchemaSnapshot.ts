@@ -1,8 +1,7 @@
 import path from 'path';
 import fs from 'fs/promises';
-import { existsSync } from 'fs';
-import dotenv from 'dotenv';
 import groupBy from 'lodash/groupBy';
+import { assertDatabaseUrl, getSqlClient, loadEnvFiles, type SqlClient } from './dbScriptUtils';
 
 type ColumnRow = {
   table_name: string;
@@ -34,29 +33,6 @@ type ExtensionRow = {
 
 type TableRow = {
   table_name: string;
-};
-
-type SqlClient = Awaited<ReturnType<typeof getSqlClient>>;
-
-const getSqlClient = async () => {
-  const dbModule = await import('../lib/db');
-  return dbModule.default;
-};
-
-const loadEnvFiles = () => {
-  const envFiles = ['.env', '.env.local'];
-  for (const file of envFiles) {
-    const envPath = path.resolve(process.cwd(), file);
-    if (existsSync(envPath)) {
-      dotenv.config({ path: envPath, override: true });
-    }
-  }
-};
-
-const assertDatabaseUrl = () => {
-  if (!process.env.DATABASE_URL) {
-    throw new Error('DATABASE_URL is not set. Cannot generate schema snapshot.');
-  }
 };
 
 const fetchExtensions = async (sql: SqlClient) => {
@@ -222,7 +198,7 @@ type SnapshotOptions = {
 
 export const generateSchemaSnapshot = async (options: SnapshotOptions = {}) => {
   loadEnvFiles();
-  assertDatabaseUrl();
+  assertDatabaseUrl('generate schema snapshot');
 
   const schemaFile = options.schemaFile ?? 'db/schema.sql';
   const schemaPath = path.resolve(process.cwd(), schemaFile);

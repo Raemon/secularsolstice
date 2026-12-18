@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
-import { latestProgramVersionCte } from '@/lib/programsRepository';
+import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
+import { byId, collectVersionIds } from '@/app/programs/programTree';
 import { getSessionUserId } from '@/lib/session';
 
 export async function GET(request: NextRequest) {
@@ -31,22 +32,10 @@ export async function GET(request: NextRequest) {
     }
 
     const program = programResult[0];
-    let allVersionIds: string[] = [...(program.element_ids || [])];
-
-    // Fetch sub-programs and their element IDs
-    if (program.program_ids && program.program_ids.length > 0) {
-      const subProgramsResult = await sql`
-        with latest_versions as (${latestProgramVersionCte()})
-        SELECT lv.element_ids
-        FROM programs p
-        JOIN latest_versions lv ON lv.program_id = p.id
-        WHERE p.id = ANY(${program.program_ids}) AND lv.archived = false
-      `;
-      
-      subProgramsResult.forEach((subProgram: any) => {
-        allVersionIds = [...allVersionIds, ...(subProgram.element_ids || [])];
-      });
-    }
+    // Elements of the program and all nested sub-programs, depth-first in program order, each once
+    const allVersionIds: string[] = program.program_ids?.length
+      ? collectVersionIds(program.id, byId(await listPrograms()))
+      : [...(program.element_ids || [])];
 
     if (allVersionIds.length === 0) {
       return NextResponse.json({ versions: [], votes: [], comments: [] });

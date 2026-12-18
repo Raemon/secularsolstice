@@ -5,32 +5,7 @@ import InlineCommentBox from "./InlineCommentBox";
 import { useState } from "react";
 import ChevronArrow from "@/app/components/ChevronArrow";
 import FeedbackDetail from "./FeedbackDetail";
-import { FullVersion } from "../ProgramFeedback";
-
-type VersionOption = {
-  id: string;
-  songId: string;
-  label: string;
-  songTitle: string;
-  createdAt: string;
-  tags: string[];
-};
-
-type FeedbackComment = {
-  id: string;
-  version_id: string;
-  content: string;
-  user_id: string | null;
-  created_at: string;
-};
-
-type Vote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  created_at: string;
-};
+import type { FeedbackComment, FeedbackVersion as VersionOption, FeedbackVote as Vote } from "../types";
 
 type FeedbackItemProps = {
   version: VersionOption;

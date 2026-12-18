@@ -1,11 +1,12 @@
 'use client';
 
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
 import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
 import Tooltip from '../../../components/Tooltip';
+import ProgramActionButton from './ProgramActionButton';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -31,6 +32,7 @@ export type ProgramStructureNodeProps = {
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructureNode = ({
@@ -55,6 +57,7 @@ const ProgramStructureNode = ({
   onRemove,
   topLevelProgramTitle,
   isProgramLocked,
+  editMetadataButton,
 }: ProgramStructureNodeProps): ReactElement => {
   const nextTrail = new Set(trail);
   nextTrail.add(current.id);
@@ -77,7 +80,7 @@ const ProgramStructureNode = ({
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
       {depth > 0 ? (
         <div className="flex items-center gap-2 group/section">
-          <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-4xl font-georgia hover:underline">
+          <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-3xl leading-tight font-georgia hover:underline">
             {current.title}
           </Link>
           {onRemove && (
@@ -87,25 +90,22 @@ const ProgramStructureNode = ({
                 onClick={(event) => { event.stopPropagation(); onRemove(); }}
                 draggable={false}
                 aria-label={`Remove section ${current.title}`}
-                className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+                className="text-xs px-2 py-0.5 text-red-400 hover:text-red-300 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
               >
                 X
               </button>
             </Tooltip>
           )}
         </div>
-      ) : !dragDisabled && (
-        <div className="flex flex-wrap items-center gap-x-6">
-          {onCreateSubprogram && (
-            <button
-              type="button"
-              onClick={() => { void onCreateSubprogram(current.id); }}
-              className="text-sm italic py-1 mt-1 text-gray-400 hover:text-white transition-colors"
-            >
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
+          {!dragDisabled && onCreateSubprogram && (
+            <ProgramActionButton onClick={() => { void onCreateSubprogram(current.id); }} className="mt-1">
               Add Section
-            </button>
+            </ProgramActionButton>
           )}
           {addElementControls}
+          {editMetadataButton}
         </div>
       )}
       <div className="mt-2 flex flex-col">

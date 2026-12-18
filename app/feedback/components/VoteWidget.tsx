@@ -3,17 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
 import Tooltip from '@/app/components/Tooltip';
-
-// Public vote record - user_id is never sent from API for privacy
-type VoteRecord = {
-  id: string;
-  weight: number;
-  type: string;
-  versionId: string;
-  songId: string;
-  createdAt: string;
-  category: string;
-};
+import { requireArray } from '@/lib/fetchJson';
+import VoteDot from './VoteDot';
+import type { FeedbackVote, VoteRecord } from '../types';
 
 type VoteOption = {
   weight: number;
@@ -35,13 +27,7 @@ export const voteOptions: Record<string, VoteOption[]> = {
   ],
 };
 
-export type PreloadedVote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  created_at: string;
-};
+export type PreloadedVote = FeedbackVote;
 
 export type VoteWidgetProps = {
   versionId: string;
@@ -72,7 +58,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
         throw new Error('Failed to load votes');
       }
       const data = await response.json();
-      const fetchedVotes = data.votes || [];
+      const fetchedVotes = requireArray<VoteRecord>(data.votes);
       setVotes(fetchedVotes);
       setCurrentUserVote(data.currentUserVote || null);
     } catch (err) {
@@ -102,6 +88,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
   }, [preloadedUserVote, songId]);
 
   const handleVote = async (option: { weight: number; label: string; }) => {
+    if (isSaving) return;
     if (!canVoteAndComment) {
       setError('Loading user...');
       return;
@@ -132,7 +119,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
         }
 
         const data = await response.json();
-        setVotes(data.votes || []);
+        if (Array.isArray(data.votes)) setVotes(data.votes);
         setCurrentUserVote(data.currentUserVote || null);
       } catch (err) {
         console.error('Failed to delete vote:', err);
@@ -177,7 +164,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       }
 
       const data = await response.json();
-      setVotes(data.votes || []);
+      if (Array.isArray(data.votes)) setVotes(data.votes);
       setCurrentUserVote(data.currentUserVote || null);
     } catch (err) {
       console.error('Failed to save vote:', err);
@@ -198,6 +185,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
           const button = <button
               key={option.label}
               onClick={() => handleVote(option)}
+              disabled={isSaving}
               aria-label={option.label}
               aria-pressed={currentUserVote?.weight === option.weight}
               className={`px-3 py-2 text-xs leading-none md:px-2 md:py-1.5 rounded-md border whitespace-nowrap disabled:opacity-50
@@ -217,7 +205,7 @@ const VoteWidget: React.FC<VoteWidgetProps> = ({ versionId, songId, category, hi
       {!hideVotes && <div className="flex items-center gap-1">
         <VoteDots votes={votes} isLoading={isLoading} />
       </div>}
-      {error && <span className="text-red-600 ml-2">{error}</span>}
+      {error && <span className="text-red-400 ml-2">{error}</span>}
     </div>
   );
 };
@@ -231,19 +219,7 @@ const VoteDots = ({votes, isLoading}: {votes: VoteRecord[]; isLoading: boolean})
   }
   return (
     <>
-      {votes.map((vote) => {
-        const size = Math.abs(vote.weight) === 3 ? 6 : 3;
-        const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : '#9ca3af';
-        const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
-        return (
-          <Tooltip key={vote.id} content={tooltip}>
-            <span
-              className="inline-block rounded-full"
-              style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-            />
-          </Tooltip>
-        );
-      })}
+      {votes.map((vote) => <VoteDot key={vote.id} vote={vote} size={6} negativeColor="#9ca3af" placement="top-start" />)}
     </>
   );
 };

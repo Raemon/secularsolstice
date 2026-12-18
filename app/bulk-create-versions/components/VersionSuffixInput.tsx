@@ -10,7 +10,7 @@ const VersionSuffixInput = ({ value, onChange }: Props) => (
       type="text"
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="w-full px-2 py-1 text-xs border border-gray-300"
+      className="w-full px-2 py-1 text-xs border border-white/15"
       placeholder="e.g., '2024', 'draft', etc."
     />
   </div>

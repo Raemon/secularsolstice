@@ -5,27 +5,11 @@ import type { Program } from '@/app/programs/types';
 import ProgramTitle from '@/app/feedback/components/ProgramTitle';
 import Link from 'next/link';
 import FilterCheckbox from './FilterCheckbox';
+import VoteDot from '@/app/feedback/components/VoteDot';
+import type { FeedbackVersion as VersionOption, VoteRecord as BaseVoteRecord } from '@/app/feedback/types';
 
 // Vote record with performer info for filtering
-type VoteRecord = {
-  id: string;
-  weight: number;
-  type: string;
-  versionId: string;
-  songId: string;
-  createdAt: string;
-  category: string;
-  isPerformer?: boolean;
-};
-
-type VersionOption = {
-  id: string;
-  songId: string;
-  label: string;
-  songTitle: string;
-  createdAt: string;
-  tags: string[];
-};
+type VoteRecord = BaseVoteRecord & { isPerformer?: boolean };
 
 type Comment = {
   id: string;
@@ -117,10 +101,10 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
 
   const allElementIds = useMemo(() => {
     if (!program) return [];
-    return [
+    return [...new Set([
       ...(program.elementIds || []),
       ...subPrograms.flatMap(sp => sp.elementIds || [])
-    ];
+    ])];
   }, [program, subPrograms]);
 
   const positionMap = useMemo(() => {
@@ -178,7 +162,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
     return (
       <div className="min-h-screen p-4">
         <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {error}</p>
+          <p className="text-red-400">Error: {error}</p>
         </div>
       </div>
     );
@@ -220,19 +204,7 @@ const FeedbackResults = ({ programId }: FeedbackResultsProps) => {
             {qualityVotes.length === 0 ? (
               <span className="text-gray-400 text-xs">No votes</span>
             ) : (
-              qualityVotes.sort((a, b) => b.weight - a.weight).map((vote) => {
-                const size = Math.abs(vote.weight) === 3 ? 12 : 6;
-                const color = vote.weight > 0 ? 'var(--primary)' : vote.weight === 0 ? '#fff' : 'var(--secondary)';
-                const tooltip = `${vote.type} (${vote.weight > 0 ? '+' : ''}${vote.weight})`;
-                return (
-                    <span
-                      key={vote.id}
-                      className="inline-block rounded-full"
-                      title={tooltip}
-                      style={{ width: `${size}px`, height: `${size}px`, backgroundColor: color }}
-                    />
-                );
-              })
+              qualityVotes.sort((a, b) => b.weight - a.weight).map((vote) => <VoteDot key={vote.id} vote={vote} size={12} />)
             )}
           </div>
           <div className="text-sm">

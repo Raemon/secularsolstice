@@ -1,7 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { put } from '@vercel/blob';
-import path from 'path';
-import { getSongBlobPrefix } from '@/lib/blobUtils';
+import { blobTokenError, getSongBlobPrefix, putPublicBlob } from '@/lib/blobUtils';
+import { storedFilename } from '@/lib/storedFilename';
 
 const MAX_FILE_SIZE_MB = 4.5;
 const MAX_FILE_SIZE_BYTES = MAX_FILE_SIZE_MB * 1024 * 1024;
@@ -20,17 +19,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: `File size exceeds ${MAX_FILE_SIZE_MB}MB limit` }, { status: 400 });
     }
 
-    const token = process.env.BLOB_READ_WRITE_TOKEN;
-    if (!token) {
-      return NextResponse.json({ error: 'Blob storage token not configured' }, { status: 500 });
-    }
+    const tokenError = blobTokenError();
+    if (tokenError) return tokenError;
 
     const prefix = await getSongBlobPrefix(songId);
-    const buffer = Buffer.from(await file.arrayBuffer());
-    const extension = path.extname(file.name).slice(1) || 'bin';
-    const blob = await put(`${prefix}/blob-${Date.now()}.${extension}`, buffer, { access: 'public', contentType: file.type, token });
-
-    return NextResponse.json({ url: blob.url });
+    const url = await putPublicBlob(`${prefix}/${storedFilename('blob', file.name)}`, file);
+    return NextResponse.json({ url });
   } catch (error) {
     console.error('Error uploading blob:', error);
     return NextResponse.json({ error: 'Failed to upload file' }, { status: 500 });

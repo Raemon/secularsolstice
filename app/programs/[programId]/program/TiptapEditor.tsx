@@ -6,6 +6,7 @@ import Placeholder from '@tiptap/extension-placeholder';
 import TextAlign from '@tiptap/extension-text-align';
 import { Mark, mergeAttributes } from '@tiptap/core';
 import { useEffect } from 'react';
+import Tooltip from '@/app/components/Tooltip';
 
 // Custom mark for right-aligned text within a line
 const RightAlign = Mark.create({
@@ -151,54 +152,64 @@ const TiptapEditor = ({ value, onChange, placeholder = '', className = '' }: Tip
               S
             </button>
             <div className="separator" />
-            <button
-              onClick={() => editor.chain().focus().setTextAlign('left').run()}
-              className={editor.isActive({ textAlign: 'left' }) ? 'is-active' : ''}
-              type="button"
-              title="Align left"
-            >
-              ⬅
-            </button>
-            <button
-              onClick={() => editor.chain().focus().setTextAlign('center').run()}
-              className={editor.isActive({ textAlign: 'center' }) ? 'is-active' : ''}
-              type="button"
-              title="Align center"
-            >
-              ↔
-            </button>
-            <button
-              onClick={() => editor.chain().focus().setTextAlign('right').run()}
-              className={editor.isActive({ textAlign: 'right' }) ? 'is-active' : ''}
-              type="button"
-              title="Align right"
-            >
-              ➡
-            </button>
-            <button
-              onClick={() => editor.chain().focus().setTextAlign('justify').run()}
-              className={editor.isActive({ textAlign: 'justify' }) ? 'is-active' : ''}
-              type="button"
-              title="Justify"
-            >
-              ⬌
-            </button>
+            <Tooltip content="Align left" placement="top">
+              <button
+                onClick={() => editor.chain().focus().setTextAlign('left').run()}
+                className={editor.isActive({ textAlign: 'left' }) ? 'is-active' : ''}
+                type="button"
+                aria-label="Align left"
+              >
+                ⬅
+              </button>
+            </Tooltip>
+            <Tooltip content="Align center" placement="top">
+              <button
+                onClick={() => editor.chain().focus().setTextAlign('center').run()}
+                className={editor.isActive({ textAlign: 'center' }) ? 'is-active' : ''}
+                type="button"
+                aria-label="Align center"
+              >
+                ↔
+              </button>
+            </Tooltip>
+            <Tooltip content="Align right" placement="top">
+              <button
+                onClick={() => editor.chain().focus().setTextAlign('right').run()}
+                className={editor.isActive({ textAlign: 'right' }) ? 'is-active' : ''}
+                type="button"
+                aria-label="Align right"
+              >
+                ➡
+              </button>
+            </Tooltip>
+            <Tooltip content="Justify" placement="top">
+              <button
+                onClick={() => editor.chain().focus().setTextAlign('justify').run()}
+                className={editor.isActive({ textAlign: 'justify' }) ? 'is-active' : ''}
+                type="button"
+                aria-label="Justify"
+              >
+                ⬌
+              </button>
+            </Tooltip>
             <div className="separator" />
-            <button
-              onClick={() => {
-                // Insert a space, then start marking text as right-aligned
-                editor.chain()
-                  .focus()
-                  .insertContent(' ')
-                  .setMark('rightAlign')
-                  .run();
-              }}
-              className={editor.isActive('rightAlign') ? 'is-active' : ''}
-              type="button"
-              title="Start right-aligned text (text after this pushes to right)"
-            >
-              ⇥
-            </button>
+            <Tooltip content="Start right-aligned text (text after this pushes to right)" placement="top">
+              <button
+                onClick={() => {
+                  // Insert a space, then start marking text as right-aligned
+                  editor.chain()
+                    .focus()
+                    .insertContent(' ')
+                    .setMark('rightAlign')
+                    .run();
+                }}
+                className={editor.isActive('rightAlign') ? 'is-active' : ''}
+                type="button"
+                aria-label="Start right-aligned text"
+              >
+                ⇥
+              </button>
+            </Tooltip>
           </div>
         </BubbleMenu>
       )}

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Tooltip from '../components/Tooltip';
-import { ALL_SUPPORTED_EXTENSIONS } from './types';
+import { ALL_SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 
 const DOWNLOADABLE_EXTENSIONS = new Set([...ALL_SUPPORTED_EXTENSIONS, 'zip']);
 
@@ -43,7 +43,7 @@ const AudioLink = ({url, showLabel = false, labelText}: {url: string; showLabel?
 
   if (showLabel) {
     return (
-      <a {...linkProps} aria-label={labelText ? label : undefined} className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 print:hidden">
+      <a {...linkProps} aria-label={labelText ? label : undefined} className="inline-flex items-center gap-1.5 font-sans text-xs text-link hover:underline print:hidden">
         {icon}
         {labelText ?? label}
       </a>

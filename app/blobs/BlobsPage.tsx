@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
-import { SUPPORTED_EXTENSIONS } from '@/app/songs/types';
+import { useUser } from '@/app/contexts/UserContext';
+import { SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
+import PageTitle from '../components/PageTitle';
 
 interface BlobItem {
   pathname: string;
@@ -77,7 +79,7 @@ const BlobRow = ({ blob }: { blob: BlobItem }) => {
             ) : (
               <span className="w-3" />
             )}
-            <a href={blob.url} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+            <a href={blob.url} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
               {blob.displayName}
             </a>
           </div>
@@ -111,6 +113,7 @@ const SortableHeader = ({ column, label, sortColumn, sortDirection, onSort }: {
 };
 
 const BlobsPage = () => {
+  const { isAdmin, loading: userLoading } = useUser();
   const [blobs, setBlobs] = useState<BlobItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -118,6 +121,7 @@ const BlobsPage = () => {
   const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   useEffect(() => {
+    if (!isAdmin) return;
     const fetchBlobs = async () => {
       try {
         const response = await fetch('/api/blobs');
@@ -135,7 +139,7 @@ const BlobsPage = () => {
       }
     };
     fetchBlobs();
-  }, []);
+  }, [isAdmin]);
 
   const handleSort = (column: SortColumn) => {
     if (sortColumn === column) {
@@ -156,14 +160,16 @@ const BlobsPage = () => {
     return sortDirection === 'asc' ? cmp : -cmp;
   });
 
+  if (userLoading) return <div className="p-8 text-gray-400">Loading...</div>;
+  if (!isAdmin) return <div className="p-8 text-gray-400">You must be an admin to view this page.</div>;
   if (loading) return <div className="p-8 text-gray-400">Loading...</div>;
   if (error) return <div className="p-8 text-red-400">{error}</div>;
 
   const totalSize = blobs.reduce((acc, b) => acc + b.size, 0);
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-2">Blob Storage</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Blob Storage</PageTitle>
       <p className="text-gray-400 text-sm mb-4">{blobs.length} files • {formatBytes(totalSize)} total</p>
       {blobs.length === 0 ? (
         <p className="text-gray-400">No blobs found.</p>

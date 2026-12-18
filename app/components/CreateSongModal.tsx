@@ -1,5 +1,6 @@
 'use client';
 
+import { useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useCreateSong, { buildReadmeContent } from '../hooks/useCreateSong';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
@@ -32,7 +33,19 @@ const CreateSongModal = ({ onClose, onSongCreated, onError, defaultTags, version
     resetError,
   } = useCreateSong({createdBy: userName, onSongCreated: handleCreated, onError, defaultTags, versionLabel, initialTitle});
 
-  const hasTypedContent = Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim() || buildReadmeContent(versionFields));
+  // A ref, since a second Enter can arrive before isSubmittingSong re-renders.
+  const submittingRef = useRef(false);
+  const submitOnce = async () => {
+    if (submittingRef.current) return;
+    submittingRef.current = true;
+    try {
+      await handleCreateSong();
+    } finally {
+      submittingRef.current = false;
+    }
+  };
+
+  const hasTypedContent =Boolean(newSongTitle.trim() || versionFields.content.trim() || versionFields.slideCredits.trim() || versionFields.programCredits.trim() || buildReadmeContent(versionFields));
   const dismissIfEmpty = () => {
     if (!hasTypedContent) onClose();
   };
@@ -44,7 +57,7 @@ const CreateSongModal = ({ onClose, onSongCreated, onError, defaultTags, version
       heading={`New ${itemName}`}
       onDismiss={dismissIfEmpty}
       onCancel={onClose}
-      onSubmit={handleCreateSong}
+      onSubmit={submitOnce}
       isSubmitting={isSubmittingSong}
       error={createSongError}
     >
@@ -54,7 +67,7 @@ const CreateSongModal = ({ onClose, onSongCreated, onError, defaultTags, version
         onChange={(e) => { setNewSongTitle(e.target.value); resetError(); }}
         placeholder="Title"
         className={`${modalTitleInputClass} mb-5`}
-        onKeyDown={(e) => e.key === 'Enter' && handleCreateSong()}
+        onKeyDown={(e) => e.key === 'Enter' && submitOnce()}
         enterKeyHint="go"
         autoFocus
       />

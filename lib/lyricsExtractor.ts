@@ -1,5 +1,6 @@
 import { parseSong, renderSong, lineTypes } from 'chord-mark';
 import type { LyricLine } from 'chord-mark';
+import { extensionOf, fileTypeForExtension } from './fileExtensions';
 
 /**
  * Extract the melody content from lilypond, handling nested braces
@@ -800,45 +801,28 @@ export const extractLyricsFromMusicXml = (xmlContent: string): string => {
   }
 };
 
+const isChordProDirective = (line: string) => /^\s*\{[^}]*\}\s*$/.test(line);
+
+const withoutInlineChords = (line: string) => line.replace(/\[[^\]\n]*\]/g, '').trimEnd();
+
+const hadOnlyChords = (line: string) => line.includes('[') && !/\p{L}/u.test(withoutInlineChords(line));
+
+export const extractLyricsFromChordPro = (content: string): string =>
+  content
+    .split('\n')
+    .filter(line => !isChordProDirective(line) && !hadOnlyChords(line))
+    .map(withoutInlineChords)
+    .join('\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .replace(/^\n+/, '');
+
 /**
  * Detect file type from filename or content
  */
-export const detectFileType = (filename: string, content: string): 'lilypond' | 'chordmark' | 'ultimateguitar' | 'text' | 'markdown' | 'html' | 'csv' | 'musicxml' | 'unknown' => {
-  const lowerFilename = filename.toLowerCase();
-  
-  // Check file extension first
-  if (lowerFilename.endsWith('.ly') || lowerFilename.endsWith('.lilypond')) {
-    return 'lilypond';
-  }
+export const detectFileType = (filename: string, content: string): 'lilypond' | 'chordmark' | 'chordpro' | 'ultimateguitar' | 'text' | 'markdown' | 'html' | 'csv' | 'musicxml' | 'unknown' => {
+  const byExtension = fileTypeForExtension(extensionOf(filename));
+  if (byExtension) return byExtension;
 
-  if (lowerFilename.endsWith('.txt') || lowerFilename.endsWith('.text')) {
-    return 'text';
-  }
-  
-  if (lowerFilename.endsWith('.chordmark') || lowerFilename.endsWith('.cho')) {
-    return 'chordmark';
-  }
-
-  if (lowerFilename.endsWith('.ugc')) {
-    return 'ultimateguitar';
-  }
-
-  if (lowerFilename.endsWith('.markdown') || lowerFilename.endsWith('.md')) {
-    return 'markdown';
-  }
-
-  if (lowerFilename.endsWith('.html') || lowerFilename.endsWith('.htm')) {
-    return 'html';
-  }
-
-  if (lowerFilename.endsWith('.csv')) {
-    return 'csv';
-  }
-
-  if (lowerFilename.endsWith('.musicxml') || lowerFilename.endsWith('.mxl') || lowerFilename.endsWith('.xml') || lowerFilename.endsWith('.mxml')) {
-    return 'musicxml';
-  }
-  
   // Check content patterns for HTML
   if (content.trim().startsWith('<!DOCTYPE html') || content.trim().startsWith('<html') || /<html[\s>]/i.test(content)) {
     return 'html';
@@ -885,6 +869,8 @@ export const extractLyricsForFileType = (content: string, fileType: FileType): s
       return extractLyricsFromLilypond(content);
     case 'chordmark':
       return extractLyricsFromChordmark(content);
+    case 'chordpro':
+      return extractLyricsFromChordPro(content);
     case 'musicxml':
       return extractLyricsFromMusicXml(content);
     case 'ultimateguitar':

@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { LEGACY_SITE_ORIGIN } from '@/lib/legacySiteRedirects';
+import { serverError } from '@/lib/apiErrors';
 
 interface BlogPost {
   title: string;
@@ -117,8 +118,6 @@ export async function GET() {
     });
     return NextResponse.json({ posts: allPosts });
   } catch (error) {
-    console.error('Failed to fetch blog posts:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: 'Failed to fetch blog posts', details: process.env.NODE_ENV === 'development' ? errorMessage : undefined }, { status: 500 });
+    return serverError('Failed to fetch blog posts', error);
   }
 }

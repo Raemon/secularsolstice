@@ -4,6 +4,7 @@ import { useEffect } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import VersionDetail from './VersionDetail';
 import SongPageLayout from './SongPageLayout';
+import { SongTagsSection } from './SongTags';
 import SongVersionsNav, { defaultVersion } from './SongVersionsNav';
 import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
@@ -32,7 +33,6 @@ const NewVersion = ({ song }: { song: Song }) => {
     <SongPageLayout
       songId={song.id}
       title={song.title}
-      tags={song.tags}
       nav={<SongVersionsNav songId={song.id} versions={song.versions} isNewActive />}
     >
       <div className="mt-16">
@@ -45,6 +45,7 @@ const NewVersion = ({ song }: { song: Song }) => {
           error={creation.error}
           autosaveKey={`new-version-${song.id}`}
           songId={song.id}
+          canSetPreviousVersion
         />
       </div>
     </SongPageLayout>
@@ -64,8 +65,9 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
   const version = defaultVersion(song.versions);
   if (!version) {
     return (
-      <SongPageLayout songId={song.id} title={song.title} tags={song.tags} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
+      <SongPageLayout songId={song.id} title={song.title} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
         <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
+        <SongTagsSection songId={song.id} tags={song.tags} />
       </SongPageLayout>
     );
   }

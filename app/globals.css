@@ -5,7 +5,7 @@
 :root {
   --background: #000000;
   --foreground: #ffffff;
-  --font-monospace: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-monospace: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
 :root {
@@ -53,6 +53,7 @@
 
 .monospace {
   font-family: var(--font-monospace);
+  font-size: var(--text-chart);
 }
 
 .text-primary {
@@ -202,47 +203,6 @@ body {
   font-family: var(--font-eb-garamond), 'Georgia', serif;
   font-size: 20px;
 }
-.markdown-content/* Type scale, used by the Tailwind text-* classes (see tailwind.config.ts).
-   Small sizes are larger on phones. "2xs" is for dates and other things you only glance at.
-   "chart" is monospaced lyrics/chords, whose
-   line height must match the line numbers in the chordmark editor. */
-:root {
-  --text-2xs: 0.75rem;
-  --text-xs: 0.875rem;
-  --text-sm: 1rem;
-  --text-base: 1.0625rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.375rem;
-  --text-chart: 0.875rem;
-  --chart-line-height: 1.25rem;
-}
-
-@media (min-width: 768px) {
-  :root {
-    --text-2xs: 0.71875rem;
-    --text-xs: 0.8125rem;
-    --text-sm: 0.9375rem;
-  }
-}
-
-/* Paper keeps compact sizes so printed booklets and scripts don't grow extra pages. */
-@media print {
-  :root {
-    --text-2xs: 10px;
-    --text-xs: 12px;
-    --text-sm: 12px;
-    --text-base: 16px;
-    --text-lg: 18px;
-    --text-xl: 20px;
-    --text-chart: 12px;
-    --chart-line-height: 16px;
-  }
-}
-
-.monospace {
-  font-family: var(--font-monospace);
-  font-size: var(--text-chart);
-}
 
 .markdown-content h1,
 .markdown-content h2,
@@ -322,8 +282,13 @@ body {
 
 
 .markdown-content a {
-  color: var(--primary);
+  color: var(--link);
   /* text-decoration: underline; */
+}
+
+/* The homepage keeps yellow links. */
+.home-markdown a {
+  color: var(--primary);
 }
 
 .markdown-content a:hover {

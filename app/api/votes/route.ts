@@ -48,7 +48,7 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { versionId, songId, weight, type, category } = body;
+    const { versionId, weight, type, category } = body;
     const userId = await getSessionUserId(request);
 
     if (!versionId) {
@@ -71,18 +71,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'category is invalid' }, { status: 400 });
     }
 
-    let resolvedSongId = songId;
-    if (!resolvedSongId) {
-      const version = await getVersionById(versionId);
-      if (!version) {
-        return NextResponse.json({ error: 'Version not found' }, { status: 404 });
-      }
-      resolvedSongId = version.songId;
+    // The song comes from the version, never the body, so a vote can't be filed under another song
+    const version = await getVersionById(versionId);
+    if (!version) {
+      return NextResponse.json({ error: 'Version not found' }, { status: 404 });
     }
 
     await upsertVote({
       versionId,
-      songId: resolvedSongId,
+      songId: version.songId,
       userId,
       weight,
       type,

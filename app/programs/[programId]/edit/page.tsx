@@ -8,7 +8,7 @@ type ProgramEditPageProps = {
 
 const ProgramEditPage = async ({ params }: ProgramEditPageProps) => {
   const { programId } = await params;
-  return <ProgramBrowser initialProgramId={programId} initialEditMode />;
+  return <ProgramBrowser initialProgramId={programId} />;
 };
 
 export default ProgramEditPage;

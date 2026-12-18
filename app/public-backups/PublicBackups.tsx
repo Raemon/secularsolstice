@@ -3,21 +3,15 @@
 import { useCallback, useEffect, useState } from 'react';
 import type { PublicBackupInfo } from '@/app/api/public-backups/route';
 import DownloadAllSongsButton from '../songs/DownloadAllSongsButton';
-
-const formatFileSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const formatDate = (dateStr: string | Date) => {
-  const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
+import { useUser } from '@/app/contexts/UserContext';
+import { secondaryButtonClass } from '../components/toolbarButtonClass';
+import PageTitle from '../components/PageTitle';
+import { formatDateTime, formatFileSize } from '@/lib/formatUtils';
 
 const GITHUB_ACTIONS_URL = 'https://github.com/Raemon/secularsolstice/actions/workflows/public-backup.yml';
 
 const PublicBackups = () => {
+  const { isAdmin } = useUser();
   const [backups, setBackups] = useState<PublicBackupInfo[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isTriggering, setIsTriggering] = useState(false);
@@ -60,28 +54,26 @@ const PublicBackups = () => {
   };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Public Backups</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Public Backups</PageTitle>
 
       <p className="text-gray-400 text-sm mb-4">
         Public backups are created daily via{' '}
-        <a href={GITHUB_ACTIONS_URL} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+        <a href={GITHUB_ACTIONS_URL} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
           GitHub Actions
         </a>{' '}
         and contain an export of all songs. These are publicly downloadable.
       </p>
 
-      <div className="flex gap-2">
-        <div className="mb-6 px-4 py-2 text-sm border border-blue-600">
-          <DownloadAllSongsButton />
-        </div>
-        <button
+      <div className="flex gap-2 mb-6">
+        <DownloadAllSongsButton className={secondaryButtonClass} />
+        {isAdmin && <button
           onClick={handleTriggerBackup}
           disabled={isTriggering}
-          className={`mb-6 px-4 py-2 text-sm border border-blue-600 ${isTriggering ? 'opacity-50 cursor-not-allowed' : 'text-blue-400 hover:bg-blue-900/30'}`}
+          className={secondaryButtonClass}
         >
           {isTriggering ? 'Triggering...' : 'Create New Backup'}
-        </button>
+        </button>}
       </div>
 
       {status && (
@@ -104,7 +96,7 @@ const PublicBackups = () => {
                   <div className="flex-1">
                     <span className="text-gray-200">{backup.filename}</span>
                     <span className="text-gray-400 text-sm ml-3">{formatFileSize(backup.size)}</span>
-                    <span className="text-gray-400 text-2xs ml-3">{formatDate(backup.lastModified)}</span>
+                    <span className="text-gray-400 text-2xs ml-3">{formatDateTime(backup.lastModified)}</span>
                   </div>
                   <a
                     href={backup.downloadUrl}

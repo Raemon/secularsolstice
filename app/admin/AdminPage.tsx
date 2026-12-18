@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import Link from 'next/link';
+import PageTitle from '../components/PageTitle';
+import { ADMIN_LINKS, POWER_USER_LINKS } from '../navLinks';
 
 interface Admin {
   id: string;
@@ -15,18 +17,12 @@ interface User {
   username: string | null;
 }
 
+// Header's admin menu plus tools that aren't in it
 const TOOL_LINKS = [
-  { href: '/db-backups', label: 'Database Backups' },
-  { href: '/public-backups', label: 'Public Backups' },
-  { href: '/blobs', label: 'Blob Storage' },
-  { href: '/bulk-create-versions', label: 'Bulk Create Versions' },
+  ...ADMIN_LINKS,
+  ...POWER_USER_LINKS.filter(link => link.href === '/public-backups'),
   { href: '/chord-player', label: 'Chord Player' },
   { href: '/chordmark-converter', label: 'Chordmark Converter' },
-  { href: '/comments', label: 'All Comments' },
-  { href: '/votes', label: 'All Votes' },
-  { href: '/users/all', label: 'All Users' },
-  { href: '/test-lilypond', label: 'Test Lilypond' },
-  { href: '/tools/import-secular-solstice', label: 'Import Secular Solstice' },
 ];
 
 const AdminPage = () => {
@@ -132,9 +128,9 @@ const AdminPage = () => {
   );
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-6">Admin Dashboard</h1>
-      {error && <div className="text-red-500 mb-4">{error}</div>}
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Admin Dashboard</PageTitle>
+      {error && <div className="text-red-400 mb-4">{error}</div>}
 
       <section className="mb-8">
         <h2 className="text-lg font-semibold mb-3">Admins</h2>
@@ -162,14 +158,14 @@ const AdminPage = () => {
               {filteredUsers.slice(0, 10).map(user => (
                 <div key={user.id} className="flex items-center gap-2">
                   <span className="text-gray-400 text-sm">{user.username || user.id}</span>
-                  <button onClick={() => handleAddAdmin(user.id)} className="text-xs text-blue-400 hover:text-blue-300">Add</button>
+                  <button onClick={() => handleAddAdmin(user.id)} className="text-xs text-link hover:underline">Add</button>
                 </div>
               ))}
             </div>
             <button onClick={() => { setShowUserSearch(false); setSearchQuery(''); }} className="text-xs text-gray-400 hover:text-white">Cancel</button>
           </div>
         ) : (
-          <button onClick={() => setShowUserSearch(true)} className="text-sm text-blue-400 hover:text-blue-300">+ Add Admin</button>
+          <button onClick={() => setShowUserSearch(true)} className="text-sm text-link hover:underline">+ Add Admin</button>
         )}
       </section>
 
@@ -178,7 +174,7 @@ const AdminPage = () => {
         <div className="space-y-1">
           {TOOL_LINKS.map(link => (
             <div key={link.href}>
-              <Link href={link.href} className="text-blue-400 hover:text-blue-300 hover:underline">{link.label}</Link>
+              <Link href={link.href} className="text-link hover:underline">{link.label}</Link>
             </div>
           ))}
         </div>

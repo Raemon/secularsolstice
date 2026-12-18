@@ -1,17 +1,18 @@
 'use client';
 
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import Tooltip from '../../../app/components/Tooltip';
 
 type SlideControlButtonProps = {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  tooltipPlacement?: ComponentProps<typeof Tooltip>['placement'];
   children: ReactNode;
 };
 
-const SlideControlButton = ({ label, onClick, disabled, children }: SlideControlButtonProps) => (
-  <Tooltip content={<span className="whitespace-nowrap text-xs">{label}</span>} placement="bottom-end" inlineBlock>
+const SlideControlButton = ({ label, onClick, disabled, tooltipPlacement = 'bottom-end', children }: SlideControlButtonProps) => (
+  <Tooltip content={<span className="whitespace-nowrap text-xs">{label}</span>} placement={tooltipPlacement} inlineBlock>
     <button
       type="button"
       onClick={onClick}

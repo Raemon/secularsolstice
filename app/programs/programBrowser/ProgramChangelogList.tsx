@@ -5,7 +5,9 @@ import useProgramChangelogProgressiveLoad, { type ProgramChangelogVersion } from
 import ProgramChangelogItem from '../../changelog/ProgramChangelogItem';
 import Tooltip from '../../components/Tooltip';
 import ConfirmModal from '../../components/ConfirmModal';
+import InlineListError from '../../components/InlineListError';
 import useSignInPrompt from '../../components/useSignInPrompt';
+import { sendJson } from '@/lib/fetchJson';
 import type { Program } from '../types';
 
 type ProgramChangelogListProps = {
@@ -40,14 +42,8 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
     setRestoringId(version.id);
     setRestoreError(null);
     try {
-      const response = await fetch(`/api/programs/${programId}/restore`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ programVersionId: version.id }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'Failed to restore version');
-      onRestored?.(data.program);
+      const { program } = await sendJson<{ program: Program }>(`/api/programs/${programId}/restore`, 'POST', { programVersionId: version.id });
+      onRestored?.(program);
       await refetch();
     } catch (err) {
       setRestoreError(err instanceof Error ? err.message : 'Failed to restore version');
@@ -62,11 +58,11 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
       {canRestore && versions.length > 1 && (
         <p className="text-xs text-gray-400 mb-4">Restoring an older version adds it as a new version, so nothing is lost.</p>
       )}
-      {restoreError && <div className="text-red-500 text-sm mb-2">{restoreError}</div>}
+      {restoreError && <div className="text-red-400 text-sm mb-2">{restoreError}</div>}
       {changelogLoading ? (
         <div className="text-gray-400 text-sm">Loading changelog...</div>
-      ) : changelogError ? (
-        <div className="text-red-500 text-sm">Error: {changelogError}</div>
+      ) : changelogError && versions.length === 0 ? (
+        <div className="text-red-400 text-sm">Error: {changelogError}</div>
       ) : versions.length === 0 ? (
         <div className="text-gray-400 text-sm">No changelog entries</div>
       ) : (
@@ -88,6 +84,7 @@ const ProgramChangelogList = ({ programId, canRestore = false, onRestored }: Pro
             />
           ))}
           {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
+          <InlineListError error={changelogError} />
           {hasMore && !loadingMore && (
             <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2">load more...</button>
           )}

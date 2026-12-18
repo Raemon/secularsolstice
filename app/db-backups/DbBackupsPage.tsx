@@ -4,17 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import type { BackupInfo } from '@/lib/r2';
 import type { StatsResponse } from '@/app/api/admin/stats/route';
-
-const formatFileSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const formatDate = (dateStr: string | Date) => {
-  const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
+import PageTitle from '../components/PageTitle';
+import { formatDateTime, formatFileSize } from '@/lib/formatUtils';
 
 const formatShortDate = (dateStr: string | null) => {
   if (!dateStr) return '—';
@@ -122,8 +113,8 @@ const DbBackupsPage = () => {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Database Backups</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Database Backups</PageTitle>
 
       {stats && (
         <div className="text-sm text-gray-400 mb-4">
@@ -147,7 +138,7 @@ const DbBackupsPage = () => {
         </p>
         <p className="text-gray-400 text-sm">
           Click Restore to trigger a{' '}
-          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
             GitHub Action
           </a>{' '}
           that restores the database (creates a safety backup first).
@@ -168,7 +159,7 @@ const DbBackupsPage = () => {
                   <div className="flex-1">
                     <span className="text-gray-200">{backup.filename}</span>
                     <span className="text-gray-400 text-sm ml-3">{formatFileSize(backup.size)}</span>
-                    <span className="text-gray-400 text-2xs ml-3">{formatDate(backup.lastModified)}</span>
+                    <span className="text-gray-400 text-2xs ml-3">{formatDateTime(backup.lastModified)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button

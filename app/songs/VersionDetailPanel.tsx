@@ -8,6 +8,7 @@ import SongInfoHeader from './SongInfoHeader';
 import GithubIOLink from './GithubIOLink';
 import SongChangelogList from '../changelog/SongChangelogList';
 import Comments from './Comments';
+import { SongTagsSection } from './SongTags';
 import type { SongVersion } from './types';
 import type { VersionForm } from './versionForm';
 import { useUser } from '../contexts/UserContext';
@@ -123,13 +124,14 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
       {notice}
       {error && <div className="mb-4 text-sm text-red-400">{error}</div>}
       <VersionContent version={version} />
+      {songId && <SongTagsSection songId={songId} tags={tags} />}
       {!hideComments && songId && version.id && version.id !== 'new' && (
         <div className="mt-16">
           <Comments songId={songId} currentVersionId={version.id} />
         </div>
       )}
       {!hideHistory && songId && (
-        <div className="mt-16 pt-4 border-t border-white/15 min-w-0 max-w-full overflow-hidden">
+        <div className="mt-16 pt-4 min-w-0 max-w-full overflow-hidden">
           <h3 className={`${sectionHeadingClass} mb-2`}>History</h3>
           <SongChangelogList songId={songId} filename={version.label} viewingVersionId={version.id} compact />
         </div>
@@ -176,7 +178,6 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
       <SongInfoHeader
         songId={songId}
         title={songTitle}
-        tags={initialTags}
         onClose={onClose ?? (() => {})}
         disableClose={isCreatingVersion}
       />

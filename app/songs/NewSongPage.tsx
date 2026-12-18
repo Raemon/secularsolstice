@@ -5,9 +5,9 @@ import { useRouter } from 'next/navigation';
 import camelCase from 'lodash/camelCase';
 import CreateVersionForm from './CreateVersionForm';
 import { useSongs } from './SongsContext';
-import { emptyVersionForm, type VersionForm } from './versionForm';
+import { emptyVersionForm, fixedExtensionOf, type VersionForm } from './versionForm';
 import { postNewVersion } from './useCreateVersion';
-import { splitFilename } from './FilenameField';
+import { defaultExtension, joinFilename, splitFilename } from '@/lib/fileExtensions';
 import { useUser } from '../contexts/UserContext';
 import { postNewSong } from '../hooks/useCreateSong';
 import BackToSongsButton from './BackToSongsButton';
@@ -16,7 +16,6 @@ import useSignInPrompt from '../components/useSignInPrompt';
 export type NewSongKind = 'song' | 'speech';
 
 const kindNoun = (kind: NewSongKind) => (kind === 'speech' ? 'Speech' : 'Song');
-const defaultExtension = (kind: NewSongKind) => (kind === 'speech' ? 'md' : 'cho');
 
 const README_LABEL = 'README.md';
 
@@ -39,8 +38,8 @@ const NewSongPage = ({ kind }: { kind: NewSongKind }) => {
 
   const noun = kindNoun(kind);
   const labelPlaceholder = camelCase(title) || 'untitled';
-  const { base, extension } = splitFilename(form.label);
-  const versionLabel = `${base.trim() || labelPlaceholder}${extension ? `.${extension}` : ''}`;
+  const { base, extension } = splitFilename(form.label, fixedExtensionOf(form));
+  const versionLabel = joinFilename(base.trim() || labelPlaceholder, extension);
   const backToList = () => router.push('/songs');
 
   const updateForm = (updates: Partial<VersionForm>) => {

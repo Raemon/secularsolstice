@@ -1,19 +1,3 @@
-// Supported file extensions by category
-export const SUPPORTED_EXTENSIONS: Record<string, string[]> = {
-  image: ['jpg', 'jpeg', 'png', 'gif', 'webp', 'svg', 'bmp'],
-  video: ['mp4', 'webm', 'mov', 'avi', 'mkv'],
-  audio: ['mp3', 'wav', 'ogg', 'm4a', 'aac', 'flac', 'aiff', 'aif', 'wma', 'webm'],
-  pdf: ['pdf'],
-  musicxml: ['musicxml', 'xml', 'mxl', 'mxml'],
-  musescore: ['mscz', 'mscx'],
-  text: ['txt', 'md', 'json', 'csv'],
-  midi: ['midi', 'mid'],
-};
-
-export const ALL_SUPPORTED_EXTENSIONS = Object.values(SUPPORTED_EXTENSIONS).flat();
-
-export const BLOB_UPLOAD_ACCEPT = ALL_SUPPORTED_EXTENSIONS.map(ext => `.${ext}`).join(',');
-
 export type RenderedContent = {
   htmlFull?: string;
   htmlChordsOnly?: string;
@@ -41,6 +25,7 @@ export type SongVersion = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
+  listArchived: boolean;
   createdAt: string;
   dbCreatedAt: string;
   createdBy: string | null;
@@ -49,7 +34,7 @@ export type SongVersion = {
   blobUrl: string | null;
 };
 
-export type CurrentVersionSummary = { id: string; createdAt: string; createdBy: string | null };
+export type CurrentVersionSummary = { id: string; createdAt: string; createdBy: string | null; listArchived: boolean };
 
 export type Song = {
   id: string;
@@ -79,6 +64,7 @@ export const createFallbackSongVersion = (partial: Pick<SongVersion, 'id' | 'son
   bpm: null,
   transpose: null,
   archived: false,
+  listArchived: false,
   slideCredits: null,
   programCredits: null,
   createdBy: null,

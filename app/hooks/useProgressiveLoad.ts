@@ -1,15 +1,30 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { requireArray } from '@/lib/fetchJson';
+
+export type FetchOptions = { bypassCache: boolean };
+
+// Module-level store that keeps a loaded list across navigations/remounts.
+// Create one per list at module scope with createProgressiveLoadCache().
+export type ProgressiveLoadCache<T> = { items: T[]; timestamp: number };
+export const createProgressiveLoadCache = <T>(): ProgressiveLoadCache<T> => ({ items: [], timestamp: 0 });
 
 export type ProgressiveLoadConfig<T> = {
   initialLimit: number;
   expandedLimit: number;
-  fetchItems: (limit: number, offset: number, signal: AbortSignal) => Promise<T[]>;
-  // Optional: set to true to fetch ALL items after initial batch (uses offset instead of limit)
+  // limit 0 means "no limit". bypassCache is true for refetch() calls.
+  fetchItems: (limit: number, offset: number, signal: AbortSignal, opts: FetchOptions) => Promise<T[]>;
+  // After the initial batch, fetch everything (limit 0, offset 0) and swap it in.
   fetchAll?: boolean;
-  // Optional: for fetchAll mode, extract IDs to exclude duplicates
+  // Dedupes appended pages.
   getId?: (item: T) => string;
+  // Persist across remounts. When it (or initialItems) already has items, the
+  // quick first batch is skipped so a full list never shrinks to initialLimit.
+  cache?: ProgressiveLoadCache<T>;
+  // SSR seed, shown immediately. With a cache it seeds an empty cache (and so
+  // skips the first batch); without one it is only the pre-fetch placeholder.
+  initialItems?: T[];
 };
 
 export type ProgressiveLoadResult<T> = {
@@ -28,75 +43,75 @@ export const useProgressiveLoad = <T>({
   fetchItems,
   fetchAll = false,
   getId,
+  cache,
+  initialItems,
 }: ProgressiveLoadConfig<T>): ProgressiveLoadResult<T> => {
-  const [items, setItems] = useState<T[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [items, setItemsState] = useState<T[]>(() => cache?.items.length ? cache.items : (initialItems ?? []));
+  const itemsRef = useRef(items);
+  const [loading, setLoading] = useState(items.length === 0);
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hasMore, setHasMore] = useState(true);
   const [currentOffset, setCurrentOffset] = useState(0);
   const abortControllerRef = useRef<AbortController | null>(null);
   const loadedIdsRef = useRef<Set<string>>(new Set());
+  const mountTimestampRef = useRef(cache?.timestamp ?? 0);
 
-  const load = useCallback(async () => {
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
+  const setItems = useCallback((next: T[]) => {
+    itemsRef.current = next;
+    if (cache) {
+      cache.items = next;
+      cache.timestamp = Date.now();
+      mountTimestampRef.current = cache.timestamp;
     }
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+    setItemsState(next);
+  }, [cache]);
 
-    setLoading(true);
+  const trackIds = useCallback((list: T[], reset: boolean) => {
+    if (!getId) return list;
+    if (reset) loadedIdsRef.current.clear();
+    const fresh = reset ? list : list.filter(item => !loadedIdsRef.current.has(getId(item)));
+    fresh.forEach(item => loadedIdsRef.current.add(getId(item)));
+    return fresh;
+  }, [getId]);
+
+  const load = useCallback(async (bypassCache = false) => {
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const { signal } = controller;
+    const opts = { bypassCache };
+
+    // Reset paging state; an aborted loadMore never clears its own flag.
     setError(null);
-    loadedIdsRef.current.clear();
+    setLoadingMore(false);
+    setHasMore(true);
+
+    // A refetch keeps what's shown until the full list replaces it, so a failure loses nothing.
+    const keepShown = (cache?.items.length ?? 0) > 0 || (bypassCache && itemsRef.current.length > 0);
 
     try {
-      // First batch - quick initial load
-      const initialBatch = await fetchItems(initialLimit, 0, signal);
-      if (signal.aborted) return;
-      
-      setItems(initialBatch);
-      if (getId) {
-        initialBatch.forEach(item => loadedIdsRef.current.add(getId(item)));
-      }
-      setLoading(false);
-
-      // If we got fewer than requested, there's nothing more
-      if (initialBatch.length < initialLimit) {
-        setHasMore(false);
-        return;
+      // Quick first batch, unless a list is already on screen.
+      if (!keepShown) {
+        setLoading(true);
+        const initialBatch = requireArray<T>(await fetchItems(initialLimit, 0, signal, opts));
+        if (signal.aborted) return;
+        setItems(trackIds(initialBatch, true));
+        setCurrentOffset(initialBatch.length);
+        setLoading(false);
+        if (initialBatch.length < initialLimit) {
+          setHasMore(false);
+          return;
+        }
       }
 
-      // Load expanded batch in background
       setLoadingMore(true);
-      
-      if (fetchAll) {
-        // Fetch remaining items (all items not in initial batch)
-        const remainingBatch = await fetchItems(0, initialLimit, signal);
-        if (signal.aborted) return;
-        
-        // Merge without duplicates
-        if (getId) {
-          const newItems = remainingBatch.filter(item => !loadedIdsRef.current.has(getId(item)));
-          newItems.forEach(item => loadedIdsRef.current.add(getId(item)));
-          setItems(prev => [...prev, ...newItems]);
-        } else {
-          setItems(prev => [...prev, ...remainingBatch]);
-        }
-        setHasMore(false);
-      } else {
-        // Fetch up to expanded limit (replaces initial batch)
-        const expandedBatch = await fetchItems(expandedLimit, 0, signal);
-        if (signal.aborted) return;
-        
-        setItems(expandedBatch);
-        if (getId) {
-          loadedIdsRef.current.clear();
-          expandedBatch.forEach(item => loadedIdsRef.current.add(getId(item)));
-        }
-        setCurrentOffset(expandedBatch.length);
-        setHasMore(expandedBatch.length >= expandedLimit);
-      }
-      
+      const expanded = requireArray<T>(await fetchItems(fetchAll ? 0 : expandedLimit, 0, signal, opts));
+      if (signal.aborted) return;
+      setItems(trackIds(expanded, true));
+      setCurrentOffset(expanded.length);
+      setHasMore(!fetchAll && expanded.length >= expandedLimit);
+      setLoading(false);
       setLoadingMore(false);
     } catch (err) {
       if (signal.aborted) return;
@@ -105,31 +120,23 @@ export const useProgressiveLoad = <T>({
       setLoading(false);
       setLoadingMore(false);
     }
-  }, [fetchItems, initialLimit, expandedLimit, fetchAll, getId]);
+  }, [fetchItems, initialLimit, expandedLimit, fetchAll, cache, setItems, trackIds]);
 
   const loadMore = useCallback(async () => {
     if (loadingMore || !hasMore) return;
-    
-    if (abortControllerRef.current) {
-      abortControllerRef.current.abort();
-    }
-    abortControllerRef.current = new AbortController();
-    const signal = abortControllerRef.current.signal;
+
+    abortControllerRef.current?.abort();
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    const { signal } = controller;
 
     setLoadingMore(true);
+    setError(null);
     try {
-      const pageSize = expandedLimit - initialLimit; // Use difference as page size
-      const nextBatch = await fetchItems(pageSize, currentOffset, signal);
+      const pageSize = expandedLimit - initialLimit;
+      const nextBatch = requireArray<T>(await fetchItems(pageSize, currentOffset, signal, { bypassCache: false }));
       if (signal.aborted) return;
-      
-      if (getId) {
-        const newItems = nextBatch.filter(item => !loadedIdsRef.current.has(getId(item)));
-        newItems.forEach(item => loadedIdsRef.current.add(getId(item)));
-        setItems(prev => [...prev, ...newItems]);
-      } else {
-        setItems(prev => [...prev, ...nextBatch]);
-      }
-      
+      setItems([...itemsRef.current, ...trackIds(nextBatch, false)]);
       setCurrentOffset(prev => prev + nextBatch.length);
       setHasMore(nextBatch.length >= pageSize);
       setLoadingMore(false);
@@ -139,18 +146,21 @@ export const useProgressiveLoad = <T>({
       setError(err instanceof Error ? err.message : 'An error occurred');
       setLoadingMore(false);
     }
-  }, [loadingMore, hasMore, fetchItems, expandedLimit, initialLimit, currentOffset, getId]);
+  }, [loadingMore, hasMore, fetchItems, expandedLimit, initialLimit, currentOffset, setItems, trackIds]);
 
   useEffect(() => {
+    if (cache && cache.items.length === 0 && initialItems?.length) setItems(initialItems);
+    // Another instance refreshed the cache between our render and mount.
+    else if (cache && cache.timestamp > mountTimestampRef.current && cache.items.length > 0) setItems(cache.items);
     load();
-    return () => {
-      if (abortControllerRef.current) {
-        abortControllerRef.current.abort();
-      }
-    };
-  }, [load]);
+    return () => abortControllerRef.current?.abort();
+  // initialItems is a mount-time seed only.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [load, cache]);
 
-  return { items, loading, loadingMore, error, hasMore, loadMore, refetch: load };
+  const refetch = useCallback(() => load(true), [load]);
+
+  return { items, loading, loadingMore, error, hasMore, loadMore, refetch };
 };
 
 export default useProgressiveLoad;

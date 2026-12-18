@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { getProgramById, latestProgramVersionCte } from '@/lib/programsRepository';
+import { byId, walkPrograms } from '@/app/programs/programTree';
 
 type ProgramRow = {
   id: string;
@@ -38,38 +39,22 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
       where lv.archived = false
     ` as ProgramRow[];
 
-    const programMap: Record<string, ProgramRow> = {};
-    allPrograms.forEach((program) => {
-      programMap[program.id] = program;
-    });
+    const programs = allPrograms.map(p => ({
+      id: p.id,
+      title: p.title,
+      elementIds: p.element_ids ?? [],
+      programIds: p.program_ids ?? [],
+      isSubprogram: p.is_subprogram,
+    }));
+    const programMap = byId(programs);
 
-    // Recursively collect all version IDs
-    const collectVersionIds = (prog: ProgramRow | null, visited: Set<string> = new Set()): string[] => {
-      if (!prog || visited.has(prog.id)) return [];
-      visited.add(prog.id);
-      
-      const ids: string[] = [...(prog.element_ids || [])];
-      (prog.program_ids || []).forEach((childId) => {
-        const childProg = programMap[childId];
-        if (childProg) {
-          ids.push(...collectVersionIds(childProg, visited));
-        }
-      });
-      return ids;
-    };
-
-    const versionIds = collectVersionIds(programMap[programId]);
+    // Element ids in depth-first walk order, each program visited once (duplicates kept, as before).
+    const versionIds = Array.from(walkPrograms(programMap[programId], programMap), ({ program }) => program.elementIds).flat();
     
     if (versionIds.length === 0) {
       return NextResponse.json({
         program: currentProgram,
-        programs: allPrograms.map(p => ({
-          id: p.id,
-          title: p.title,
-          elementIds: p.element_ids ?? [],
-          programIds: p.program_ids ?? [],
-        isSubprogram: p.is_subprogram,
-        })),
+        programs,
         versions: {},
       });
     }
@@ -114,13 +99,7 @@ export async function GET(request: NextRequest, context: { params: Promise<{ id:
 
     return NextResponse.json({
       program: currentProgram,
-      programs: allPrograms.map(p => ({
-        id: p.id,
-        title: p.title,
-        elementIds: p.element_ids ?? [],
-        programIds: p.program_ids ?? [],
-        isSubprogram: p.is_subprogram,
-      })),
+      programs,
       versions: versionsMap,
     });
   } catch (error) {

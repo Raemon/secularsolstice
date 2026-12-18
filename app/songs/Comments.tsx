@@ -102,7 +102,7 @@ const Comments = ({ songId, currentVersionId }: { songId: string; currentVersion
   const { groups, ungrouped } = groupCommentsByProgram(comments, programsUsingVersion);
 
   return (
-    <div className="mt-4 pt-4 border-t border-white/15">
+    <div className="mt-4 pt-4">
       <h3 className={`${sectionHeadingClass} mb-2`}>Comments</h3>
       <CommentBox
         currentVersionId={currentVersionId}
@@ -119,7 +119,7 @@ const Comments = ({ songId, currentVersionId }: { songId: string; currentVersion
       </div>
 
       {groups.length > 0 && (
-        <div className="mt-6 pt-4 border-t border-white/10">
+        <div className="mt-6 pt-4">
           <h4 className="font-georgia text-lg leading-snug text-gray-100 mb-3">Programs</h4>
           <div className="space-y-4">
             {groups.map(group => (

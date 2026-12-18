@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useProgressiveLoad } from './useProgressiveLoad';
+import { fetchList } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 const FULL_BATCH_SIZE = 500;
@@ -54,10 +55,7 @@ const useProgramChangelogProgressiveLoad = ({ programId }: ProgramChangelogParam
     if (programId) params.set('programId', programId);
     if (limit > 0) params.set('limit', String(limit));
     if (offset > 0) params.set('offset', String(offset));
-    const response = await fetch(`/api/program-changelog?${params.toString()}`, { signal });
-    if (!response.ok) throw new Error(`Failed to fetch program changelog: ${response.status}`);
-    const data = await response.json();
-    return data.versions;
+    return fetchList<ProgramChangelogVersion>(`/api/program-changelog?${params.toString()}`, 'versions', { signal, cache: 'default' });
   }, [programId]);
 
   const getId = useMemo(() => (v: ProgramChangelogVersion) => v.id, []);

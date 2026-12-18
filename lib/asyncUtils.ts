@@ -11,3 +11,8 @@ export const runWithLimit = async <T>(items: T[], limit: number, worker: (item: 
   await Promise.all(executing);
 };
 
+// For data the server sends ahead of the client: a failure resolves to null and the client fetches it instead.
+export const orNull = <T,>(promise: Promise<T>, description: string) => promise.catch((error) => {
+  console.error(`Failed to load ${description}:`, error);
+  return null;
+});

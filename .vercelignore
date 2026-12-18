@@ -10,9 +10,7 @@
 *.log
 
 # Test files
-/test-*.js
 /TEST_*.md
-/PDF_CONVERSION_DEBUG_REPORT.md
 
 # Lilypond server (deployed separately)
 /lilypond-server

@@ -27,15 +27,11 @@ async function findUnusedUsername(base: string) {
   return `${cleaned} ${crypto.randomUUID().slice(0, 8)}`;
 }
 
+// Only the Google account id links a login to an existing account. Emails given at registration are never verified, so
+// an email match could hand someone else's Google logins to whoever registered the address first.
 async function findLinkedAccount(profile: GoogleProfile) {
   const bySub = await sql`SELECT id FROM users WHERE google_sub = ${profile.sub}`;
-  if (bySub.length > 0) return bySub[0].id as string;
-  const byEmail = await sql`
-    UPDATE users SET google_sub = ${profile.sub}
-    WHERE id = (SELECT id FROM users WHERE lower(email) = lower(${profile.email}) AND google_sub IS NULL ORDER BY created_at LIMIT 1)
-    RETURNING id
-  `;
-  return byEmail[0]?.id as string | undefined;
+  return bySub[0]?.id as string | undefined;
 }
 
 async function createGoogleAccount(profile: { sub: string; email: string | null }, username: string) {

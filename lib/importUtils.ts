@@ -3,11 +3,12 @@ import { promises as fs } from 'fs';
 import { put } from '@vercel/blob';
 import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, getLatestVersionBySongTitle, getLatestVersionIdForSong, addSongTags } from './songsRepository';
 import { createProgram, getProgramById, getProgramByTitle, updateProgramElementIds, type ProgramRecord } from './programsRepository';
-import { processVersionLilypondIfNeeded } from './lilypondRenderer';
+import { processVersionLilypondIfNeeded } from './savedConversions';
 import sql from './db';
 import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';
 import { runWithLimit } from './asyncUtils';
+import { storedFilename } from './storedFilename';
 export { runWithLimit };
 
 
@@ -36,8 +37,7 @@ const uploadToBlob = async (buffer: Buffer, songId: string, fileName: string): P
   if (!token) throw new Error('Blob storage token not configured (BLOB_READ_WRITE_TOKEN)');
   const ext = path.extname(fileName).toLowerCase();
   const contentType = getMimeType(ext);
-  const safeName = fileName.replace(/\//g, '-');
-  const blob = await put(`song-${songId}/import-${Date.now()}-${safeName}`, buffer, { access: 'public', contentType, token });
+  const blob = await put(`song-${songId}/${storedFilename('import', fileName)}`, buffer, { access: 'public', contentType, token });
   return blob.url;
 };
 
@@ -168,13 +168,13 @@ const timestampsMatch = (existing: string, candidate: string) => new Date(existi
 // imported even when someone has since edited it on the site or archived the song.
 const findImportedVersion = async (songTitle: string, labels: string[], createdAt: string) => {
   const rows = await sql`
-    select v.id, v.song_id as "songId", v.content, v.blob_url as "blobUrl", v.created_at as "createdAt"
+    select v.id, v.song_id as "songId", v.content, v.blob_url as "blobUrl", v.created_at as "createdAt", v.list_archived as "listArchived"
     from song_versions v
     join songs s on s.id = v.song_id
     where LOWER(s.title) = LOWER(${songTitle}) and v.label = any(${labels}::text[]) and v.created_at = ${createdAt}::timestamptz
     limit 1
   `;
-  return rows.length > 0 ? rows[0] as { id: string; songId: string; content: string | null; blobUrl: string | null; createdAt: string } : null;
+  return rows.length > 0 ? rows[0] as { id: string; songId: string; content: string | null; blobUrl: string | null; createdAt: string; listArchived: boolean } : null;
 };
 
 const findExistingVersion = async (songTitle: string, labels: string[], createdAt: string) => {
@@ -291,6 +291,9 @@ export const importSongDirectory = async (
       continue;
     }
 
+    // A new version of an archived file stays archived
+    const listArchived = existingVersion?.existing.listArchived ?? false;
+
     // If timestamps match exactly, the file hasn't changed since import
     if (existingVersion?.matches) {
       const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -353,6 +356,7 @@ export const importSongDirectory = async (
             const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
             const created = await createVersionWithLineage({
               songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived,
             });
             // Process lilypond in background
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -370,6 +374,7 @@ export const importSongDirectory = async (
             const blobUrl = await uploadToBlob(file.buffer, songId!, sourceLabel);
             const created = await createVersionWithLineage({
               songId: songId!, label, content: null, blobUrl, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived,
             });
             // Process lilypond in background (blob could be .ly file)
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -445,6 +450,9 @@ const importTextFile = async (
     return result;
   }
 
+  // A new version of an archived file stays archived
+  const listArchived = existingVersion?.existing.listArchived ?? false;
+
   // If timestamps match exactly, the file hasn't changed since import
   if (existingVersion?.matches) {
     const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -488,6 +496,7 @@ const importTextFile = async (
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+          listArchived,
         });
         // Process lilypond in background
         processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -846,7 +855,7 @@ const resyncProgram = async (program: ProgramRecord, items: ParsedProgramItem[],
 
   // Section names like "Dawn" are reused by many programs, so only ever match within this program's own sections
   const currentSections = await Promise.all(program.programIds.map(getProgramById));
-  const unclaimed = currentSections.filter((section): section is ProgramRecord => section !== null);
+  const unclaimed = currentSections.filter((section): section is ProgramRecord => section !== null && !section.archived);
   const hasArchivedSection = unclaimed.length < currentSections.length;
   const claimSection = (name: string): ProgramRecord | null => {
     const index = unclaimed.findIndex(section => section.title.toLowerCase() === name.toLowerCase());
