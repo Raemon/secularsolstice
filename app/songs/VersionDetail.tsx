@@ -89,6 +89,7 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
     <SongPageLayout
       songId={songId}
       title={songTitle}
+      createdBy={selectedSong?.createdBy ?? null}
       disableClose={creation.isCreating}
       nav={<SongVersionsNav songId={songId} versions={selectedSong?.versions ?? [version]} activeVersion={version} onEdit={handleEditFromNav} />}
     >

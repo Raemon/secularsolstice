@@ -2,7 +2,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import { getSessionUser } from '@/lib/session';
 import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
-import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
+import { canLogIn, canModifyLocked } from '@/lib/programAuth';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 import { isValidProgramDate } from '@/lib/programDate';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {

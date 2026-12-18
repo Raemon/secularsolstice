@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getProgramById, type ProgramRecord } from '@/lib/programsRepository';
 import { getSessionUser, type SessionUser } from '@/lib/session';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 
 /** Guests' sessions can be had with just their id, so only accounts with a password or Google login count as someone. */
 export const canLogIn = (user: SessionUser | null): user is SessionUser =>
   user !== null && (user.credentials.password_hash !== null || user.credentials.google_sub !== null);
-
-/** Admins and the account that owns a program may lock, unlock or archive it. */
-export const isOwnerOrAdmin = (program: { createdBy: string | null }, user: SessionUser | null): boolean =>
-  Boolean(user?.isAdmin || (user?.username && program.createdBy === user.username));
 
 /** A locked program can be changed only by an admin or the account that owns it. */
 export const canModifyLocked = (program: { locked: boolean; createdBy: string | null }, user: SessionUser | null): boolean =>

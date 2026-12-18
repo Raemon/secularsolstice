@@ -33,6 +33,7 @@ const NewVersion = ({ song }: { song: Song }) => {
     <SongPageLayout
       songId={song.id}
       title={song.title}
+      createdBy={song.createdBy}
       nav={<SongVersionsNav songId={song.id} versions={song.versions} isNewActive />}
     >
       <div className="mt-16">
@@ -65,7 +66,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
   const version = defaultVersion(song.versions);
   if (!version) {
     return (
-      <SongPageLayout songId={song.id} title={song.title} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
+      <SongPageLayout songId={song.id} title={song.title} createdBy={song.createdBy} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
         <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
         <SongTagsSection songId={song.id} tags={song.tags} />
       </SongPageLayout>
