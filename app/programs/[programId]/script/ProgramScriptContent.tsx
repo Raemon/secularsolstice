@@ -1,6 +1,6 @@
 'use client';
 import CaretDown from '@/app/components/CaretDown';
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import VersionContent from '@/app/songs/VersionContent';
 import ScriptFilterMenu from './ScriptFilterMenu';
@@ -23,6 +23,19 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
   const [showActivities, setShowActivities] = useState(true);
   const [isMobileTocOpen, setIsMobileTocOpen] = useState(false);
   const tocRef = useStickyTocScroll();
+  const inlineTocRef = useRef<HTMLDivElement>(null);
+  const [isPastInlineToc, setIsPastInlineToc] = useState(false);
+
+  // The desktop sidebar only appears once the contents under the title have scrolled out of view.
+  useEffect(() => {
+    const inlineToc = inlineTocRef.current;
+    if (!inlineToc) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setIsPastInlineToc(!entry.isIntersecting && entry.boundingClientRect.bottom < 0);
+    });
+    observer.observe(inlineToc);
+    return () => observer.disconnect();
+  }, []);
 
   const getVersionCategory = (version: FullVersion): 'song' | 'speech' | 'activity' => {
     const tags = version.tags || [];
@@ -47,6 +60,35 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
   });
 
   const filteredEntries = filterEntries(entries);
+  const tocEntries = filteredEntries.filter(entry => entry.type !== 'program');
+
+  const inlineToc = filteredEntries.length > 0 && (
+    <>
+      <div className="lg:hidden print:hidden sticky top-0 z-20 -mx-4 sm:-mx-8 px-4 sm:px-8 bg-[#11101b]">
+        <button
+          onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
+          aria-expanded={isMobileTocOpen}
+          className="w-full flex items-center justify-between py-3 border-y border-white/15 text-gray-300"
+        >
+          <span className="font-georgia text-lg">Table of Contents</span>
+          <CaretDown className={`transition-transform duration-300 ${isMobileTocOpen ? 'rotate-180' : ''}`} />
+        </button>
+        <div
+          inert={!isMobileTocOpen}
+          className={`absolute inset-x-0 top-full grid transition-[grid-template-rows] duration-300 ease-out bg-[#11101b] ${isMobileTocOpen ? 'grid-rows-[1fr] border-b border-white/15 shadow-lg shadow-black/50' : 'grid-rows-[0fr]'}`}
+        >
+          <div className="min-h-0 overflow-hidden">
+            <div className="max-h-[70vh] overflow-y-auto px-4 sm:px-8 pt-4 font-georgia">
+              <TableOfContents entries={filteredEntries} onNavigate={() => setIsMobileTocOpen(false)} />
+            </div>
+          </div>
+        </div>
+      </div>
+      <div ref={inlineTocRef} className="hidden lg:block print:block font-georgia border-y border-white/15 pt-6 print:border-0 print-toc-container">
+        <TableOfContents entries={tocEntries} />
+      </div>
+    </>
+  );
 
   return (
     <>
@@ -73,7 +115,27 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             direction: ltr;
           }
         }
+        .script-song-body {
+          overflow-x: auto;
+        }
+        .script-song-body table {
+          display: block;
+          max-width: 100%;
+          overflow-x: auto;
+        }
+        .script-song-body,
+        .script-song-body * {
+          scrollbar-width: none;
+        }
+        .script-song-body::-webkit-scrollbar,
+        .script-song-body *::-webkit-scrollbar {
+          display: none;
+        }
         @media print {
+          .script-song-body,
+          .script-song-body table {
+            overflow: visible;
+          }
           @page {
             size: 8.5in 11in;
             margin: 0;
@@ -149,41 +211,35 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
       <div className="hidden print:block print-title-page font-georgia">
         <h1 className="text-5xl font-semibold text-center">{programTitle}</h1>
       </div>
-      <div ref={tocRef} className="w-full lg:w-auto lg:max-w-lg px-4 pt-2 pb-0 sm:px-8 lg:px-4 script-toc print-toc-container">
-        <ProgramViewActions>
-          <ScriptFilterMenu options={[
-            { label: 'Songs', checked: showSongs, onChange: setShowSongs },
-            { label: 'Speeches', checked: showSpeeches, onChange: setShowSpeeches },
-            { label: 'Activities', checked: showActivities, onChange: setShowActivities },
-          ]} />
-        </ProgramViewActions>
-        <button
-          onClick={() => setIsMobileTocOpen(!isMobileTocOpen)}
-          aria-expanded={isMobileTocOpen}
-          className="lg:hidden print:hidden w-full flex items-center justify-between py-3 border-y border-white/15 text-gray-300"
-        >
-          <span className="font-georgia text-lg">Contents</span>
-          <CaretDown className={isMobileTocOpen ? 'rotate-180' : ''} />
-        </button>
-        <div className={`font-georgia ${isMobileTocOpen ? '' : 'hidden'} lg:block print:block`}>
-          {filteredEntries.length > 0 && (
-            <TableOfContents entries={filteredEntries} programId={programId} />
-          )}
-        </div>
+      <ProgramViewActions>
+        <ScriptFilterMenu options={[
+          { label: 'Songs', checked: showSongs, onChange: setShowSongs },
+          { label: 'Speeches', checked: showSpeeches, onChange: setShowSpeeches },
+          { label: 'Activities', checked: showActivities, onChange: setShowActivities },
+        ]} />
+      </ProgramViewActions>
+      <div
+        ref={tocRef}
+        inert={!isPastInlineToc}
+        className={`hidden lg:block print:hidden lg:max-w-xs px-4 font-georgia script-toc transition-opacity duration-500 ${isPastInlineToc ? 'opacity-100' : 'opacity-0'}`}
+      >
+        {filteredEntries.length > 0 && <TableOfContents entries={filteredEntries} />}
       </div>
       <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8">
         {filteredEntries.map((entry) => {
           if (entry.type === 'program') {
             return (
-              <h1
-                key={`program-${entry.program.id}`}
-                className="text-4xl sm:text-5xl my-4 sm:my-8 print-top-level-program-title text-center text-balance"
-                id={`program-${entry.program.id}`}
-              >
-                <Link href={`/programs/${entry.program.id}`} className="hover:underline">
-                  {entry.program.title}
-                </Link>
-              </h1>
+              <React.Fragment key={`program-${entry.program.id}`}>
+                <h1
+                  className="text-4xl sm:text-5xl my-4 sm:my-8 print-top-level-program-title text-center text-balance scroll-mt-16 lg:scroll-mt-4"
+                  id={`program-${entry.program.id}`}
+                >
+                  <Link href={`/programs/${entry.program.id}`} className="hover:underline">
+                    {entry.program.title}
+                  </Link>
+                </h1>
+                {inlineToc}
+              </React.Fragment>
             );
           }
 
@@ -191,7 +247,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             return (
               <h2
                 key={`heading-${entry.program.id}`}
-                className="text-2xl uppercase font-semibold text-center mt-8 mb-4 print-subprogram-title"
+                className="text-2xl uppercase font-semibold text-center mt-8 mb-4 print-subprogram-title scroll-mt-16 lg:scroll-mt-4"
                 id={`program-${entry.program.id}`}
               >
                 <Link href={`/programs/${entry.program.id}`} className="hover:underline">
@@ -207,7 +263,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
             return (
               <div 
                 key={`song-${version.id}`} 
-                className="mb-8 print-song-container sm:ml-4 min-w-0" 
+                className="mb-16 print:mb-0 print-song-container sm:ml-4 min-w-0 scroll-mt-16 lg:scroll-mt-4" 
                 id={`song-${version.id}`}
               >
                 <div className="print-song-content">
@@ -222,7 +278,9 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
                       </Link>
                     </h3>
                   </div>
-                  <VersionContent version={version} print={true} />
+                  <div className="script-song-body">
+                    <VersionContent version={version} print={true} />
+                  </div>
                 </div>
                 <div className="print-song-spacer"></div>
               </div>
