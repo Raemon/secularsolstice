@@ -39,7 +39,7 @@ export const TableOfContents = ({ entries, onNavigate }: TableOfContentsProps) =
               <a 
                 href={`#program-${entry.program.id}`}
                 onClick={(e) => handleClick(e, entry.program.id, 'program')}
-                className={`block pt-4 mt-4 mb-1 leading-tight ${entry.level === 0 ? 'text-3xl' : 'text-2xl'} hover:underline cursor-pointer`}
+                className="block pt-4 mt-4 mb-1 leading-tight text-2xl lg:text-3xl print:text-3xl hover:underline cursor-pointer"
               >
                 {entry.program.title}
               </a>
