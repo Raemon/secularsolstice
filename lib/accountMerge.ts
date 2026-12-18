@@ -11,12 +11,14 @@ const getAccount = async (userId: string) => {
   return rows[0] as AccountRow | undefined;
 };
 
-const renameAuthorshipQueries = (fromUsername: string, toUsername: string) => isReservedUsername(fromUsername) ? [] : [
+/** Moves everything signed `fromUsername` to `toUsername`, for an account that is being renamed or merged. */
+export const renameAuthorshipQueries = (fromUsername: string, toUsername: string) => isReservedUsername(fromUsername) ? [] : [
   sql`UPDATE comments SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE songs SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE song_versions SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE programs SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
   sql`UPDATE program_versions SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
+  sql`UPDATE song_changes SET created_by = ${toUsername} WHERE created_by = ${fromUsername}`,
 ];
 
 /** Moves everything a guest did on this browser into the account they just signed in to. Nothing is deleted: the guest's
@@ -51,6 +53,12 @@ export const mergeGuestInto = async (guestId: string | null | undefined, targetI
     `,
     sql`UPDATE comments SET user_id = ${targetId} WHERE user_id = ${guestId}`,
     ...(guest.username && target.username ? renameAuthorshipQueries(guest.username, target.username) : []),
+    // The account recorded behind each of the guest's edits, which is what ownership goes by
+    sql`UPDATE songs SET created_by_user_id = ${targetId} WHERE created_by_user_id = ${guestId}`,
+    sql`UPDATE song_versions SET created_by_user_id = ${targetId} WHERE created_by_user_id = ${guestId}`,
+    sql`UPDATE song_changes SET created_by_user_id = ${targetId} WHERE created_by_user_id = ${guestId}`,
+    sql`UPDATE programs SET created_by_user_id = ${targetId} WHERE created_by_user_id = ${guestId}`,
+    sql`UPDATE program_versions SET created_by_user_id = ${targetId} WHERE created_by_user_id = ${guestId}`,
     sql`
       UPDATE users SET performed_program_ids = ARRAY(
         SELECT DISTINCT unnest(performed_program_ids || (SELECT performed_program_ids FROM users WHERE id = ${guestId}))

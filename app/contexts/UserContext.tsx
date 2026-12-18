@@ -3,7 +3,6 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { User } from '@/app/user/types';
-import { generateUsername } from '@/lib/usernameGenerator';
 import { stored, store } from '@/lib/storage';
 
 type UserContextType = {
@@ -42,21 +41,8 @@ let guestCreation: Promise<User | null> | null = null;
 
 const createGuestUser = async (): Promise<User | null> => {
   try {
-    const existingUsername = stored('userName');
-    let usernameToUse = existingUsername || generateUsername();
-    let response = await fetch('/api/users', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ username: usernameToUse }),
-    });
-    if (response.status === 409) {
-      usernameToUse = generateUsername();
-      response = await fetch('/api/users', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: usernameToUse }),
-      });
-    }
+    // The server names the guest
+    const response = await fetch('/api/users', { method: 'POST' });
     return response.ok ? await response.json() : null;
   } catch (error) {
     console.error('Error creating guest user:', error);
@@ -121,7 +107,9 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   }, [initialized, user, loading, pathname]);
 
   const canVoteAndComment = !!user;
-  const canEdit = !!user?.id
+  // Editing songs and programs takes an account: a guest's edits would be credited to an automated "[AI]" account,
+  // since nothing shows a guest session is a person. Guests still vote and comment as themselves.
+  const canEdit = !!user?.id && user.has_password !== false;
   const canUseClaude = !!user?.id && user.has_password !== false;
   const isAdmin = user?.is_admin ?? false;
 

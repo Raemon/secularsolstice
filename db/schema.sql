@@ -48,6 +48,8 @@ create table if not exists program_versions (
   db_created_at timestamptz not null default now(),
   program_date text,
   draft boolean not null default false,
+  created_by_user_id uuid,
+  constraint program_versions_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint program_versions_pkey PRIMARY KEY (id),
   constraint program_versions_program_date_format CHECK (program_date ~ '^\d{4}(-\d{2}-\d{2})?$'::text),
   constraint program_versions_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
@@ -73,6 +75,8 @@ create table if not exists programs (
   is_subprogram boolean not null default false,
   locked boolean not null default false,
   db_created_at timestamptz not null default now(),
+  created_by_user_id uuid,
+  constraint programs_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint programs_pkey PRIMARY KEY (id)
 );
 
@@ -95,6 +99,8 @@ create table if not exists song_changes (
   new_value jsonb,
   created_by text,
   created_at timestamptz not null default now(),
+  created_by_user_id uuid,
+  constraint song_changes_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint song_changes_pkey PRIMARY KEY (id),
   constraint song_changes_song_id_fkey FOREIGN KEY (song_id) REFERENCES songs(id)
 );
@@ -124,6 +130,8 @@ create table if not exists song_versions (
   db_created_at timestamptz not null default now(),
   play_movie_audio boolean not null default false,
   list_archived boolean not null default false,
+  created_by_user_id uuid,
+  constraint song_versions_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint song_versions_next_version_id_fkey FOREIGN KEY (next_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_original_version_id_fkey FOREIGN KEY (original_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_pkey PRIMARY KEY (id),
@@ -146,6 +154,8 @@ create table if not exists songs (
   created_by text,
   tags text[] not null default '{}'::text[],
   draft boolean not null default false,
+  created_by_user_id uuid,
+  constraint songs_created_by_user_id_fkey FOREIGN KEY (created_by_user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint songs_pkey PRIMARY KEY (id)
 );
 
@@ -215,17 +225,34 @@ BEGIN
 END;
 $function$;
 
+CREATE OR REPLACE FUNCTION public.set_created_by_user_id()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF NEW.created_by_user_id IS NULL AND NEW.created_by IS NOT NULL THEN
+    SELECT id INTO NEW.created_by_user_id FROM users WHERE username = NEW.created_by AND merged_into IS NULL;
+  END IF;
+  RETURN NEW;
+END;
+$function$;
+
 CREATE TRIGGER forbid_delete BEFORE DELETE ON comments FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON comments FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON program_versions FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON program_versions FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER set_created_by_user_id BEFORE INSERT ON program_versions FOR EACH ROW EXECUTE FUNCTION set_created_by_user_id();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON programs FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON programs FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER set_created_by_user_id BEFORE INSERT ON programs FOR EACH ROW EXECUTE FUNCTION set_created_by_user_id();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON song_changes FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON song_changes FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER set_created_by_user_id BEFORE INSERT ON song_changes FOR EACH ROW EXECUTE FUNCTION set_created_by_user_id();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON song_versions FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON song_versions FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER set_created_by_user_id BEFORE INSERT ON song_versions FOR EACH ROW EXECUTE FUNCTION set_created_by_user_id();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON songs FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON songs FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER set_created_by_user_id BEFORE INSERT ON songs FOR EACH ROW EXECUTE FUNCTION set_created_by_user_id();
 CREATE TRIGGER forbid_delete BEFORE DELETE ON votes FOR EACH ROW EXECUTE FUNCTION forbid_delete();
 CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON votes FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();

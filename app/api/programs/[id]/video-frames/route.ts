@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { updateProgramVideoUrl } from '@/lib/programsRepository';
 import { blobTokenError, getProgramBlobPrefix, putPublicBlob } from '@/lib/blobUtils';
 import { authorizeProgramWrite } from '@/lib/programAuth';
-import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
+import { actorOf } from '@/lib/adminAuth';
 
 export async function POST(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -19,7 +19,7 @@ export async function POST(request: NextRequest, {params}: {params: Promise<{id:
     const tokenError = blobTokenError();
     if (tokenError) return tokenError;
 
-    const username = auth.user ? auth.user.username : await anonymousCallerName(request);
+    const username = (await actorOf(request)).username;
     const prefix = await getProgramBlobPrefix(programId);
     const videoUrl = await putPublicBlob(`${prefix}/video-${Date.now()}.${videoFile.name.split('.').pop()}`, videoFile);
     const updatedProgram = await updateProgramVideoUrl(programId, videoUrl, username);
