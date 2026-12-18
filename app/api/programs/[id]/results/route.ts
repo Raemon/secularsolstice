@@ -48,8 +48,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
       const matchingVersionsResult = await sql`
         SELECT sv.id, sv.song_id as "songId", sv.label
         FROM song_versions sv
-        WHERE sv.archived = false
-          AND sv.song_id = ANY(${songIds})
+        WHERE sv.song_id = ANY(${songIds})
       `;
       const matchingVersions = matchingVersionsResult as Array<{id: string; songId: string; label: string}>;
 
@@ -147,7 +146,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
         SELECT c.id, c.version_id, c.content, c.created_at, sv.label as version_label
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
-        WHERE sv.song_id = ANY(${uniqueSongIds}) AND sv.archived = false
+        WHERE sv.song_id = ANY(${uniqueSongIds})
         ORDER BY c.created_at DESC
       `;
       

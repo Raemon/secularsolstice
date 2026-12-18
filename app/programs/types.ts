@@ -28,6 +28,8 @@ export type VersionOption = {
   programCredits: string | null;
   tags: string[];
   slideMovieStart?: number | null;
+  /** The file or its song is archived: pickers leave it out until asked. */
+  archived?: boolean;
 };
 
 export type SongSlideData = {

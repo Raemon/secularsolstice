@@ -15,6 +15,8 @@ export type ChangelogVersion = {
   content: string | null;
   previousVersionId: string | null;
   previousContent: string | null;
+  archived?: boolean;
+  previousArchived?: boolean | null;
   createdBy: string | null;
   createdAt: string;
 };

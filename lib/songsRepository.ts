@@ -41,7 +41,6 @@ export type SongVersionRecord = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
-  listArchived: boolean;
   createdBy: string | null;
   createdAt: string;
   dbCreatedAt: string;
@@ -75,7 +74,6 @@ type SongVersionQueryRow = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean | null;
-  list_archived: boolean | null;
   version_created_by: string | null;
   version_created_at: string | null;
   version_db_created_at: string | null;
@@ -113,7 +111,6 @@ type SongVersionResult = {
   bpm: number | null;
   transpose: number | null;
   archived: boolean;
-  listArchived: boolean;
   createdBy: string | null;
   createdAt: string;
   dbCreatedAt: string;
@@ -146,7 +143,6 @@ const mapVersionRow = (row: SongVersionQueryRow): SongVersionRecord => ({
   bpm: row.bpm,
   transpose: row.transpose,
   archived: Boolean(row.archived),
-  listArchived: Boolean(row.list_archived),
   createdBy: row.version_created_by,
   createdAt: row.version_created_at as string,
   dbCreatedAt: row.version_db_created_at as string,
@@ -178,7 +174,6 @@ const versionSelectColumns = () => sql`
   v.original_version_id as "originalVersionId",
   v.rendered_content as "renderedContent",
   v.archived as "archived",
-  v.list_archived as "listArchived",
   v.created_by as "createdBy",
   v.created_at as "createdAt",
   v.db_created_at as "dbCreatedAt",
@@ -210,7 +205,6 @@ const songVersionJoinColumns = () => sql`
   v.bpm,
   v.transpose,
   v.archived,
-  v.list_archived,
   v.created_by as version_created_by,
   v.created_at as version_created_at,
   v.db_created_at as version_db_created_at,
@@ -220,7 +214,7 @@ const songVersionJoinColumns = () => sql`
 `;
 
 // RETURNING clause for version mutations
-const versionReturningClause = sql`id, song_id as "songId", label, content, audio_url as "audioUrl", slides_movie_url as "slidesMovieUrl", slide_movie_start as "slideMovieStart", play_movie_audio as "playMovieAudio", bpm, transpose, previous_version_id as "previousVersionId", next_version_id as "nextVersionId", original_version_id as "originalVersionId", rendered_content as "renderedContent", archived, list_archived as "listArchived", created_by as "createdBy", created_at as "createdAt", db_created_at as "dbCreatedAt", slide_credits as "slideCredits", program_credits as "programCredits", blob_url as "blobUrl"`;
+const versionReturningClause = sql`id, song_id as "songId", label, content, audio_url as "audioUrl", slides_movie_url as "slidesMovieUrl", slide_movie_start as "slideMovieStart", play_movie_audio as "playMovieAudio", bpm, transpose, previous_version_id as "previousVersionId", next_version_id as "nextVersionId", original_version_id as "originalVersionId", rendered_content as "renderedContent", archived, created_by as "createdBy", created_at as "createdAt", db_created_at as "dbCreatedAt", slide_credits as "slideCredits", program_credits as "programCredits", blob_url as "blobUrl"`;
 
 // Helper to group song+version rows into SongWithVersions[]
 const groupSongVersionRows = (rows: SongVersionQueryRow[]): SongWithVersions[] => {
@@ -231,21 +225,28 @@ const groupSongVersionRows = (rows: SongVersionQueryRow[]): SongWithVersions[] =
   }));
 };
 
-// Reusable CTE for getting the latest version per (song_id, label) pair based on created_at
+// Reusable CTE for getting the latest version per (song_id, label) pair based on created_at.
+// A file is archived when its latest version is: archiving saves a new version, so the archived ones are kept here.
 export const latestVersionPerLabelCte = () => sql`
   select distinct on (song_id, label) *
   from song_versions
-  where archived = false
   order by song_id, label, created_at desc
 `;
+
+/** Whether the file that version row `alias` belongs to is archived now, whichever of its versions the row is. */
+export const fileArchivedSql = (alias: ReturnType<typeof sql> = sql`v`) => sql`coalesce((
+  select cur.archived from song_versions cur
+  where cur.song_id = ${alias}.song_id and cur.label = ${alias}.label
+  order by cur.created_at desc limit 1
+), false)`;
 
 // The newest version of the file (a song's label) that the given version belongs to.
 export const getCurrentVersionOfFile = async (versionId: string): Promise<CurrentVersionSummary | null> => {
   const rows = await sql`
-    select cur.id, cur.label, cur.created_at as "createdAt", cur.created_by as "createdBy", cur.list_archived as "listArchived"
+    select cur.id, cur.label, cur.created_at as "createdAt", cur.created_by as "createdBy", cur.archived
     from song_versions v
-    join song_versions cur on cur.song_id = v.song_id and cur.label = v.label and cur.archived = false
-    where v.id = ${versionId} and v.archived = false
+    join song_versions cur on cur.song_id = v.song_id and cur.label = v.label
+    where v.id = ${versionId}
     order by cur.created_at desc
     limit 1
   `;
@@ -343,7 +344,6 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
       v.bpm,
       v.transpose,
       v.archived,
-      v.list_archived,
       v.created_by as version_created_by,
       v.created_at as version_created_at,
       v.db_created_at as version_db_created_at,
@@ -368,7 +368,7 @@ export const listSongsWithAllVersions = async (viewer: DraftViewer = null): Prom
   const rows = await sql`
     select ${songVersionJoinColumns()}
     from songs s
-    left join song_versions v on v.song_id = s.id and v.archived = false
+    left join song_versions v on v.song_id = s.id
     where s.archived = false and ${visibleDraftsFilter(viewer)}
     order by s.title asc, v.created_at desc nulls last
   `;
@@ -383,7 +383,7 @@ export const getSongWithVersions = async (songId: string): Promise<SongWithVersi
     select ${songVersionJoinColumns()}
     from songs s
     left join latest_per_label v on v.song_id = s.id
-    where s.id = ${songId} and s.archived = false
+    where s.id = ${songId}
     order by v.created_at desc nulls last
   `;
   const typedRows = rows as SongVersionQueryRow[];
@@ -417,12 +417,12 @@ export const createSong = async (title: string, createdBy?: string | null, tags:
   return (rows as SongRowResult[])[0];
 };
 
-export const createVersion = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; listArchived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; originalVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
+export const createVersion = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; archived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; originalVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
   // No createdAt: both timestamps are now(). Otherwise dbCreatedAt defaults to createdAt.
   const timestamps = params.createdAt === undefined ? sql`now(), now()` : sql`${params.createdAt}, ${params.dbCreatedAt ?? params.createdAt}`;
   const rows = await sql`
-    insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, list_archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url, created_at, db_created_at)
-    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${timestamps})
+    insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url, created_at, db_created_at)
+    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.archived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${timestamps})
     returning ${versionReturningClause}
   `;
   return (rows as SongVersionResult[])[0];
@@ -457,7 +457,7 @@ export const getVersionById = async (versionId: string): Promise<SongVersionReco
     select ${versionSelectColumns()}, s.title as "songTitle"
     from song_versions v
     join songs s on v.song_id = s.id
-    where v.id = ${versionId} and v.archived = false
+    where v.id = ${versionId}
   `;
   const typedRows = rows as SongVersionResult[];
   return typedRows.length > 0 ? typedRows[0] : null;
@@ -482,7 +482,6 @@ export const getVersionByIdWithoutContent = async (versionId: string): Promise<S
       v.original_version_id as "originalVersionId",
       null as "renderedContent",
       v.archived as "archived",
-      v.list_archived as "listArchived",
       v.created_by as "createdBy",
       v.created_at as "createdAt",
       v.db_created_at as "dbCreatedAt",
@@ -492,7 +491,7 @@ export const getVersionByIdWithoutContent = async (versionId: string): Promise<S
       s.title as "songTitle"
     from song_versions v
     join songs s on v.song_id = s.id
-    where v.id = ${versionId} and v.archived = false
+    where v.id = ${versionId}
   `;
   const typedRows = rows as SongVersionResult[];
   return typedRows.length > 0 ? typedRows[0] : null;
@@ -503,7 +502,7 @@ export const getVersionContent = async (versionId: string): Promise<{ content: s
   const rows = await sql`
     select content, rendered_content as "renderedContent"
     from song_versions
-    where id = ${versionId} and archived = false
+    where id = ${versionId}
   `;
   if (rows.length === 0) return null;
   const row = rows[0] as { content: string | null; renderedContent: RenderedContent | null };
@@ -516,7 +515,7 @@ export const getVersionsByIds = async (versionIds: string[]): Promise<SongVersio
     select ${versionSelectColumns()}, s.title as "songTitle", s.tags
     from song_versions v
     join songs s on v.song_id = s.id
-    where v.id = ANY(${versionIds}) and v.archived = false
+    where v.id = ANY(${versionIds})
   `;
   return rows as SongVersionRecord[];
 };
@@ -532,13 +531,12 @@ export const getPreviousVersionsChain = async (versionId: string): Promise<SongV
       and v.label = ${currentVersion.label}
       and v.id != ${versionId}
       and v.created_at < ${currentVersion.createdAt}
-      and v.archived = false
     order by v.created_at desc
   `;
   return rows as SongVersionRecord[];
 };
 
-export const createVersionWithLineage = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; listArchived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
+export const createVersionWithLineage = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; archived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
   let originalVersionId: string | null = null;
   
   if (params.previousVersionId) {
@@ -561,7 +559,7 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
     slidesMovieUrl: params.slidesMovieUrl,
     slideMovieStart: params.slideMovieStart,
     playMovieAudio: params.playMovieAudio,
-    listArchived: params.listArchived,
+    archived: params.archived,
     bpm: params.bpm,
     transpose: params.transpose,
     previousVersionId: params.previousVersionId,
@@ -601,8 +599,8 @@ export const restoreVersion = async (versionId: string, createdBy: string): Prom
     slidesMovieUrl: old.slidesMovieUrl,
     slideMovieStart: old.slideMovieStart,
     playMovieAudio: old.playMovieAudio,
-    // Whether the file is listed is a separate setting from its contents, so it stays as it is now.
-    listArchived: current.listArchived,
+    // Whether the file is archived is a separate setting from its contents, so it stays as it is now.
+    archived: current.archived,
     bpm: old.bpm,
     transpose: old.transpose,
     previousVersionId: current.id,
@@ -674,36 +672,19 @@ export const mergeVersionRenderedContent = async (versionId: string, renderedCon
   return typedRows[0];
 };
 
-export const archiveVersion = async (versionId: string): Promise<SongVersionRecord> => {
-  const rows = await sql`
-    update song_versions set archived = true where id = ${versionId} and archived = false
-    returning ${versionReturningClause}
-  `;
-  const typedRows = rows as SongVersionResult[];
-  if (typedRows.length === 0) throw new Error(`Version ${versionId} not found or already archived`);
-
-  const version = typedRows[0];
-
-  if (version.previousVersionId) {
-    await sql`
-      update song_versions
-      set next_version_id = ${version.nextVersionId}
-      where id = ${version.previousVersionId}
-    `;
-  }
-
-  if (version.nextVersionId) {
-    await sql`
-      update song_versions
-      set previous_version_id = ${version.previousVersionId}
-      where id = ${version.nextVersionId}
-    `;
-  }
-
-  return version;
+/** Archives or unarchives the file a version belongs to by saving a new version of it, the same as its newest one
+ *  but for the flag. Nothing is changed in place, so the history shows who archived it and when. */
+export const setFileArchived = async (versionId: string, archived: boolean, createdBy: string): Promise<SongVersionRecord> => {
+  const current = await getCurrentVersionOfFile(versionId);
+  const head = current && await getVersionById(current.id);
+  if (!head) throw new Error(`Version ${versionId} not found`);
+  if (head.archived === archived) return head;
+  const { id, nextVersionId: _next, originalVersionId: _original, renderedContent, createdAt: _createdAt, dbCreatedAt: _dbCreatedAt, songTitle: _songTitle, tags: _tags, ...fields } = head;
+  const saved = await createVersionWithLineage({ ...fields, archived, previousVersionId: id, createdBy });
+  return renderedContent && Object.keys(renderedContent).length > 0 ? mergeVersionRenderedContent(saved.id, renderedContent) : saved;
 };
 
-type VersionOptionRecord = { id: string; songId: string; label: string; songTitle: string; songCreatedBy: string | null; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; };
+type VersionOptionRecord = { id: string; songId: string; label: string; songTitle: string; songCreatedBy: string | null; createdAt: string; nextVersionId: string | null; programCredits: string | null; slideMovieStart: number | null; tags: string[]; archived: boolean; };
 
 const versionOptionColumns = () => sql`
   v.id,
@@ -715,18 +696,19 @@ const versionOptionColumns = () => sql`
   v.next_version_id as "nextVersionId",
   v.program_credits as "programCredits",
   v.slide_movie_start as "slideMovieStart",
-  s.tags
+  s.tags,
+  (s.archived or ${fileArchivedSql()}) as "archived"
 `;
 
 // Also keeps a draft song's files that a program's latest version uses, so the program can still show them.
+// Archived files and songs come back marked `archived`: pickers and search leave them out until asked, and a program
+// that already uses one still finds it here.
 export const listAllVersionsWithSongTitles = async (viewer: DraftViewer = null) => {
   const rows = await sql`
     select ${versionOptionColumns()}
     from song_versions v
     join songs s on s.id = v.song_id
-    where v.archived = false
-      and s.archived = false
-      and (${visibleDraftsFilter(viewer)} or v.id in (select unnest(lv.element_ids) from (${latestProgramVersionCte()}) lv where lv.archived = false))
+    where (${visibleDraftsFilter(viewer)} or v.id in (select unnest(lv.element_ids) from (${latestProgramVersionCte()}) lv where lv.archived = false))
     order by s.title asc, v.label asc
   `;
   return rows as VersionOptionRecord[];
@@ -738,7 +720,7 @@ export const listVersionOptionsByIds = async (versionIds: string[]) => {
     select ${versionOptionColumns()}
     from song_versions v
     join songs s on s.id = v.song_id
-    where v.id = ANY(${versionIds}) and v.archived = false and s.archived = false
+    where v.id = ANY(${versionIds})
   `;
   return rows as VersionOptionRecord[];
 };
@@ -753,25 +735,47 @@ export const getLatestVersionBySongTitle = async (songTitle: string): Promise<So
     from latest_per_label v
     join songs s on v.song_id = s.id
     where LOWER(s.title) = LOWER(${songTitle}) and s.archived = false
-    order by (v.content is null), v.created_at desc
+    order by v.archived, (v.content is null), v.created_at desc
     limit 1
   `;
   const typedRows = rows as SongVersionResult[];
   return typedRows.length > 0 ? typedRows[0] : null;
 };
 
-export const updateSongTags = async (songId: string, tags: string[]): Promise<SongRecord> => {
-  const rows = await sql`
-    update songs
-    set tags = ${tags}::text[]
-    where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
-  `;
+const songReturningColumns = sql`id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags`;
+
+export type SongChange = { id: string; songId: string; field: string; oldValue: unknown; newValue: unknown; createdBy: string | null; createdAt: string };
+
+/** Changes one of a song's own fields and records the change in song_changes (who, when, from what to what), which
+ *  is only ever added to. Songs have no versions of their own, so this is their history. */
+const changeSongField = async (songId: string, field: 'title' | 'tags' | 'archived' | 'draft', value: string | string[] | boolean, changedBy: string | null): Promise<SongRecord> => {
+  const column = { title: sql`title`, tags: sql`tags`, archived: sql`archived`, draft: sql`draft` }[field];
+  // Cast, since to_jsonb can't tell what type a bare parameter is
+  const typedValue = field === 'tags' ? sql`${value}::text[]` : field === 'title' ? sql`${value}::text` : sql`${value}::boolean`;
+  const [, rows] = await sql.transaction([
+    sql`
+      insert into song_changes (song_id, field, old_value, new_value, created_by)
+      select id, ${field}, to_jsonb(${column}), to_jsonb(${typedValue}), ${changedBy}
+      from songs where id = ${songId} and ${column} is distinct from ${typedValue}
+    `,
+    sql`update songs set ${column} = ${typedValue} where id = ${songId} returning ${songReturningColumns}`,
+  ]);
   const typedRows = rows as SongRowResult[];
-  if (typedRows.length === 0) {
-    throw new Error(`Song ${songId} not found`);
-  }
+  if (typedRows.length === 0) throw new Error(`Song ${songId} not found`);
   return typedRows[0];
+};
+
+export const updateSongTags = (songId: string, tags: string[], changedBy: string | null) => changeSongField(songId, 'tags', tags, changedBy);
+export const updateSongTitle = (songId: string, title: string, changedBy: string | null) => changeSongField(songId, 'title', title, changedBy);
+export const setSongDraft = (songId: string, draft: boolean, changedBy: string | null) => changeSongField(songId, 'draft', draft, changedBy);
+export const archiveSong = (songId: string, archived: boolean, changedBy: string | null) => changeSongField(songId, 'archived', archived, changedBy);
+
+export const listSongChanges = async (songId: string): Promise<SongChange[]> => {
+  const rows = await sql`
+    select id, song_id as "songId", field, old_value as "oldValue", new_value as "newValue", created_by as "createdBy", created_at as "createdAt"
+    from song_changes where song_id = ${songId} order by created_at desc
+  `;
+  return rows as SongChange[];
 };
 
 export const addSongTags = async (songId: string, newTags: string[]): Promise<SongRecord> => {
@@ -798,48 +802,6 @@ export const getSongById = async (songId: string): Promise<SongRecord | null> =>
   return typedRows.length > 0 ? typedRows[0] : null;
 };
 
-export const updateSongTitle = async (songId: string, title: string): Promise<SongRecord> => {
-  const rows = await sql`
-    update songs
-    set title = ${title}
-    where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
-  `;
-  const typedRows = rows as SongRowResult[];
-  if (typedRows.length === 0) {
-    throw new Error(`Song ${songId} not found`);
-  }
-  return typedRows[0];
-};
-
-export const setSongDraft = async (songId: string, draft: boolean): Promise<SongRecord> => {
-  const rows = await sql`
-    update songs
-    set draft = ${draft}
-    where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
-  `;
-  const typedRows = rows as SongRowResult[];
-  if (typedRows.length === 0) {
-    throw new Error(`Song ${songId} not found`);
-  }
-  return typedRows[0];
-};
-
-export const archiveSong = async (songId: string, archived: boolean): Promise<SongRecord> => {
-  const rows = await sql`
-    update songs
-    set archived = ${archived}
-    where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
-  `;
-  const typedRows = rows as SongRowResult[];
-  if (typedRows.length === 0) {
-    throw new Error(`Song ${songId} not found`);
-  }
-  return typedRows[0];
-};
-
 export type ChangelogVersionRecord = {
   id: string;
   songId: string;
@@ -848,6 +810,9 @@ export type ChangelogVersionRecord = {
   content: string | null;
   previousContent: string | null;
   previousVersionId: string | null;
+  /** Whether this version left its file archived, and whether the one before it did: a difference is an archive or unarchive. */
+  archived: boolean;
+  previousArchived: boolean | null;
   createdBy: string | null;
   createdAt: string;
 };
@@ -862,7 +827,8 @@ type ChangelogOptions = {
   viewer?: DraftViewer;
 };
 
-// A song's own history is shown to whoever can open it; the site-wide changelog leaves out drafts the viewer can't see.
+// A song's own history is shown to whoever can open it; the site-wide changelog leaves out archived songs and drafts
+// the viewer can't see.
 export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset, viewer = null }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
   const rows = await sql`
     select
@@ -873,13 +839,15 @@ export const listVersionsForChangelog = async ({ songId, filename, username, exc
       v.content,
       prev.content as "previousContent",
       v.previous_version_id as "previousVersionId",
+      v.archived,
+      prev.archived as "previousArchived",
       v.created_by as "createdBy",
       v.created_at as "createdAt"
     from song_versions v
     join songs s on s.id = v.song_id
     left join song_versions prev on prev.id = v.previous_version_id
-    where v.archived = false and s.archived = false
-      ${songId ? sql`and v.song_id = ${songId}` : sql`and ${visibleDraftsFilter(viewer)}`}
+    where true
+      ${songId ? sql`and v.song_id = ${songId}` : sql`and s.archived = false and ${visibleDraftsFilter(viewer)}`}
       ${filename ? sql`and v.label = ${filename}` : sql``}
       ${username ? sql`and v.created_by = ${username}` : sql``}
       ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}

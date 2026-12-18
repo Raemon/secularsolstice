@@ -10,7 +10,7 @@ import { serverError } from '@/lib/apiErrors';
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { songId, label, content, audioUrl, slidesMovieUrl, slideMovieStart, playMovieAudio, listArchived, bpm, transpose, previousVersionId, renderedContent, slideCredits, programCredits, blobUrl } = body;
+    const { songId, label, content, audioUrl, slidesMovieUrl, slideMovieStart, playMovieAudio, bpm, transpose, previousVersionId, renderedContent, slideCredits, programCredits, blobUrl } = body;
     
     if (!songId || !label) {
       return NextResponse.json({ error: 'songId and label are required' }, { status: 400 });
@@ -39,8 +39,9 @@ export async function POST(request: Request) {
       slidesMovieUrl: slidesMovieUrl ?? null,
       slideMovieStart: slideMovieStart ?? null,
       playMovieAudio: playMovieAudio ?? false,
-      // Clients that don't send listArchived (assistant tools, bulk create) keep the archive status of the file they're editing
-      listArchived: listArchived ?? currentOfSameFile?.listArchived ?? false,
+      // Clients that don't send archived (assistant tools, bulk create) keep the archive status of the file they're
+      // editing. listArchived is the field's old name.
+      archived: body.archived ?? body.listArchived ?? currentOfSameFile?.archived ?? false,
       bpm: bpm ?? null,
       transpose: transpose ?? null,
       previousVersionId: currentOfSameFile?.id ?? previousVersionId ?? null,

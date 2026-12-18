@@ -60,7 +60,7 @@ export type VersionDetailBodyProps = {
 // The selected version under a song's title: its action bar and content, or
 // the edit form in their place while editing.
 export const VersionDetailBody = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, songId, tags = [], draft, songCreatedBy, onDraftChange, hideComments = false, hideHistory = false, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, notice, editNotice}: VersionDetailBodyProps) => {
-  const { loading, isAdmin } = useUser();
+  const { loading } = useUser();
   const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
 
   if (isCreatingVersion && newVersionForm) {
@@ -72,7 +72,8 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
           onFormChange={onFormChange ?? (() => {})}
           onSubmit={onSubmitVersion ?? (() => {})}
           onCancel={onCancelCreateVersion ?? (() => {})}
-          onDelete={isAdmin && version.id !== 'new' ? onArchiveVersion : undefined}
+          onArchive={version.id !== 'new' ? onArchiveVersion : undefined}
+          isArchived={version.archived}
           isSubmitting={isSubmitting || isArchiving}
           error={error}
           autosaveKey={`version-${version.id}`}

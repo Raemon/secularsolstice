@@ -84,7 +84,7 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
   const version = defaultVersion(song.versions);
   if (!version) {
     return (
-      <SongPageLayout songId={song.id} title={song.title} createdBy={song.createdBy} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
+      <SongPageLayout songId={song.id} title={song.title} createdBy={song.createdBy} archived={song.archived} onArchivedChange={refetch} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
         <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
         <SongTagsSection songId={song.id} tags={song.tags} draft={song.draft} createdBy={song.createdBy} onDraftChange={refetch} />
       </SongPageLayout>

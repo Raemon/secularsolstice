@@ -21,6 +21,12 @@ export const SlidesIcon = () => (
   </svg>
 );
 
+export const ArchiveIcon = () => (
+  <svg {...iconProps}>
+    <path d="M1.75 2.5h12.5v3H1.75zM2.75 5.5v8h10.5v-8M6.25 8.5h3.5" />
+  </svg>
+);
+
 export const EditIcon = () => (
   <svg {...iconProps}>
     <path d="M11.5 1.75 14.25 4.5 5.75 13 1.75 14.25 3 10.25z M9.75 3.5l2.75 2.75" />

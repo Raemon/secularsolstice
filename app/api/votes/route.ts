@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVotesSummary, upsertVote, deleteVote } from '@/lib/votesRepository';
-import { getVersionById, visibleDraftsFilter } from '@/lib/songsRepository';
+import { fileArchivedSql, getVersionById, visibleDraftsFilter } from '@/lib/songsRepository';
 import sql from '@/lib/db';
 import { getSessionUser, getSessionUserId } from '@/lib/session';
 
@@ -30,7 +30,7 @@ export async function GET(request: Request) {
         FROM votes v
         JOIN song_versions sv ON v.version_id = sv.id
         JOIN songs s ON sv.song_id = s.id
-        WHERE sv.archived = false AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
+        WHERE NOT ${fileArchivedSql(sql`sv`)} AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
         ORDER BY v.created_at DESC
       `;
       return NextResponse.json(result);

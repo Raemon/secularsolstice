@@ -24,7 +24,7 @@ export const latestVersionPerLabel = (versions: SongVersion[]): SongVersion[] =>
 
 export const defaultVersion = (versions: SongVersion[]): SongVersion | null => {
   const allLatest = latestVersionPerLabel(versions);
-  const unarchived = allLatest.filter(v => !v.listArchived);
+  const unarchived = allLatest.filter(v => !v.archived);
   const latest = unarchived.length > 0 ? unarchived : allLatest;
   return latest.find(v => v.label === README) ?? [...latest].sort(byNewest)[0] ?? null;
 };
@@ -46,9 +46,9 @@ const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
   needsSignIn: boolean;
 }) => (
   <li className="group flex items-center gap-2">
-    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs ${version.listArchived && !isActive ? 'opacity-60' : ''}`} aria-current={isActive ? 'page' : undefined}>
+    <Link href={`/songs/${songId}/${version.id}`} className={`${rowClass(isActive)} font-mono text-xs ${version.archived && !isActive ? 'opacity-60' : ''}`} aria-current={isActive ? 'page' : undefined}>
       <FilenameLabel label={version.label} />
-      {version.listArchived && <span className="ml-2 font-sans italic text-gray-500">archived</span>}
+      {version.archived && <span className="ml-2 font-sans italic text-gray-500">archived</span>}
     </Link>
     {onEdit && (
       <Tooltip content={needsSignIn ? 'Log in to edit' : 'Edit'} placement="right" wrapperClassName="hidden lg:inline">
@@ -107,11 +107,11 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
   const activeId = allRows.some(v => v.id === activeVersion?.id)
     ? activeVersion?.id
     : allRows.find(v => v.label === activeVersion?.label)?.id;
-  const archivedCount = allRows.filter(v => v.listArchived).length;
+  const archivedCount = allRows.filter(v => v.archived).length;
   // Viewing an archived version reveals the archived rows, so its row can be highlighted.
-  const activeIsArchived = allRows.some(v => v.listArchived && v.id === activeId);
+  const activeIsArchived = allRows.some(v => v.archived && v.id === activeId);
   const showArchived = showArchivedClicked || activeIsArchived;
-  const rows = showArchived ? allRows : allRows.filter(v => !v.listArchived);
+  const rows = showArchived ? allRows : allRows.filter(v => !v.archived);
 
   return (
     <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>

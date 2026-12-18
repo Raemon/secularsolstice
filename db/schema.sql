@@ -87,6 +87,20 @@ create table if not exists schema_migrations (
   constraint schema_migrations_pkey PRIMARY KEY (filename)
 );
 
+create table if not exists song_changes (
+  id uuid not null default gen_random_uuid(),
+  song_id uuid not null,
+  field text not null,
+  old_value jsonb,
+  new_value jsonb,
+  created_by text,
+  created_at timestamptz not null default now(),
+  constraint song_changes_pkey PRIMARY KEY (id),
+  constraint song_changes_song_id_fkey FOREIGN KEY (song_id) REFERENCES songs(id)
+);
+
+CREATE INDEX if not exists song_changes_song_id_idx on song_changes USING btree (song_id, created_at DESC);
+
 create table if not exists song_versions (
   id uuid not null default gen_random_uuid(),
   song_id uuid not null,

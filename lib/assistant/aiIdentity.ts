@@ -95,7 +95,9 @@ export const ensureAiActor = async (identity: AiIdentity): Promise<Actor> => {
  *  named from its headers, like the MCP server's: X-AI-Name, else its User-Agent's product; for whom, X-AI-Owner, else
  *  the createdBy it sent, else its IP. So "Ray" sent by an agent becomes "Claude-User (for Ray)", flagged as an AI. */
 export const anonymousCallerName = async (request: Request, claimedName?: unknown): Promise<string> => {
-  const identity = resolveIdentity(request instanceof NextRequest ? request : new NextRequest(request), null);
+  // Built from the URL and headers: `new NextRequest(request)` throws when the Request comes from another copy of the
+  // class, as a route handler's does under the dev server.
+  const identity = resolveIdentity(request instanceof NextRequest ? request : new NextRequest(request.url, { headers: request.headers }), null);
   identity.aiName ??= cleanName(request.headers.get('user-agent')?.split(/[\s/]/)[0]);
   identity.ownerName ??= cleanName(claimedName);
   return (await ensureAiActor(identity)).username;
