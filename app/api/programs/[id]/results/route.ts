@@ -85,7 +85,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
             v.category,
             v.user_id as "userId"
           FROM votes v
-          WHERE v.version_id = ANY(${allVersionIdsToQuery})
+          WHERE v.version_id = ANY(${allVersionIdsToQuery}) AND v.retracted_at IS NULL
           ORDER BY v.created_at ASC
         `;
         const allVotes = allVotesResult as Array<PublicVoteRecord & {userId: string | null}>;

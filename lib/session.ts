@@ -31,7 +31,8 @@ const getSecret = () => {
 };
 
 const getAccount = async (userId: string): Promise<Account | undefined> => {
-  const rows = await sql`SELECT id, username, is_admin, password_hash, google_sub FROM users WHERE id = ${userId}`;
+  // A guest account that was merged into a real one is kept for the record and can't be used again
+  const rows = await sql`SELECT id, username, is_admin, password_hash, google_sub FROM users WHERE id = ${userId} AND merged_into IS NULL`;
   return rows[0] as Account | undefined;
 };
 

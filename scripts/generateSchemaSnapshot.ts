@@ -99,6 +99,32 @@ const fetchIndexes = async (sql: SqlClient) => {
   return rows as IndexRow[];
 };
 
+// Functions defined by migrations (not the ones an extension such as pgcrypto brings) and the triggers that call them,
+// so a database bootstrapped from the snapshot refuses deletes like one built by the migrations.
+const fetchFunctions = async (sql: SqlClient) => {
+  const rows = await sql`
+    select pg_get_functiondef(p.oid) as definition
+    from pg_proc p
+    join pg_namespace n on n.oid = p.pronamespace
+    where n.nspname = 'public' and p.prokind = 'f'
+      and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
+    order by p.proname
+  `;
+  return (rows as { definition: string }[]).map((row) => row.definition.trim());
+};
+
+const fetchTriggers = async (sql: SqlClient) => {
+  const rows = await sql`
+    select pg_get_triggerdef(t.oid) as definition
+    from pg_trigger t
+    join pg_class c on c.oid = t.tgrelid
+    join pg_namespace n on n.oid = c.relnamespace
+    where n.nspname = 'public' and not t.tgisinternal
+    order by c.relname, t.tgname
+  `;
+  return (rows as { definition: string }[]).map((row) => row.definition.replace(/ ON public\./, ' ON '));
+};
+
 const formatDataType = (column: ColumnRow) => {
   if (column.data_type === 'ARRAY') {
     return `${column.udt_name.replace(/^_/, '')}[]`;
@@ -141,12 +167,14 @@ const formatIndex = (index: IndexRow) => {
 };
 
 const buildSchemaSnapshot = async (sql: SqlClient) => {
-  const [extensions, tables, columns, constraints, indexes] = await Promise.all([
+  const [extensions, tables, columns, constraints, indexes, functions, triggers] = await Promise.all([
     fetchExtensions(sql),
     fetchTables(sql),
     fetchColumns(sql),
     fetchConstraints(sql),
-    fetchIndexes(sql)
+    fetchIndexes(sql),
+    fetchFunctions(sql),
+    fetchTriggers(sql)
   ]);
 
   const columnsByTable = groupBy(columns, 'table_name') as Record<string, ColumnRow[]>;
@@ -187,6 +215,15 @@ const buildSchemaSnapshot = async (sql: SqlClient) => {
     if (tableIndexes.length > 0) {
       lines.push('');
     }
+  }
+
+  for (const definition of functions) {
+    lines.push(`${definition};`);
+    lines.push('');
+  }
+
+  for (const definition of triggers) {
+    lines.push(`${definition};`);
   }
 
   return lines.join('\n').trimEnd() + '\n';

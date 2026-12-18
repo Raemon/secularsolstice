@@ -54,7 +54,7 @@ export async function GET(request: NextRequest) {
     const votesResult = await sql`
       SELECT version_id, weight, type, category, created_at
       FROM votes
-      WHERE version_id = ANY(${allVersionIds}) AND user_id = ${userId}
+      WHERE version_id = ANY(${allVersionIds}) AND user_id = ${userId} AND retracted_at IS NULL
     `;
 
     // Fetch user's comments for these versions

@@ -13,7 +13,7 @@ export const getGuestById = async (userId: unknown): Promise<User | null> => {
   const rows = await sql`
     SELECT id, username, created_at, performed_program_ids, is_admin, ever_set_username, false AS has_password
     FROM users
-    WHERE id = ${userId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false
+    WHERE id = ${userId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false AND merged_into IS NULL
   `;
   return (rows[0] as User | undefined) ?? null;
 };
