@@ -4,7 +4,8 @@ import { useMemo, useState, useEffect } from 'react';
 import { useSearchParams } from 'next/navigation';
 import ProgramItem from './ProgramItem';
 import SearchInput from '../songs/SearchInput';
-import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
+import SortDropdown from '../components/SortDropdown';
+import { PROGRAM_SORT_CHOICES, sortPrograms, type ProgramSortOption } from './programSort';
 import { toolbarButtonClass } from '../components/toolbarButtonClass';
 import NewProgramButton from './programBrowser/components/NewProgramButton';
 import ImportProgramButton from './assistant/ImportProgramButton';
@@ -17,7 +18,7 @@ const ProgramsList = () => {
   const cityParam = searchParams.get('city');
   const [search, setSearch] = useState(cityParam || '');
   useEffect(() => { if (cityParam) setSearch(cityParam); }, [cityParam]);
-  const [sortOption, setSortOption] = useState<ListSortOption>('recently-updated');
+  const [sortOption, setSortOption] = useState<ProgramSortOption>('recently-updated');
   const [showArchived, setShowArchived] = useState(false);
 
   const topLevelPrograms = useMemo(() => programs.filter((p) => !p.isSubprogram), [programs]);
@@ -29,13 +30,7 @@ const ProgramsList = () => {
       const lowerSearch = search.toLowerCase();
       result = result.filter((p) => p.title.toLowerCase().includes(lowerSearch));
     }
-    return result.sort((a, b) => {
-      if (sortOption === 'alphabetical') {
-        return a.title.toLowerCase().localeCompare(b.title.toLowerCase());
-      } else {
-        return new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime();
-      }
-    });
+    return sortPrograms(result, sortOption);
   }, [topLevelPrograms, search, sortOption, showArchived])
 
   if (!topLevelPrograms.length) {
@@ -47,7 +42,7 @@ const ProgramsList = () => {
       <div className="mx-auto max-w-[618px]">
         <div className="flex flex-wrap gap-y-2 gap-x-3 items-center sticky top-0 bg-[#11101b] px-3 sm:px-0 py-3 md:py-4 z-10">
           <SearchInput placeholder="Search programs..." searchTerm={search} onSearchChange={setSearch} />
-          <SortDropdown choices={LIST_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
+          <SortDropdown choices={PROGRAM_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
           <NewProgramButton buttonText="New Program" className={toolbarButtonClass} onProgramCreated={cacheProgram} />
           <ImportProgramButton />
         </div>

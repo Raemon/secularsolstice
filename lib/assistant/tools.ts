@@ -90,8 +90,8 @@ export const TOOL_DEFINITIONS: ToolDefinition[] = [
   },
   {
     name: 'update_program',
-    description: 'Change a program\'s title, print-program foreword or epitaph, slide video URL, subprogram flag or lock. Only the fields given change.',
-    input_schema: { type: 'object', properties: { programId: STRING, title: STRING, printProgramForeword: STRING, printProgramEpitaph: STRING, videoUrl: STRING, isSubprogram: { type: 'boolean' }, locked: { type: 'boolean' } }, required: ['programId'] },
+    description: 'Change a program\'s title, performance date (programDate: YYYY or YYYY-MM-DD), print-program foreword or epitaph, slide video URL, subprogram flag or lock. Only the fields given change.',
+    input_schema: { type: 'object', properties: { programId: STRING, title: STRING, programDate: STRING, printProgramForeword: STRING, printProgramEpitaph: STRING, videoUrl: STRING, isSubprogram: { type: 'boolean' }, locked: { type: 'boolean' } }, required: ['programId'] },
   },
   {
     name: 'set_program_structure',
@@ -289,7 +289,7 @@ const describeProgram = async (programId: string, depth: number, seen: Set<strin
   }
   return {
     programId: program.id, title: program.title, createdBy: program.createdBy, isSubprogram: program.isSubprogram, locked: program.locked,
-    printProgramForeword: program.printProgramForeword, printProgramEpitaph: program.printProgramEpitaph, videoUrl: program.videoUrl,
+    printProgramForeword: program.printProgramForeword, printProgramEpitaph: program.printProgramEpitaph, programDate: program.programDate, videoUrl: program.videoUrl,
     elements: program.elementIds.map((id, index) => {
       const row = byId.get(id);
       return row
@@ -319,7 +319,7 @@ const createProgramTool = async (actor: Actor, input: Input) => {
 
 const updateProgramTool = async (actor: Actor, input: Input) => {
   const programId = requireStr(input, 'programId');
-  const updates = pick(input, ['title', 'printProgramForeword', 'printProgramEpitaph', 'videoUrl', 'isSubprogram', 'locked']);
+  const updates = pick(input, ['title', 'programDate', 'printProgramForeword', 'printProgramEpitaph', 'videoUrl', 'isSubprogram', 'locked']);
   if (Object.keys(updates).length === 0) throw new Error('Give at least one field to change');
   const data = ok(await callApi(actor, { method: 'PATCH', path: `/api/programs/${programId}`, body: updates }));
   return { program: field(data, 'program') };

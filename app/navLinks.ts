@@ -6,6 +6,14 @@ export const MAIN_LINKS: NavLink[] = [
   { href: '/blog', label: 'Blog', shortLabel: 'Blog', isActive: p => p.includes('/blog') },
 ];
 
+const FEEDBACK_LINK: NavLink = { href: '/feedback', label: 'Feedback', shortLabel: 'Feedback', isActive: p => p.startsWith('/feedback') };
+
+// Solstice season: December 1st through January 14th.
+const isFeedbackSeason = (date: Date) => date.getMonth() === 11 || (date.getMonth() === 0 && date.getDate() <= 14);
+
+// Main links for the given day: Feedback only shows in solstice season.
+export const mainLinksFor = (date: Date) => isFeedbackSeason(date) ? [MAIN_LINKS[0], MAIN_LINKS[1], FEEDBACK_LINK, ...MAIN_LINKS.slice(2)] : MAIN_LINKS;
+
 export const POWER_USER_LINKS = [
   { href: '/changelog', label: 'Changelog' },
   { href: '/public-backups', label: 'Public Backups' },

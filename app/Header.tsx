@@ -10,7 +10,8 @@ import { usePathname } from 'next/navigation';
 import UsernameInput from './feedback/components/UsernameInput';
 import DownloadAllSongsButton from './songs/DownloadAllSongsButton';
 import MobileAccountButton from './components/MobileAccountButton';
-import { MAIN_LINKS, POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from './navLinks';
+import { POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from './navLinks';
+import { useMainLinks } from './useMainLinks';
 
 const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: boolean; children: (close: () => void) => React.ReactNode}) => {
   const menu = useMenu();
@@ -26,9 +27,10 @@ const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: 
   );
 };
 
-const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) => (
-  <nav className="flex gap-7 items-center ml-auto pr-8">
-    {MAIN_LINKS.map(link => (
+const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) => {
+  const mainLinks = useMainLinks();
+  return <nav className="flex gap-7 items-center ml-auto pr-8">
+    {mainLinks.map(link => (
       <Link key={link.href} href={link.href} className={`hover:underline text-sm ${link.isActive(pathname) ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{link.label}</Link>
     ))}
     <DesktopDropdown label="Power User" isActive={false}>
@@ -47,7 +49,7 @@ const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) =
       </DesktopDropdown>
     )}
   </nav>
-);
+};
 
 const siteTitleClassName = "font-georgia text-xl text-nowrap [font-variant:small-caps] tracking-wide";
 
