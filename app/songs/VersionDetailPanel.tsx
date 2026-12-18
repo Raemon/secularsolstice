@@ -135,8 +135,9 @@ export const VersionDetailBody = ({songTitle, version, previousVersions = [], is
   );
 };
 
-const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, isLoadingVersion = false, songId, tags: initialTags = [], hideComments = false, hideHistory = false, onClose, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, onTitleChange}: {
+const VersionDetailPanel = ({songTitle, songCreatedBy, version, previousVersions = [], isCreatingVersion = false, newVersionForm, isSubmitting = false, isArchiving = false, error = null, isLoadingVersion = false, songId, tags: initialTags = [], hideComments = false, hideHistory = false, onClose, onCreateVersionClick, onCancelCreateVersion, onFormChange, onSubmitVersion, onArchiveVersion, onTitleChange}: {
   songTitle: string;
+  songCreatedBy: string | null;
   version: SongVersion & { songId?: string; nextVersionId?: string | null; originalVersionId?: string | null };
   previousVersions?: SongVersion[];
   isExpandedPreviousVersions?: boolean;
@@ -173,6 +174,7 @@ const VersionDetailPanel = ({songTitle, version, previousVersions = [], isCreati
       <SongInfoHeader
         songId={songId}
         title={songTitle}
+        createdBy={songCreatedBy}
         onClose={onClose ?? (() => {})}
         disableClose={isCreatingVersion}
       />

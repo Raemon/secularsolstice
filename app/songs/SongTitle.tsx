@@ -15,8 +15,7 @@ const selectAllContents = (element: HTMLElement) => {
   selection?.addRange(range);
 };
 
-// createdBy is the song's creator; when it isn't known, only admins may rename.
-const SongTitle = ({songId, title, createdBy = null}: {songId?: string; title: string; createdBy?: string | null}) => {
+const SongTitle = ({songId, title, createdBy}: {songId?: string; title: string; createdBy: string | null}) => {
   const { loading, isAdmin, userName } = useUser();
   const canRename = !loading && isOwnerOrAdmin({ createdBy }, { isAdmin, username: userName });
   const [isEditing, setIsEditing] = useState(false);

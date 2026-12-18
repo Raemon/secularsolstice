@@ -343,6 +343,7 @@ const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
             <div className="flex-3 flex-grow min-w-0">
               <VersionDetailPanel
                 songTitle={activeSongTitle.replace(/_/g, ' ')}
+                songCreatedBy={versionMap[selectedVersion.id]?.songCreatedBy ?? null}
                 version={selectedVersion}
                 previousVersions={previousVersions}
                 isExpandedPreviousVersions={isExpandedPreviousVersions}

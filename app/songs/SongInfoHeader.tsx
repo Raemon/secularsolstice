@@ -6,7 +6,7 @@ import BackToSongsButton from './BackToSongsButton';
 const SongInfoHeader = ({songId, title, createdBy, onClose, disableClose = false, hideCloseOnMobile = false}: {
   songId?: string;
   title: string;
-  createdBy?: string | null;
+  createdBy: string | null;
   onClose: () => void;
   disableClose?: boolean;
   hideCloseOnMobile?: boolean;
