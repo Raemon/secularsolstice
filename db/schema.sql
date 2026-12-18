@@ -164,6 +164,8 @@ create table if not exists users (
   is_ai boolean not null default false,
   google_sub text,
   email text,
+  merged_into uuid,
+  constraint users_merged_into_fkey FOREIGN KEY (merged_into) REFERENCES users(id) ON DELETE SET NULL,
   constraint users_pkey PRIMARY KEY (id)
 );
 
@@ -182,6 +184,7 @@ create table if not exists votes (
   privacy text not null default 'public'::text,
   user_id uuid,
   program_id uuid,
+  retracted_at timestamptz,
   constraint votes_pkey PRIMARY KEY (id),
   constraint votes_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL,
   constraint votes_song_id_fkey FOREIGN KEY (song_id) REFERENCES songs(id) ON DELETE CASCADE,
@@ -195,3 +198,34 @@ CREATE INDEX if not exists votes_song_id_idx on votes USING btree (song_id);
 CREATE INDEX if not exists votes_user_id_idx on votes USING btree (user_id);
 CREATE INDEX if not exists votes_version_id_idx on votes USING btree (version_id);
 CREATE UNIQUE INDEX if not exists votes_version_id_user_id_category_idx on votes USING btree (version_id, user_id, category) WHERE (user_id IS NOT NULL);
+
+CREATE OR REPLACE FUNCTION public.forbid_delete()
+ RETURNS trigger
+ LANGUAGE plpgsql
+AS $function$
+BEGIN
+  IF current_setting('app.allow_delete', true) = 'on' THEN
+    IF TG_LEVEL = 'ROW' THEN
+      RETURN OLD;
+    END IF;
+    RETURN NULL;
+  END IF;
+  RAISE EXCEPTION '% on % is refused: rows here are archived or retracted, never deleted', TG_OP, TG_TABLE_NAME
+    USING HINT = 'To purge on purpose, run SET LOCAL app.allow_delete = ''on'' in the same transaction.';
+END;
+$function$;
+
+CREATE TRIGGER forbid_delete BEFORE DELETE ON comments FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON comments FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON program_versions FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON program_versions FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON programs FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON programs FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON song_changes FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON song_changes FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON song_versions FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON song_versions FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON songs FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON songs FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_delete BEFORE DELETE ON votes FOR EACH ROW EXECUTE FUNCTION forbid_delete();
+CREATE TRIGGER forbid_truncate BEFORE TRUNCATE ON votes FOR EACH STATEMENT EXECUTE FUNCTION forbid_delete();

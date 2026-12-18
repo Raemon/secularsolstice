@@ -1,4 +1,4 @@
-import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
+import { S3Client, PutObjectCommand, ListObjectsV2Command, GetObjectCommand } from '@aws-sdk/client-s3';
 
 export type BackupInfo = {
   filename: string;
@@ -63,10 +63,4 @@ export const downloadBackup = async (filename: string): Promise<Buffer> => {
     chunks.push(chunk);
   }
   return Buffer.concat(chunks);
-};
-
-export const deleteBackup = async (filename: string): Promise<void> => {
-  const client = getB2Client();
-  const bucket = getBucketName();
-  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: filename }));
 };
