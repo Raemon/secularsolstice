@@ -37,6 +37,7 @@ const UserMenu = () => {
       {menu.open && (
         <MenuPanel skin="bg-[#1c2340] border border-[#2e3760] shadow-2xl py-1 z-10" className="absolute right-0 top-full mt-1 min-w-[180px]">
           <Link role="menuitem" href={`/users/${encodeURIComponent(userName)}`} onClick={menu.close} className="block px-4 py-3 text-base text-white truncate outline-none active:bg-white/10 focus-visible:bg-white/10">{userName}</Link>
+          <Link role="menuitem" href="/my-content" onClick={menu.close} className="block px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10">My content</Link>
           <button type="button" role="menuitem" onClick={() => { menu.close(); logout(); }} className="block w-full text-left px-4 py-3 text-base text-gray-300 border-t border-[#2e3760] outline-none active:bg-white/10 focus-visible:bg-white/10">Log out</button>
         </MenuPanel>
       )}

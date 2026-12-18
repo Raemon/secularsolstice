@@ -76,6 +76,20 @@ export const listPrograms = async ({ includeArchived = false, viewer = null }: {
   return (rows as ProgramRow[]).map(mapProgramRow);
 };
 
+/** Programs `username` created or changed at least once, drafts and subprograms included, most recently changed first. */
+export const listProgramsTouchedBy = async (username: string): Promise<ProgramRecord[]> => {
+  const rows = await sql`
+    with latest_versions as (${latestProgramVersionCte()})
+    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
+    from programs p
+    join latest_versions lv on lv.program_id = p.id
+    where lv.archived = false
+      and (p.created_by = ${username} or exists (select 1 from program_versions pv where pv.program_id = p.id and pv.created_by = ${username}))
+    order by lv.created_at desc
+  `;
+  return (rows as ProgramRow[]).map(mapProgramRow);
+};
+
 /** The programs for the viewer's program pages: those they may see listed, every subprogram of those (a published program
  *  may hold a draft subprogram), and the tree of `openProgramId`, so a draft opened by its link still shows. */
 export const listProgramsForViewer = async ({ includeArchived = false, viewer = null, openProgramId }: { includeArchived?: boolean; viewer?: DraftViewer; openProgramId?: string | null } = {}): Promise<ProgramRecord[]> => {
