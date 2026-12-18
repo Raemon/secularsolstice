@@ -6,6 +6,7 @@ import { UserProvider } from "./contexts/UserContext";
 import LocalDbIndicator from "./components/LocalDbIndicator";
 import MobileBottomNav from "./components/MobileBottomNav";
 import WebGPUPolyfill from "./WebGPUPolyfill";
+import { Analytics } from "@vercel/analytics/next";
 
 // Fonts are self-hosted: next/font/google broke on Vercel (Turbopack) when Google's font URLs gained a second query param.
 const geistSans = localFont({
@@ -51,6 +52,7 @@ export default function RootLayout({
           <MobileBottomNav />
           <LocalDbIndicator />
         </UserProvider>
+        <Analytics />
       </body>
     </html>
   );
