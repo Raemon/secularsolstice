@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { getVotesSummary, upsertVote, deleteVote } from '@/lib/votesRepository';
-import { getVersionById } from '@/lib/songsRepository';
+import { getVersionById, visibleDraftsFilter } from '@/lib/songsRepository';
 import sql from '@/lib/db';
-import { getSessionUserId } from '@/lib/session';
+import { getSessionUser, getSessionUserId } from '@/lib/session';
 
 const VALID_WEIGHTS = new Set([-3, -1, 0, 1, 2, 3]);
 const VALID_TYPES = new Set(['Hate', 'Dislike', 'Eh', 'Like', 'Love', 'Easy', 'Med', 'Hard']);
@@ -13,9 +13,8 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
     const category = searchParams.get('category');
-    const userId = await getSessionUserId(request); // For checking if user has voted
 
-    // Return all votes if no versionId provided (user_id excluded for privacy)
+    // Return all votes if no versionId provided (user_id excluded for privacy), leaving out drafts the viewer can't see listed
     if (!versionId) {
       const result = await sql`
         SELECT 
@@ -31,12 +30,13 @@ export async function GET(request: Request) {
         FROM votes v
         JOIN song_versions sv ON v.version_id = sv.id
         JOIN songs s ON sv.song_id = s.id
-        WHERE sv.archived = false AND s.archived = false
+        WHERE sv.archived = false AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
         ORDER BY v.created_at DESC
       `;
       return NextResponse.json(result);
     }
 
+    const userId = await getSessionUserId(request); // For checking if user has voted
     const summary = await getVotesSummary(versionId, category || undefined, userId || undefined);
     return NextResponse.json(summary);
   } catch (error) {

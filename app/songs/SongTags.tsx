@@ -5,6 +5,8 @@ import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
+import DraftCheckbox from '../components/DraftCheckbox';
+import { isOwnerOrAdmin } from '@/lib/ownership';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
@@ -176,10 +178,48 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   );
 };
 
-// The Tags section on a song page, above its comments.
-export const SongTagsSection = ({songId, tags}: {songId: string; tags: string[]}) => (
-  <div className="mt-16">
+// Marks a song as a draft, or publishes it. Drafts are listed only for their creator and admins, who alone may change this.
+const SongDraftToggle = ({songId, draft: initialDraft, createdBy, onChange}: {songId: string; draft: boolean; createdBy: string | null; onChange?: () => void}) => {
+  const { loading, userName, isAdmin } = useUser();
+  const [draft, setDraft] = useState(initialDraft);
+  const [saving, setSaving] = useState(false);
+  const [syncedDraft, setSyncedDraft] = useState(initialDraft);
+  if (initialDraft !== syncedDraft) {
+    setSyncedDraft(initialDraft);
+    setDraft(initialDraft);
+  }
+
+  const toggle = async () => {
+    const next = !draft;
+    setDraft(next);
+    setSaving(true);
+    try {
+      const response = await fetch(`/api/songs/${songId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ draft: next }),
+      });
+      if (!response.ok) throw new Error('Failed to update draft status');
+      onChange?.();
+    } catch (err) {
+      console.error('Error updating draft status:', err);
+      setDraft(!next);
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  if (loading || !isOwnerOrAdmin({ createdBy }, { isAdmin, username: userName })) return null;
+  return (
+    <DraftCheckbox checked={draft} disabled={saving} onChange={toggle} label="Draft" className="text-xs" />
+  );
+};
+
+// The Tags section on a song page, above its comments. The draft toggle shows when the song's draft status is known.
+export const SongTagsSection = ({songId, tags, draft, createdBy = null, onDraftChange}: {songId: string; tags: string[]; draft?: boolean; createdBy?: string | null; onDraftChange?: () => void}) => (
+  <div className="mt-16 space-y-3">
     <SongTags songId={songId} initialTags={tags} />
+    {draft !== undefined && <SongDraftToggle songId={songId} draft={draft} createdBy={createdBy} onChange={onDraftChange} />}
   </div>
 );
 

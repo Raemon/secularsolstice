@@ -14,6 +14,7 @@ export type Program = {
   programDate?: string | null;
   createdBy?: string | null;
   locked: boolean;
+  draft: boolean;
 };
 
 export type VersionOption = {

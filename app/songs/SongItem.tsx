@@ -5,6 +5,7 @@ import Link from 'next/link';
 import type { Song, SongVersion } from './types';
 import MyTooltip from '@/app/components/Tooltip';
 import HighlightMatch from '@/app/components/HighlightMatch';
+import DraftBadge from '@/app/components/DraftBadge';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
 import { groupBy, map } from 'lodash';
 import useIsMobile from '@/app/hooks/useIsMobile';
@@ -77,6 +78,7 @@ const CompactSongItem = ({song, isSelected, searchTerm}: {song: Song; isSelected
       <span className={`flex-1 min-w-0 truncate font-georgia text-lg leading-[1.3] ${isSelected ? 'text-primary' : 'group-hover:text-gray-300'}`}>
         <HighlightMatch text={song.title} searchTerm={searchTerm} />
       </span>
+      {song.draft && <DraftBadge className="self-center" />}
       <span className="shrink min-w-0 max-w-[50%] truncate text-right text-xs text-gray-400">
         {tagsMinusSong.map((tag, i) => (
           <span key={tag}>{i > 0 && ', '}<HighlightMatch text={tag} searchTerm={searchTerm} /></span>
@@ -122,6 +124,7 @@ const SongItem = ({song, selectedSongId, selectedVersionId, showTags = true, max
         <div className="flex flex-col min-w-0 break-words">
           <span className={isSongSelected ? 'text-primary' : 'group-hover:text-gray-300'}>
             <HighlightMatch text={song.title} searchTerm={searchTerm} />
+            {song.draft && <DraftBadge className="ml-2 align-middle" />}
           </span>
           {showTags && <span className="font-sans text-xs mt-1 text-gray-400">
             {tagsMinusSong.map((tag, i) => (

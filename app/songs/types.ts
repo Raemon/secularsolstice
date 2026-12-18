@@ -41,6 +41,7 @@ export type Song = {
   title: string;
   createdAt: string;
   archived: boolean;
+  draft: boolean;
   versions: SongVersion[];
   createdBy: string | null;
   tags: string[];

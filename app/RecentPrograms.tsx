@@ -12,9 +12,9 @@ const RecentPrograms = ({ initialPrograms }: RecentProgramsProps = {}) => {
   const { programs: clientPrograms, loading: clientLoading } = useProgramsProgressiveLoad();
   const programs = initialPrograms || clientPrograms;
   const loading = initialPrograms ? false : clientLoading;
-  // Filter to top-level non-archived programs and take first 4
+  // Filter to top-level programs that aren't archived or drafts, and take first 4
   const recentPrograms = programs
-    .filter((p) => !p.isSubprogram && !p.archived)
+    .filter((p) => !p.isSubprogram && !p.archived && !p.draft)
     .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
     .slice(0, 4);
 

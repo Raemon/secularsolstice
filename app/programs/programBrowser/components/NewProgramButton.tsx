@@ -5,12 +5,13 @@ import { useUser } from '@/app/contexts/UserContext';
 import type { Program } from '../../types';
 import useSignInPrompt from '@/app/components/useSignInPrompt';
 import CreateModal, { modalTitleInputClass } from '@/app/components/CreateModal';
+import DraftCheckbox from '@/app/components/DraftCheckbox';
 
-const postProgram = async (title: string, createdBy: string): Promise<Program> => {
+const postProgram = async (title: string, createdBy: string, draft = false): Promise<Program> => {
   const response = await fetch('/api/programs', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ title, createdBy }),
+    body: JSON.stringify({ title, createdBy, draft }),
   });
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -48,12 +49,14 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState('');
+  const [draft, setDraft] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const close = () => {
     setIsOpen(false);
     setTitle('');
+    setDraft(false);
     setError(null);
   };
 
@@ -66,7 +69,7 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
     setIsSubmitting(true);
     setError(null);
     try {
-      const program = await postProgram(trimmedTitle, userName);
+      const program = await postProgram(trimmedTitle, userName, draft);
       onProgramCreated?.(program);
       close();
       if (program?.id) router.push(`/programs/${program.id}`);
@@ -104,6 +107,7 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
             className={`${modalTitleInputClass} mb-2`}
             autoFocus
           />
+          <DraftCheckbox checked={draft} onChange={setDraft} className="text-sm mb-2" />
         </CreateModal>
       )}
     </>

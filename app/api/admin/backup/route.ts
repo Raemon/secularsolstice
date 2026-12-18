@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { listSongsWithAllVersions } from '@/lib/songsRepository';
 import { listPrograms } from '@/lib/programsRepository';
+import { ALL_DRAFTS } from '@/lib/drafts';
 import { generateFullExportBuffer } from '@/lib/exportUtils';
 import { requireAdmin } from '@/lib/adminAuth';
 import { validateBearerSecret } from '@/lib/authUtils';
@@ -19,8 +20,8 @@ export async function POST(request: NextRequest) {
     }
 
     const [songs, programs] = await Promise.all([
-      listSongsWithAllVersions(),
-      listPrograms()
+      listSongsWithAllVersions(ALL_DRAFTS),
+      listPrograms({ viewer: ALL_DRAFTS })
     ]);
     if (!songs.length) {
       return NextResponse.json({ error: 'No songs available to backup' }, { status: 400 });

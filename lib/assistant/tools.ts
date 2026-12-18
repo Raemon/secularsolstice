@@ -1,6 +1,6 @@
 import sql from '@/lib/db';
 import { getProgramById, latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
-import { getSongWithVersions, getVersionById, latestVersionPerLabelCte } from '@/lib/songsRepository';
+import { getSongWithVersions, getVersionById, latestVersionPerLabelCte, visibleDraftsFilter } from '@/lib/songsRepository';
 import type { Actor } from './actor';
 import { apiRouteList, callApi } from './apiRoutes';
 import { fetchDocument } from './fetchDocument';
@@ -160,7 +160,9 @@ const versionUsage = async (versionIds: string[]): Promise<Record<string, number
   return Object.fromEntries((rows as { id: string; uses: number }[]).map(r => [r.id, r.uses]));
 };
 
-const searchSongs = async (input: Input) => {
+// Drafts are found only for their creator and admins, as on the site's lists.
+const searchSongs = async (actor: Actor, input: Input) => {
+  const visibleDraft = visibleDraftsFilter(actor);
   const query = requireStr(input, 'query');
   const limit = Math.min(Math.max(Number(input.limit) || 10, 1), 40);
   const tags = strArray(input, 'tags') ?? [];
@@ -169,12 +171,12 @@ const searchSongs = async (input: Input) => {
     const rows = await sql`
       with latest_per_label as (${latestVersionPerLabelCte()})
       select distinct v.song_id from latest_per_label v join songs s on s.id = v.song_id
-      where s.archived = false and v.content ilike ${`%${query}%`}
+      where s.archived = false and ${visibleDraft} and v.content ilike ${`%${query}%`}
       limit ${limit}
     `;
     songIds = (rows as { song_id: string }[]).map(r => r.song_id);
   } else {
-    const rows = await sql`select id, title from songs where archived = false` as { id: string; title: string }[];
+    const rows = await sql`select s.id, s.title from songs s where s.archived = false and ${visibleDraft}` as { id: string; title: string }[];
     songIds = rows
       .map(r => ({ id: r.id, score: titleScore(query, r.title) }))
       .filter(r => r.score >= 0.45)
@@ -263,13 +265,13 @@ const createVersionTool = async (actor: Actor, input: Input) => {
   return { versionId: field(version, 'id'), songId: field(version, 'songId'), label: field(version, 'label'), previousVersionId: field(version, 'previousVersionId') };
 };
 
-const listProgramsTool = async (input: Input) => {
+const listProgramsTool = async (actor: Actor, input: Input) => {
   const query = str(input, 'query')?.toLowerCase().trim();
-  const programs = await listPrograms();
+  const programs = await listPrograms({ viewer: actor });
   return {
     programs: programs
       .filter(p => !query || (p.title ?? '').toLowerCase().includes(query))
-      .map(p => ({ programId: p.id, title: p.title, createdBy: p.createdBy, createdAt: p.createdAt, isSubprogram: p.isSubprogram, locked: p.locked, elements: p.elementIds.length, subprograms: p.programIds.length })),
+      .map(p => ({ programId: p.id, title: p.title, createdBy: p.createdBy, createdAt: p.createdAt, isSubprogram: p.isSubprogram, locked: p.locked, draft: p.draft, elements: p.elementIds.length, subprograms: p.programIds.length })),
   };
 };
 
@@ -288,7 +290,7 @@ const describeProgram = async (programId: string, depth: number, seen: Set<strin
     subprograms.push(depth < 3 && !seen.has(id) ? await describeProgram(id, depth + 1, seen) : { programId: id, note: 'not expanded' });
   }
   return {
-    programId: program.id, title: program.title, createdBy: program.createdBy, isSubprogram: program.isSubprogram, locked: program.locked,
+    programId: program.id, title: program.title, createdBy: program.createdBy, isSubprogram: program.isSubprogram, locked: program.locked, draft: program.draft,
     printProgramForeword: program.printProgramForeword, printProgramEpitaph: program.printProgramEpitaph, programDate: program.programDate, videoUrl: program.videoUrl,
     elements: program.elementIds.map((id, index) => {
       const row = byId.get(id);
@@ -357,13 +359,13 @@ export const runTool = async (actor: Actor, name: string, rawInput: unknown, opt
   try {
     let result: unknown;
     switch (name) {
-      case 'search_songs': result = await searchSongs(input); break;
+      case 'search_songs': result = await searchSongs(actor, input); break;
       case 'get_song': result = await getSong(input); break;
       case 'get_version': result = await getVersion(input); break;
       case 'compare_text': result = await compareText(input); break;
       case 'create_song': result = await createSongTool(actor, input); break;
       case 'create_version': result = await createVersionTool(actor, input); break;
-      case 'list_programs': result = await listProgramsTool(input); break;
+      case 'list_programs': result = await listProgramsTool(actor, input); break;
       case 'get_program': result = await describeProgram(requireStr(input, 'programId'), 0, new Set()); break;
       case 'create_program': result = await createProgramTool(actor, input); break;
       case 'update_program': result = await updateProgramTool(actor, input); break;

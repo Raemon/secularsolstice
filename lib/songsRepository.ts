@@ -1,5 +1,7 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
+import { visibleToViewerSql, type DraftViewer } from './drafts';
+import { latestProgramVersionCte } from './programsRepository';
 import type { CurrentVersionSummary } from '@/app/songs/types';
 
 export type RenderedContent = {
@@ -19,6 +21,7 @@ export type SongRecord = {
   createdBy: string | null;
   createdAt: string;
   archived: boolean;
+  draft: boolean;
   tags: string[];
 };
 
@@ -59,6 +62,7 @@ type SongVersionQueryRow = {
   song_created_by: string | null;
   song_created_at: string;
   song_archived: boolean | null;
+  song_draft: boolean | null;
   song_tags: string[] | null;
   version_id: string | null;
   label: string | null;
@@ -89,6 +93,7 @@ type SongRowResult = {
   createdBy: string | null;
   createdAt: string;
   archived: boolean;
+  draft: boolean;
   tags: string[];
 };
 
@@ -124,6 +129,7 @@ const mapSongRow = (row: SongVersionQueryRow): SongRecord => ({
   createdBy: row.song_created_by,
   createdAt: row.song_created_at,
   archived: Boolean(row.song_archived),
+  draft: Boolean(row.song_draft),
   tags: row.song_tags || [],
 });
 
@@ -188,6 +194,7 @@ const songVersionJoinColumns = () => sql`
   s.created_by as song_created_by,
   s.created_at as song_created_at,
   s.archived as song_archived,
+  s.draft as song_draft,
   s.tags as song_tags,
   v.id as version_id,
   v.label,
@@ -259,7 +266,10 @@ export const getLatestVersionIdForSong = async (songId: string): Promise<string 
   return rows.length > 0 ? (rows[0] as { id: string }).id : null;
 };
 
-export const listSongsWithVersions = async (): Promise<SongWithVersions[]> => {
+// Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
+export const visibleDraftsFilter = (viewer: DraftViewer) => visibleToViewerSql(viewer, sql`s.draft`, sql`s.created_by`);
+
+export const listSongsWithVersions = async (viewer: DraftViewer = null): Promise<SongWithVersions[]> => {
   const rows = await sql`
     with latest_per_label as (
       ${latestVersionPerLabelCte()}
@@ -267,7 +277,7 @@ export const listSongsWithVersions = async (): Promise<SongWithVersions[]> => {
     select ${songVersionJoinColumns()}
     from songs s
     left join latest_per_label v on v.song_id = s.id
-    where s.archived = false
+    where s.archived = false and ${visibleDraftsFilter(viewer)}
     order by s.title asc, v.created_at desc nulls last
   `;
   return groupSongVersionRows(rows as SongVersionQueryRow[]);
@@ -280,9 +290,9 @@ export type PaginatedSongsResult = {
 };
 
 // Archived songs are left out unless asked for: lists that include them hide them behind "Show archived".
-export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number; includeArchived?: boolean } = {}): Promise<PaginatedSongsResult> => {
-  const { limit, offset = 0, excludeIds = [], maxVersions, includeArchived = false } = options;
-  const archivedFilter = includeArchived ? sql`true` : sql`s.archived = false`;
+export const listSongsWithVersionsPaginated = async (options: { limit?: number; offset?: number; excludeIds?: string[]; maxVersions?: number; includeArchived?: boolean; viewer?: DraftViewer } = {}): Promise<PaginatedSongsResult> => {
+  const { limit, offset = 0, excludeIds = [], maxVersions, includeArchived = false, viewer = null } = options;
+  const archivedFilter = includeArchived ? visibleDraftsFilter(viewer) : sql`s.archived = false and ${visibleDraftsFilter(viewer)}`;
   // Get total count first
   const countResult = await sql`
     select count(*)::int as total from songs s where ${archivedFilter}
@@ -300,6 +310,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
         s.created_by as song_created_by,
         s.created_at as song_created_at,
         s.archived as song_archived,
+        s.draft as song_draft,
         s.tags as song_tags,
         max(v.created_at) as latest_version_at,
         (count(v.id) = 1 and bool_and(v.label = 'README.md')) as only_readme
@@ -316,6 +327,7 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
       rs.song_created_by,
       rs.song_created_at,
       rs.song_archived,
+      rs.song_draft,
       rs.song_tags,
       v.id as version_id,
       v.label,
@@ -352,12 +364,12 @@ export const listSongsWithVersionsPaginated = async (options: { limit?: number; 
   return { songs, total, hasMore: loadedCount < total };
 };
 
-export const listSongsWithAllVersions = async (): Promise<SongWithVersions[]> => {
+export const listSongsWithAllVersions = async (viewer: DraftViewer = null): Promise<SongWithVersions[]> => {
   const rows = await sql`
     select ${songVersionJoinColumns()}
     from songs s
     left join song_versions v on v.song_id = s.id and v.archived = false
-    where s.archived = false
+    where s.archived = false and ${visibleDraftsFilter(viewer)}
     order by s.title asc, v.created_at desc nulls last
   `;
   return groupSongVersionRows(rows as SongVersionQueryRow[]);
@@ -379,11 +391,28 @@ export const getSongWithVersions = async (songId: string): Promise<SongWithVersi
   return groupSongVersionRows(typedRows)[0];
 };
 
-export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song']): Promise<SongRecord> => {
+/** Songs `username` created or added a file to, drafts included, most recently changed first. */
+export const listSongsTouchedBy = async (username: string): Promise<SongWithVersions[]> => {
   const rows = await sql`
-    insert into songs (title, created_by, tags)
-    values (${title}, ${createdBy ?? null}, ${tags}::text[])
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    with latest_per_label as (
+      ${latestVersionPerLabelCte()}
+    )
+    select ${songVersionJoinColumns()}
+    from songs s
+    left join latest_per_label v on v.song_id = s.id
+    where s.archived = false
+      and (s.created_by = ${username} or exists (select 1 from song_versions sv where sv.song_id = s.id and sv.created_by = ${username}))
+    order by v.created_at desc nulls last
+  `;
+  // Grouping keeps each song where its first (newest) row was.
+  return groupSongVersionRows(rows as SongVersionQueryRow[]);
+};
+
+export const createSong = async (title: string, createdBy?: string | null, tags: string[] = ['song'], draft = false): Promise<SongRecord> => {
+  const rows = await sql`
+    insert into songs (title, created_by, tags, draft)
+    values (${title}, ${createdBy ?? null}, ${tags}::text[], ${draft})
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   return (rows as SongRowResult[])[0];
 };
@@ -688,13 +717,15 @@ const versionOptionColumns = () => sql`
   s.tags
 `;
 
-export const listAllVersionsWithSongTitles = async () => {
+// Also keeps a draft song's files that a program's latest version uses, so the program can still show them.
+export const listAllVersionsWithSongTitles = async (viewer: DraftViewer = null) => {
   const rows = await sql`
     select ${versionOptionColumns()}
     from song_versions v
     join songs s on s.id = v.song_id
     where v.archived = false
       and s.archived = false
+      and (${visibleDraftsFilter(viewer)} or v.id in (select unnest(lv.element_ids) from (${latestProgramVersionCte()}) lv where lv.archived = false))
     order by s.title asc, v.label asc
   `;
   return rows as VersionOptionRecord[];
@@ -733,7 +764,7 @@ export const updateSongTags = async (songId: string, tags: string[]): Promise<So
     update songs
     set tags = ${tags}::text[]
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -748,7 +779,7 @@ export const addSongTags = async (songId: string, newTags: string[]): Promise<So
     update songs
     set tags = (select array_agg(distinct elem) from unnest(coalesce(tags, array[]::text[]) || ${newTags}::text[]) as elem)
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -759,7 +790,7 @@ export const addSongTags = async (songId: string, newTags: string[]): Promise<So
 
 export const getSongById = async (songId: string): Promise<SongRecord | null> => {
   const rows = await sql`
-    select id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    select id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
     from songs where id = ${songId}
   `;
   const typedRows = rows as SongRowResult[];
@@ -771,7 +802,21 @@ export const updateSongTitle = async (songId: string, title: string): Promise<So
     update songs
     set title = ${title}
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
+  `;
+  const typedRows = rows as SongRowResult[];
+  if (typedRows.length === 0) {
+    throw new Error(`Song ${songId} not found`);
+  }
+  return typedRows[0];
+};
+
+export const setSongDraft = async (songId: string, draft: boolean): Promise<SongRecord> => {
+  const rows = await sql`
+    update songs
+    set draft = ${draft}
+    where id = ${songId}
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -785,7 +830,7 @@ export const archiveSong = async (songId: string, archived: boolean): Promise<So
     update songs
     set archived = ${archived}
     where id = ${songId}
-    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, tags
+    returning id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
   `;
   const typedRows = rows as SongRowResult[];
   if (typedRows.length === 0) {
@@ -813,9 +858,11 @@ type ChangelogOptions = {
   excludeUsername?: string;
   limit?: number;
   offset?: number;
+  viewer?: DraftViewer;
 };
 
-export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
+// A song's own history is shown to whoever can open it; the site-wide changelog leaves out drafts the viewer can't see.
+export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset, viewer = null }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
   const rows = await sql`
     select
       v.id,
@@ -831,7 +878,7 @@ export const listVersionsForChangelog = async ({ songId, filename, username, exc
     join songs s on s.id = v.song_id
     left join song_versions prev on prev.id = v.previous_version_id
     where v.archived = false and s.archived = false
-      ${songId ? sql`and v.song_id = ${songId}` : sql``}
+      ${songId ? sql`and v.song_id = ${songId}` : sql`and ${visibleDraftsFilter(viewer)}`}
       ${filename ? sql`and v.label = ${filename}` : sql``}
       ${username ? sql`and v.created_by = ${username}` : sql``}
       ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}

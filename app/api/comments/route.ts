@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
-import { getSessionUserId } from '@/lib/session';
+import { getSessionUser, getSessionUserId } from '@/lib/session';
+import { visibleDraftsFilter } from '@/lib/songsRepository';
 import { createComment, getSongComments, InvalidProgramError } from '@/lib/commentsRepository';
 
 export async function GET(request: NextRequest) {
@@ -9,7 +10,7 @@ export async function GET(request: NextRequest) {
     const songId = searchParams.get('songId');
     const songIds = searchParams.get('songIds');
 
-    // Return all comments if no query parameters provided
+    // Return all comments if no query parameters provided, leaving out drafts the viewer can't see listed
     if (!songId && !songIds) {
       const result = await sql`
         SELECT 
@@ -23,7 +24,7 @@ export async function GET(request: NextRequest) {
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
         JOIN songs s ON sv.song_id = s.id
-        WHERE sv.archived = false AND s.archived = false
+        WHERE sv.archived = false AND s.archived = false AND ${visibleDraftsFilter(await getSessionUser(request))}
         ORDER BY c.created_at DESC
       `;
 

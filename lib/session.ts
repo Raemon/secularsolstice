@@ -1,5 +1,6 @@
 import { createHmac, timingSafeEqual } from 'crypto';
 import { NextResponse } from 'next/server';
+import { cookies } from 'next/headers';
 import sql from '@/lib/db';
 import { UUID } from '@/lib/uuid';
 
@@ -64,6 +65,12 @@ export const getSessionUser = async (request: Request): Promise<SessionUser | nu
   const cookies = request.headers.get('cookie')?.split(';') ?? [];
   const prefix = `${SESSION_COOKIE}=`;
   const token = cookies.map(c => c.trim()).find(c => c.startsWith(prefix))?.slice(prefix.length);
+  return token ? readToken(token, 'session') : null;
+};
+
+/** The logged-in user, for server components (which have no Request). */
+export const getSessionUserFromCookies = async (): Promise<SessionUser | null> => {
+  const token = (await cookies()).get(SESSION_COOKIE)?.value;
   return token ? readToken(token, 'session') : null;
 };
 

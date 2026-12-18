@@ -74,7 +74,10 @@ const useProgramsState = (initialPrograms: Program[]) => {
       await Promise.allSettled(Object.values(saveQueue.current));
       const isNewest = startProgramsChange();
       const writesBefore = localWriteCount.current;
-      const data = await fetchList<Program>('/api/programs?includeArchived=1', 'programs').catch((err) => console.error('Failed to load programs:', err));
+      // The open program is asked for by id, so a draft opened by its link is included.
+      const { programId } = parseProgramPath(window.location.pathname);
+      const query = new URLSearchParams({ includeArchived: '1', ...(programId && { programId }) });
+      const data = await fetchList<Program>(`/api/programs?${query}`, 'programs').catch((err) => console.error('Failed to load programs:', err));
       if (data && isNewest()) return commit(keepUnchanged(programsRef.current, data));
       if (!data || localWriteCount.current === writesBefore) return;
     }

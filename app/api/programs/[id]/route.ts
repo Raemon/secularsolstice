@@ -59,18 +59,22 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Program is locked'}, {status: 403});
     }
 
-    // If program is locked and user CAN modify it, only allow changing the locked and archived fields
+    // If program is locked and user CAN modify it, only allow changing the locked, archived and draft fields
     if (existingProgram.locked && canModify) {
-      const allowedKeys = ['locked', 'archived', 'userId'];
+      const allowedKeys = ['locked', 'archived', 'draft', 'userId'];
       const hasDisallowedKeys = Object.keys(body).some(key => !allowedKeys.includes(key));
       if (hasDisallowedKeys) {
-        return NextResponse.json({error: 'Can only change locked or archived status on a locked program'}, {status: 403});
+        return NextResponse.json({error: 'Can only change locked, archived or draft status on a locked program'}, {status: 403});
       }
     }
 
     // Locking makes the locker the owner, so it takes a real account: anyone can get a guest session
     if (body.locked === true && !existingProgram.locked && !canLogIn(verifiedUser)) {
       return NextResponse.json({error: 'Sign in with a password or Google to lock a program'}, {status: 401});
+    }
+
+    if ('draft' in body && body.draft !== existingProgram.draft && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
+      return NextResponse.json({error: 'Only the creator or an admin can change whether a program is a draft'}, {status: 403});
     }
 
     if ('archived' in body && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
@@ -86,7 +90,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'programDate must be a year (YYYY) or a date (YYYY-MM-DD)'}, {status: 400});
     }
 
-    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
+    const updates: Parameters<typeof updateProgram>[1] = {};
     if ('title' in body) updates.title = body.title;
     if ('printProgramForeword' in body) updates.printProgramForeword = body.printProgramForeword;
     if ('printProgramEpitaph' in body) updates.printProgramEpitaph = body.printProgramEpitaph;
@@ -95,6 +99,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     if ('isSubprogram' in body) updates.isSubprogram = body.isSubprogram === true;
     if ('locked' in body) updates.locked = body.locked === true;
     if ('archived' in body) updates.archived = body.archived === true;
+    if ('draft' in body) updates.draft = body.draft === true;
     if ('createdBy' in body) updates.createdBy = body.createdBy;
     const program = await updateProgram(id, updates, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
     return NextResponse.json({program});

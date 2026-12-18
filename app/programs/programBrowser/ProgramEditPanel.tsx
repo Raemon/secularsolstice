@@ -54,6 +54,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const [isSubprogram, setIsSubprogram] = useState(program.isSubprogram);
   const [locked, setLocked] = useState(program.locked);
   const [archived, setArchived] = useState(program.archived);
+  const [draft, setDraft] = useState(program.draft);
   const [createdBy, setCreatedBy] = useState(program.createdBy || '');
   const [saving, setSaving] = useState(false);
 
@@ -68,7 +69,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
     try {
       let body: Partial<Program>;
       if (program.locked && canToggleLock) {
-        body = { locked, archived };
+        body = { locked, archived, draft };
       } else {
         body = {
           title,
@@ -78,7 +79,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
           videoUrl: videoUrl || null,
           isSubprogram,
         };
-        if (canToggleLock) Object.assign(body, { locked, archived });
+        if (canToggleLock) Object.assign(body, { locked, archived, draft });
         if (isAdmin) body.createdBy = createdBy || null;
       }
       await patchProgram(programId, body);
@@ -133,6 +134,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${fieldsDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => !fieldsDisabled && setIsSubprogram(!isSubprogram)}>
           <input type="checkbox" checked={isSubprogram} readOnly />
           <span>Mark as subprogram (hidden from main dropdown)</span>
+        </div>
+        <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setDraft(!draft)}>
+          <input type="checkbox" checked={draft} readOnly disabled={!canToggleLock} />
+          <span>Draft (only you and admins see it listed; only the creator or an admin can change this)</span>
         </div>
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${canToggleLock ? 'cursor-pointer' : 'opacity-50 cursor-not-allowed'}`} onClick={() => canToggleLock && setLocked(!locked)}>
           <input type="checkbox" checked={locked} readOnly disabled={!canToggleLock} />

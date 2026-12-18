@@ -3,6 +3,7 @@ import Link from 'next/link';
 import MyTooltip from '@/app/components/Tooltip';
 import useIsClient from '@/app/hooks/useIsClient';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
+import DraftBadge from '@/app/components/DraftBadge';
 import type { Program } from './types';
 
 const formatDate = (dateStr: string) => {
@@ -28,6 +29,7 @@ const ProgramItem = ({program, linkPrefix = '/programs', href: hrefOverride}: Pr
       <Link href={href} className="flex-1 text-xl leading-[1.3] font-georgia text-white hover:text-gray-300">
         {program.title}
       </Link>
+      {program.draft && <DraftBadge />}
       {program.createdAt && (
         <MyTooltip content={<div>{isClient && formatDate(program.createdAt)}{program.createdBy && ` - ${program.createdBy}`}</div>} placement="left">
           <span className="text-gray-400 text-2xs tabular-nums">{formatRelativeTimestamp(program.createdAt)}</span>

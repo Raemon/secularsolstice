@@ -1,4 +1,5 @@
 import sql from './db';
+import { ALL_DRAFTS, visibleToViewerSql, type DraftViewer } from './drafts';
 
 // Reusable CTE for getting the latest version per program based on created_at
 export const latestProgramVersionCte = () => sql`
@@ -7,8 +8,8 @@ export const latestProgramVersionCte = () => sql`
   order by program_id, created_at desc
 `;
 
-const programVersionInsertColumns = sql`program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, created_by`;
-const programReturningColumns = sql`program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked`;
+const programVersionInsertColumns = sql`program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, draft, created_by`;
+const programReturningColumns = sql`program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, draft`;
 
 export type ProgramRow = {
   id: string;
@@ -24,6 +25,7 @@ export type ProgramRow = {
   print_program_epitaph: string | null;
   program_date: string | null;
   locked: boolean;
+  draft: boolean;
 };
 
 export type ProgramRecord = {
@@ -40,6 +42,7 @@ export type ProgramRecord = {
   printProgramEpitaph: string | null;
   programDate: string | null;
   locked: boolean;
+  draft: boolean;
 };
 
 export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
@@ -56,22 +59,45 @@ export const mapProgramRow = (row: ProgramRow): ProgramRecord => ({
   printProgramEpitaph: row.print_program_epitaph,
   programDate: row.program_date,
   locked: row.locked,
+  draft: row.draft,
 });
 
+// Drafts the viewer can't see (see lib/drafts) are left out, so a list for a logged-out visitor has no drafts.
+const visibleDraftsFilter = (viewer: DraftViewer) => visibleToViewerSql(viewer, sql`lv.draft`, sql`p.created_by`, sql`lv.created_by`);
+
 // Archived programs are left out unless asked for: lists that include them hide them behind "Show archived".
-export const listPrograms = async ({ includeArchived = false } = {}): Promise<ProgramRecord[]> => {
+// `touchedBy` keeps only the programs that username created or changed at least once.
+export const listPrograms = async ({ includeArchived = false, viewer = null, touchedBy }: { includeArchived?: boolean; viewer?: DraftViewer; touchedBy?: string } = {}): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, lv.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
     from programs p
     join latest_versions lv on lv.program_id = p.id
-    ${includeArchived ? sql`` : sql`where lv.archived = false`}
+    where ${visibleDraftsFilter(viewer)} ${includeArchived ? sql`` : sql`and lv.archived = false`}
+      ${touchedBy ? sql`and (p.created_by = ${touchedBy} or exists (select 1 from program_versions pv where pv.program_id = p.id and pv.created_by = ${touchedBy}))` : sql``}
     order by lv.created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);
 };
 
-export const createProgram = async (title: string, createdBy?: string | null, isSubprogram?: boolean, locked?: boolean, createdAt?: string, dbCreatedAt?: Date): Promise<ProgramRecord> => {
+/** The programs for the viewer's program pages: those they may see listed, every subprogram of those (a published program
+ *  may hold a draft subprogram), and the tree of `openProgramId`, so a draft opened by its link still shows. */
+export const listProgramsForViewer = async ({ includeArchived = false, viewer = null, openProgramId }: { includeArchived?: boolean; viewer?: DraftViewer; openProgramId?: string | null } = {}): Promise<ProgramRecord[]> => {
+  const [all, visible] = await Promise.all([listPrograms({ includeArchived, viewer: ALL_DRAFTS }), listPrograms({ includeArchived, viewer })]);
+  const byId = new Map(all.map((p) => [p.id, p]));
+  const keep = new Set<string>();
+  const pending = [...visible.map((p) => p.id), ...(openProgramId ? [openProgramId] : [])];
+  while (pending.length) {
+    const id = pending.pop()!;
+    const program = byId.get(id);
+    if (!program || keep.has(id)) continue;
+    keep.add(id);
+    pending.push(...program.programIds);
+  }
+  return all.filter((p) => keep.has(p.id));
+};
+
+export const createProgram = async (title: string, createdBy?: string | null, { isSubprogram = false, draft = false, createdAt, dbCreatedAt }: { isSubprogram?: boolean; draft?: boolean; createdAt?: string; dbCreatedAt?: Date } = {}): Promise<ProgramRecord> => {
   // dbCreatedAt only applies to programs.db_created_at when createdAt is given too.
   const programRows = await sql`
     insert into programs (created_by, created_at, db_created_at)
@@ -82,8 +108,8 @@ export const createProgram = async (title: string, createdBy?: string | null, is
   const programCreatedAt = (programRows as { id: string; created_at: string }[])[0].created_at;
   const versionCreatedAt = createdAt ?? programCreatedAt;
   await sql`
-    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, created_at, created_by, db_created_at)
-    values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram ?? false}, ${locked ?? false}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
+    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, locked, draft, created_at, created_by, db_created_at)
+    values (${programId}, ${title}, ${[] as string[]}, ${[] as string[]}, false, ${isSubprogram}, false, ${draft}, ${versionCreatedAt}, ${createdBy ?? null}, ${dbCreatedAt ? sql`${dbCreatedAt}` : sql`now()`})
   `;
   // Return the program with its version data
   return {
@@ -94,19 +120,20 @@ export const createProgram = async (title: string, createdBy?: string | null, is
     createdBy: createdBy ?? null,
     createdAt: versionCreatedAt,
     archived: false,
-    isSubprogram: isSubprogram ?? false,
+    isSubprogram,
     videoUrl: null,
     printProgramForeword: null,
     printProgramEpitaph: null,
     programDate: null,
-    locked: locked ?? false,
+    locked: false,
+    draft,
   };
 };
 
 export const getProgramById = async (programId: string): Promise<ProgramRecord | null> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
@@ -121,7 +148,7 @@ export const getProgramById = async (programId: string): Promise<ProgramRecord |
 export const getProgramByTitle = async (title: string): Promise<ProgramRecord | null> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked
+    select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where LOWER(lv.title) = LOWER(${title}) and lv.archived = false
@@ -139,7 +166,7 @@ export const updateProgramElementIds = async (programId: string, elementIds: str
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     insert into program_versions (${programVersionInsertColumns})
-    select lv.program_id, lv.title, ${elementIds}::uuid[], ${programIds}::uuid[], lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, ${createdBy ?? null}::text
+    select lv.program_id, lv.title, ${elementIds}::uuid[], ${programIds}::uuid[], lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft, ${createdBy ?? null}::text
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
@@ -156,7 +183,7 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     insert into program_versions (${programVersionInsertColumns})
-    select lv.program_id, lv.title, lv.element_ids, lv.program_ids, lv.archived, lv.is_subprogram, ${videoUrl}, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, ${createdBy ?? null}::text
+    select lv.program_id, lv.title, lv.element_ids, lv.program_ids, lv.archived, lv.is_subprogram, ${videoUrl}, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft, ${createdBy ?? null}::text
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
@@ -169,12 +196,12 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
 };
 
 // Copies an old version's contents forward as the newest version; nothing is overwritten.
-// Lock and archive status stay as they are now: those are separate, owner-only toggles.
+// Lock, archive and draft status stay as they are now: those are separate, owner-only toggles.
 export const restoreProgramVersion = async (programId: string, programVersionId: string, createdBy?: string | null): Promise<ProgramRecord> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
     insert into program_versions (${programVersionInsertColumns})
-    select old.program_id, old.title, old.element_ids, old.program_ids, lv.archived, old.is_subprogram, old.video_url, old.print_program_foreword, old.print_program_epitaph, old.program_date, lv.locked, ${createdBy ?? null}::text
+    select old.program_id, old.title, old.element_ids, old.program_ids, lv.archived, old.is_subprogram, old.video_url, old.print_program_foreword, old.print_program_epitaph, old.program_date, lv.locked, lv.draft, ${createdBy ?? null}::text
     from program_versions old
     join latest_versions lv on lv.program_id = old.program_id
     where old.id = ${programVersionId} and old.program_id = ${programId}
@@ -186,11 +213,11 @@ export const restoreProgramVersion = async (programId: string, programVersionId:
   return mapProgramRow((rows as ProgramRow[])[0]);
 };
 
-export const getProgramsContainingVersion = async (versionId: string): Promise<ProgramRecord[]> => {
+export const getProgramsContainingVersion = async (versionId: string, viewer: DraftViewer = null): Promise<ProgramRecord[]> => {
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()}),
     programs_with_versions as (
-      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked
+      select p.id, lv.title, lv.element_ids, lv.program_ids, lv.created_by, p.created_at, lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, lv.draft, p.created_by as program_created_by
       from programs p
       join latest_versions lv on lv.program_id = p.id
       where lv.archived = false
@@ -207,15 +234,18 @@ export const getProgramsContainingVersion = async (versionId: string): Promise<P
       from programs_with_versions pv
       where exists (select 1 from direct_programs dp where dp.is_subprogram = true and dp.id = ANY(pv.program_ids))
     )
-    select * from non_subprogram_direct
-    union
-    select * from parent_programs
+    select * from (
+      select * from non_subprogram_direct
+      union
+      select * from parent_programs
+    ) found
+    where ${visibleToViewerSql(viewer, sql`found.draft`, sql`found.created_by`, sql`found.program_created_by`)}
     order by created_at desc
   `;
   return (rows as ProgramRow[]).map(mapProgramRow);
 };
 
-export const updateProgram = async (programId: string, updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null}, versionCreatedBy?: string | null): Promise<ProgramRecord> => {
+export const updateProgram = async (programId: string, updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; draft?: boolean; createdBy?: string | null}, versionCreatedBy?: string | null): Promise<ProgramRecord> => {
   // Use undefined-aware update logic: undefined means "keep existing", null means "set to null"
   const hasTitle = updates.title !== undefined;
   const hasForeword = updates.printProgramForeword !== undefined;
@@ -225,6 +255,7 @@ export const updateProgram = async (programId: string, updates: {title?: string;
   const hasIsSubprogram = updates.isSubprogram !== undefined;
   const hasLocked = updates.locked !== undefined;
   const hasArchived = updates.archived !== undefined;
+  const hasDraft = updates.draft !== undefined;
   const hasCreatedBy = updates.createdBy !== undefined;
   // Single INSERT...SELECT with conditional updates
   const rows = await sql`
@@ -240,6 +271,7 @@ export const updateProgram = async (programId: string, updates: {title?: string;
       case when ${hasEpitaph} then ${updates.printProgramEpitaph ?? null} else lv.print_program_epitaph end,
       case when ${hasProgramDate} then ${updates.programDate ?? null} else lv.program_date end,
       case when ${hasLocked} then ${updates.locked ?? false} else lv.locked end,
+      case when ${hasDraft} then ${updates.draft ?? false} else lv.draft end,
       coalesce(${versionCreatedBy ?? null}::text, case when ${hasCreatedBy} then ${updates.createdBy ?? null} else lv.created_by end)
     from programs p
     join latest_versions lv on lv.program_id = p.id
@@ -281,6 +313,7 @@ export type ProgramChangelogVersionRecord = {
 };
 
 type ProgramChangelogOptions = {
+  viewer?: DraftViewer;
   programId?: string;
   username?: string;
   excludeUsername?: string;
@@ -288,9 +321,16 @@ type ProgramChangelogOptions = {
   offset?: number;
 };
 
-export const listProgramVersionsForChangelog = async ({ programId, username, excludeUsername, limit, offset }: ProgramChangelogOptions = {}): Promise<ProgramChangelogVersionRecord[]> => {
+// A program's own history is shown to whoever can open it; the site-wide changelog leaves out drafts the viewer can't see.
+export const listProgramVersionsForChangelog = async ({ programId, username, excludeUsername, limit, offset, viewer = null }: ProgramChangelogOptions = {}): Promise<ProgramChangelogVersionRecord[]> => {
   const rows = await sql`
-    with versions_with_prev as (
+    with latest_versions as (${latestProgramVersionCte()}),
+    visible_programs as (
+      select p.id from programs p
+      join latest_versions lv on lv.program_id = p.id
+      where ${visibleDraftsFilter(viewer)}
+    ),
+    versions_with_prev as (
       select
         v.id,
         v.program_id,
@@ -349,7 +389,7 @@ export const listProgramVersionsForChangelog = async ({ programId, username, exc
       vp.created_at as "createdAt"
     from versions_with_prev vp
     where 1=1
-      ${programId ? sql`and vp.program_id = ${programId}` : sql``}
+      ${programId ? sql`and vp.program_id = ${programId}` : sql`and vp.program_id in (select id from visible_programs)`}
       ${username ? sql`and vp.created_by = ${username}` : sql``}
       ${excludeUsername ? sql`and vp.created_by != ${excludeUsername}` : sql``}
     order by vp.created_at desc

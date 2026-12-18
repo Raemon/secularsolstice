@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import VersionDetail from './VersionDetail';
 import SongPageLayout from './SongPageLayout';
@@ -53,14 +53,32 @@ const NewVersion = ({ song }: { song: Song }) => {
   );
 };
 
+// A song missing from the list (someone else's draft, opened by its link) is fetched on its own.
+const useUnlistedSong = (songId: string, listed: boolean, listLoaded: boolean): Song | null | undefined => {
+  const [fetched, setFetched] = useState<{ id: string; song: Song | null } | null>(null);
+  const wanted = !listed && listLoaded;
+  useEffect(() => {
+    if (!wanted) return;
+    let cancelled = false;
+    fetch(`/api/songs/${songId}`)
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data: { song?: Song } | null) => { if (!cancelled) setFetched({ id: songId, song: data?.song ?? null }); })
+      .catch(() => { if (!cancelled) setFetched({ id: songId, song: null }); });
+    return () => { cancelled = true; };
+  }, [songId, wanted]);
+  return fetched?.id === songId ? fetched.song : undefined;
+};
+
 // /songs/<id>: the README (or newest file) selected, from the song list already
 // in memory so it appears without a round trip. `?new=1` shows the new-version form.
 const SongOnlyDetail = ({ songId }: { songId: string }) => {
-  const { songs, loading, loadingMore } = useSongs();
+  const { songs, loading, loadingMore, refetch } = useSongs();
   const isNew = useSearchParams().get('new') !== null;
-  const song = songs.find(s => s.id === songId);
+  const listedSong = songs.find(s => s.id === songId);
+  const unlistedSong = useUnlistedSong(songId, Boolean(listedSong), !loading && !loadingMore);
+  const song = listedSong ?? unlistedSong ?? undefined;
 
-  if (!song) return <SongNotLoaded stillLoading={loading || loadingMore} />;
+  if (!song) return <SongNotLoaded stillLoading={loading || loadingMore || (!listedSong && unlistedSong === undefined)} />;
   if (isNew) return <NewVersion song={song} />;
 
   const version = defaultVersion(song.versions);
@@ -68,11 +86,11 @@ const SongOnlyDetail = ({ songId }: { songId: string }) => {
     return (
       <SongPageLayout songId={song.id} title={song.title} createdBy={song.createdBy} nav={<SongVersionsNav songId={song.id} versions={[]} />}>
         <p className="mt-16 text-gray-400 text-sm">No versions yet.</p>
-        <SongTagsSection songId={song.id} tags={song.tags} />
+        <SongTagsSection songId={song.id} tags={song.tags} draft={song.draft} createdBy={song.createdBy} onDraftChange={refetch} />
       </SongPageLayout>
     );
   }
-  return <VersionDetail key={version.id} version={version} previousVersions={[]} />;
+  return <VersionDetail key={version.id} version={version} previousVersions={[]} song={listedSong ? undefined : song} />;
 };
 
 export default SongOnlyDetail;
