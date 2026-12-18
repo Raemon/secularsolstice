@@ -10,7 +10,7 @@ export const FeedbackProgramList = () => {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [sortOption, setSortOption] = useState<ProgramSortOption>('recently-updated');
+  const [sortOption, setSortOption] = useState<ProgramSortOption>('recently-performed');
   const sortedPrograms = useMemo(() => sortPrograms(programs, sortOption), [programs, sortOption]);
 
   const loadPrograms = useCallback(async () => {
