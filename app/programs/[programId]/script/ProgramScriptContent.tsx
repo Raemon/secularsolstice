@@ -105,7 +105,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
         </div>
       </div>
       <div ref={inlineTocRef} className="hidden lg:block print:block font-georgia border-y border-white/15 pt-6 print:border-0 print-toc-container">
-        <TableOfContents entries={tocEntries} />
+        <TableOfContents entries={tocEntries} variant="centered" />
       </div>
     </>
   );
@@ -226,7 +226,7 @@ const ProgramScriptContent = ({ programId, entries }: ProgramScriptContentProps)
         inert={!isPastInlineToc}
         className={`hidden lg:block print:hidden lg:max-w-xs px-4 font-georgia script-toc ${isPastInlineToc ? 'opacity-100' : 'opacity-0'}`}
       >
-        <TableOfContents entries={filteredEntries} />
+        <TableOfContents entries={filteredEntries} variant="sidebar" />
       </div>
       <div className="w-full min-w-0 lg:max-w-2xl px-4 py-6 sm:p-8 font-georgia print-content-container flex flex-col gap-8 [&_[id]]:scroll-mt-16 lg:[&_[id]]:scroll-mt-4">
         {programEntry && (

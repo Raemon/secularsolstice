@@ -8,9 +8,12 @@ import type { Entry } from './scriptEntries';
 type TableOfContentsProps = {
   entries: Entry[];
   onNavigate?: () => void;
+  // 'centered': the inline desktop TOC, centered as a block with centered section titles.
+  // 'sidebar': the fixed desktop sidebar, at 0.8x the normal text size.
+  variant?: 'default' | 'centered' | 'sidebar';
 };
 
-export const TableOfContents = ({ entries, onNavigate }: TableOfContentsProps) => {
+export const TableOfContents = ({ entries, onNavigate, variant = 'default' }: TableOfContentsProps) => {
   const router = useRouter();
 
   const handleClick = (e: React.MouseEvent<HTMLAnchorElement>, targetId: string, itemType: 'program' | 'song') => {
@@ -30,16 +33,19 @@ export const TableOfContents = ({ entries, onNavigate }: TableOfContentsProps) =
     }
   };
 
+  const headingSize = variant === 'sidebar' ? 'text-2xl' : 'text-2xl lg:text-3xl print:text-3xl';
+  const songSize = variant === 'sidebar' ? 'text-[0.9rem]' : 'text-lg';
+
   return (
     <div className="mb-8">
-      <div className="space-y-1 [&>a:first-child]:mt-0 [&>a:first-child]:pt-0">
+      <div className={`${variant === 'centered' ? 'w-fit max-w-full mx-auto' : ''} space-y-1 [&>a:first-child]:mt-0 [&>a:first-child]:pt-0`}>
         {entries.map((entry) => (
           <React.Fragment key={`toc-${entry.type === 'version' ? entry.version.id : entry.program.id}`}>
             {(entry.type === 'program' || entry.type === 'programHeading') && (
               <a 
                 href={`#program-${entry.program.id}`}
                 onClick={(e) => handleClick(e, entry.program.id, 'program')}
-                className="block pt-4 mt-4 mb-1 leading-tight text-2xl lg:text-3xl print:text-3xl hover:underline cursor-pointer"
+                className={`block pt-4 mt-4 mb-1 leading-tight ${headingSize} ${variant === 'centered' ? 'text-center' : ''} hover:underline cursor-pointer`}
               >
                 {entry.program.title}
               </a>
@@ -48,7 +54,7 @@ export const TableOfContents = ({ entries, onNavigate }: TableOfContentsProps) =
               <a 
                 href={`#song-${entry.version.id}`}
                 onClick={(e) => handleClick(e, entry.version.id, 'song')}
-                className={`block py-1 lg:py-0.5 hover:underline text-lg leading-[1.4] cursor-pointer ${entry.version.tags?.includes('speech') ? 'italic' : ''}`}
+                className={`block py-1 lg:py-0.5 hover:underline ${songSize} leading-[1.4] cursor-pointer ${entry.version.tags?.includes('speech') ? 'italic' : ''}`}
               >
                 {entry.version.songTitle}
               </a>
