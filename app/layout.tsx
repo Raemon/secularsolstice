@@ -31,6 +31,8 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.jpg",
   },
+  // Points AI agents at their instructions
+  alternates: { types: { 'text/plain': '/llms.txt' } },
 };
 
 export default function RootLayout({
@@ -39,10 +41,9 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable} antialiased bg-[#11101b] text-gray-100`}
-      >
+    // Font variables on <html>, so globals.css can build --font-monospace from them at :root
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable}`}>
+      <body className="antialiased bg-[#11101b] text-gray-100">
         <WebGPUPolyfill />
         <UserProvider>
           <ConditionalHeader />

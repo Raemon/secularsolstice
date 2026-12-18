@@ -9,22 +9,8 @@ import Link from 'next/link';
 import { useUser } from '../contexts/UserContext';
 import { useProgram, useProgramData } from '../programs/ProgramDataProvider';
 import useProgramFullVersions from '../hooks/useProgramFullVersions';
-
-type Comment = {
-  id: string;
-  version_id: string;
-  content: string;
-  user_id: string | null;
-  created_at: string;
-};
-
-type Vote = {
-  version_id: string;
-  weight: number;
-  type: string;
-  category: string;
-  created_at: string;
-};
+import { collectProgramIds } from '../programs/programTree';
+import type { FeedbackComment as Comment, FeedbackVote as Vote } from './types';
 
 type SimpleProgramProps = {
   initialProgramId: string;
@@ -117,6 +103,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                     <FeedbackItem
                       key={elementId}
                       version={version}
+                      content={fullVersions[elementId]?.content || ''}
                       index={index}
                       onClick={() => setSelectedVersionId(elementId)}
                       isSelected={selectedVersionId === elementId}
@@ -130,7 +117,7 @@ export const ProgramFeedback = ({ initialProgramId }: SimpleProgramProps) => {
                 })}
               </>
             )}
-            {selectedProgram?.programIds.map((subProgramId) => {
+            {collectProgramIds(selectedProgramId, programMap).slice(1).map((subProgramId) => {
               const subProgram = programMap[subProgramId];
               if (!subProgram) return null;
               return (

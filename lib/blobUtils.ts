@@ -1,3 +1,5 @@
+import { NextResponse } from 'next/server';
+import { put } from '@vercel/blob';
 import sql from '@/lib/db';
 import { latestProgramVersionCte } from '@/lib/programsRepository';
 
@@ -19,6 +21,15 @@ export const getProgramBlobPrefix = async (programId: string): Promise<string> =
   `;
   const title = programs[0]?.title;
   return title ? `${slugify(title)}-${programId}` : `program-${programId}`;
+};
+
+export const blobTokenError = (): NextResponse | null =>
+  process.env.BLOB_READ_WRITE_TOKEN ? null : NextResponse.json({ error: 'Blob storage token not configured' }, { status: 500 });
+
+/** Call blobTokenError first. Returns the public URL. */
+export const putPublicBlob = async (pathname: string, file: File): Promise<string> => {
+  const blob = await put(pathname, Buffer.from(await file.arrayBuffer()), { access: 'public', contentType: file.type, token: process.env.BLOB_READ_WRITE_TOKEN });
+  return blob.url;
 };
 
 /** Uploads go to Vercel Blob. The server later fetches a version's blobUrl, so it must not point anywhere else. */

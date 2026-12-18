@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import useFindShortcut from '@/app/hooks/useFindShortcut';
 import { useUser } from '@/app/contexts/UserContext';
+import PageTitle from '../../components/PageTitle';
 
 interface User {
   id: string;
@@ -70,7 +71,7 @@ const AllUsersPage = () => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   if (users.length === 0) {
@@ -82,9 +83,9 @@ const AllUsersPage = () => {
   );
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>All Users ({users.length})</PageTitle>
       <div className="flex items-center gap-4 mb-6">
-        <h1 className="text-2xl font-bold">All Users ({users.length})</h1>
         <input
           ref={searchInputRef}
           type="text"

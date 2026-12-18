@@ -1,4 +1,5 @@
 import sql from './db';
+import { UUID } from './uuid';
 import { latestProgramVersionCte } from './programsRepository';
 import type { SongComment } from './commentTypes';
 
@@ -49,11 +50,9 @@ const programUsesVersion = async (programId: string, versionId: string): Promise
   return rows.length > 0;
 };
 
-const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 const validatedProgramId = async (versionId: string, programId: unknown): Promise<string | null> => {
   if (programId === undefined || programId === null || programId === '') return null;
-  if (typeof programId !== 'string' || !UUID_PATTERN.test(programId) || !(await programUsesVersion(programId, versionId))) {
+  if (typeof programId !== 'string' || !UUID.test(programId) || !(await programUsesVersion(programId, versionId))) {
     throw new InvalidProgramError('programId must be a program that uses this version');
   }
   return programId;

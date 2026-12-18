@@ -2,7 +2,7 @@
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { fetchJson, sendJson } from '@/lib/fetchJson';
+import { canFetchOwnApi, fetchList, sendJson } from '@/lib/fetchJson';
 import type { Program, VersionOption } from './types';
 import type { SongVersion } from '../songs/types';
 import { byId, collectProgramIds } from './programTree';
@@ -74,8 +74,8 @@ const useProgramsState = (initialPrograms: Program[]) => {
       await Promise.allSettled(Object.values(saveQueue.current));
       const isNewest = startProgramsChange();
       const writesBefore = localWriteCount.current;
-      const data = await fetchJson<{ programs: Program[] }>('/api/programs?includeArchived=1').catch((err) => console.error('Failed to load programs:', err));
-      if (data && isNewest()) return commit(keepUnchanged(programsRef.current, data.programs));
+      const data = await fetchList<Program>('/api/programs?includeArchived=1', 'programs').catch((err) => console.error('Failed to load programs:', err));
+      if (data && isNewest()) return commit(keepUnchanged(programsRef.current, data));
       if (!data || localWriteCount.current === writesBefore) return;
     }
   }, [startProgramsChange, commit]);
@@ -135,9 +135,9 @@ const useVersionsState = () => {
   const refreshVersions = useCallback(async () => {
     const isNewest = startVersionsChange();
     try {
-      const data = await fetchJson<{ versions: VersionOption[] }>('/api/song-versions');
+      const data = await fetchList<VersionOption>('/api/song-versions', 'versions');
       if (!isNewest()) return;
-      setVersions((prev) => keepUnchanged(prev ?? [], data.versions));
+      setVersions((prev) => keepUnchanged(prev ?? [], data));
       setVersionsError(null);
     } catch (err) {
       console.error('Failed to load song versions:', err);
@@ -187,7 +187,9 @@ const useProgramDataValue = (initialPrograms: Program[]) => {
   const { programs, refreshPrograms } = programsState;
   const { versions, refreshVersions } = versionsState;
 
+  // The page is server-rendered, so a sandboxed embed still shows the program; a doomed fetch would only show "Failed to fetch".
   const refreshAll = useCallback(() => {
+    if (!canFetchOwnApi()) return;
     void refreshPrograms();
     void refreshVersions();
   }, [refreshPrograms, refreshVersions]);

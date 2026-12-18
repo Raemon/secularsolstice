@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVersionsByIds, SongVersionRecord } from '@/lib/songsRepository';
+import { serverError } from '@/lib/apiErrors';
 
 export async function POST(request: Request) {
   try {
@@ -19,12 +20,7 @@ export async function POST(request: Request) {
     
     return NextResponse.json({ versions: versionsMap });
   } catch (error) {
-    console.error('Failed to load versions batch:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ 
-      error: 'Failed to load versions',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to load versions', error, { log: 'Failed to load versions batch' });
   }
 }
 

@@ -1,5 +1,6 @@
 import type { Program, VersionOption } from '../../types';
 import type { FullVersion } from '../../ProgramDataProvider';
+import { walkPrograms } from '../../programTree';
 
 export type Entry =
   | { type: 'program'; program: Program; level: number }
@@ -18,17 +19,12 @@ export const buildProgramEntries = (
     return option ? { ...version, songTitle: option.songTitle, tags: option.tags } : version;
   };
   const entries: Entry[] = [];
-  const visited = new Set<string>();
-  const visit = (program: Program, level: number) => {
-    if (visited.has(program.id)) return;
-    visited.add(program.id);
+  for (const { program, depth: level } of walkPrograms(root, programMap)) {
     entries.push({ type: level > 0 ? 'programHeading' : 'program', program, level });
     program.elementIds.forEach((id) => {
       const version = versions[id];
       if (version) entries.push({ type: 'version', version: withSongInfo(version), level: level + 1 });
     });
-    program.programIds.forEach((childId) => programMap[childId] && visit(programMap[childId], level + 1));
-  };
-  visit(root, 0);
+  }
   return entries;
 };

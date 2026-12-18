@@ -6,6 +6,7 @@ import SearchInput from './SearchInput';
 import SongItem from './SongItem';
 import type { Song } from './types';
 import { useSongs } from './SongsContext';
+import InlineListError from '../components/InlineListError';
 import SortDropdown, { LIST_SORT_CHOICES, type ListSortOption } from '../components/SortDropdown';
 import NewSongMenu from './NewSongMenu';
 import ShowArchivedButton from '../components/ShowArchivedButton';
@@ -89,8 +90,9 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
     return () => document.removeEventListener('keydown', handleKeyDown);
   }, [hasDetail, router]);
 
-  if (error) {
-    return <p className="text-red-600 px-4">Error: {error}</p>;
+  // A failed background refresh keeps the list already shown (e.g. the SSR seed).
+  if (error && songs.length === 0) {
+    return <p className="text-red-400 px-4">Error: {error}</p>;
   }
 
   if (loading) {
@@ -118,6 +120,7 @@ const SongsListPanel = ({ hasDetail }: { hasDetail: boolean }) => {
       ))}
       {!loadingMore && <ShowArchivedButton count={archivedCount} shown={showArchived} onToggle={() => setShowArchived(!showArchived)} className="px-3 sm:px-0 py-3" />}
       {loadingMore && <span className="text-xs text-gray-400 block px-3 py-2">loading...</span>}
+      <InlineListError error={error} className="px-3" />
     </div>
   );
 };

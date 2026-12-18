@@ -1,16 +1,7 @@
 import ChevronArrow from '@/app/components/ChevronArrow';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
+import { calculateDiff } from '@/app/changelog/diffUtils';
 import type { SongVersion } from './types';
-
-const calculateDiff = (content: string | null, previousContent: string | null) => {
-  const currentLength = content?.length ?? 0;
-  const previousLength = previousContent?.length ?? 0;
-  if (previousContent === null) {
-    return { added: currentLength, removed: 0 };
-  }
-  const diff = currentLength - previousLength;
-  return { added: Math.max(0, diff), removed: Math.max(0, -diff) };
-};
 
 const PreviousVersionsList = ({previousVersions, currentVersion, isExpanded, onToggle, onVersionClick}: {
   previousVersions: SongVersion[];

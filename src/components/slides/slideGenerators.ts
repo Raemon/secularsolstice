@@ -168,32 +168,3 @@ export const generateSlidesFromHtml = (
   }
 };
 
-/**
- * Generates slides from any content based on format
- */
-export const generateSlides = (
-  content: string,
-  config: SlideGenerationConfig = {}
-): Slide[] => {
-  const format = config.format || 'chordmark';
-
-  switch (format) {
-    case 'chordmark':
-      return generateSlidesFromChordmark(content, config);
-    case 'html':
-      return generateSlidesFromHtml(content, config);
-    case 'lilypond':
-      // For lilypond, extract lyrics then process as chordmark
-      try {
-        const lyrics = extractLyrics(content, 'lilypond');
-        const htmlContent = lyricsToHtml(lyrics);
-        return generateSlidesFromHtml(htmlContent, config);
-      } catch (err) {
-        console.error('Failed to generate slides from lilypond:', err);
-        return [];
-      }
-    default:
-      return [];
-  }
-};
-

@@ -12,6 +12,8 @@ import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
 import type { PreviewItem } from './types';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
+import { stored, store } from '@/lib/storage';
 
 type DiffModalState = {
   open: boolean;
@@ -34,7 +36,7 @@ const BulkCreateVersions = () => {
   const [diffModal, setDiffModal] = useState<DiffModalState>({ open: false, oldText: '', newText: '', oldLabel: '', newLabel: '', title: '' });
 
   useEffect(() => {
-    const saved = localStorage.getItem(LOCALSTORAGE_KEY);
+    const saved = stored(LOCALSTORAGE_KEY);
     if (saved) {
       setInitialContent(saved);
       setHtmlContent(saved);
@@ -43,7 +45,7 @@ const BulkCreateVersions = () => {
 
   useEffect(() => {
     if (htmlContent) {
-      localStorage.setItem(LOCALSTORAGE_KEY, htmlContent);
+      store(LOCALSTORAGE_KEY, htmlContent);
     }
   }, [htmlContent]);
 
@@ -116,7 +118,7 @@ const BulkCreateVersions = () => {
             <button
               onClick={() => requireSignIn(() => processSectionsAfterSignIn.current())}
               disabled={isProcessing}
-              className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
+              className={primaryButtonClass}
             >
               {isProcessing ? 'Processing...' : 'Process Sections'}
             </button>

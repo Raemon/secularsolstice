@@ -58,7 +58,8 @@ const VersionRow = ({version, songId, isSelected, searchTerm}: {version: SongVer
       <span className={`w-[12ch] shrink-0 lg:shrink lg:flex-1 lg:w-[100px] font-mono text-xs min-w-0 ${isSelected ? 'font-medium' : ''}`}>
         <TruncatedFilename label={version.label} className={isSelected ? 'text-primary' : 'text-gray-400'} searchTerm={searchTerm} />
       </span>
-      <MyTooltip content={<div>{isClient && formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
+      {/* Fixed width (fits "2023"/"11mo") so every row's column lines up regardless of timestamp length */}
+      <MyTooltip wrapperClassName="shrink-0 w-[5ch] text-right" content={<div>{isClient && formatDate(version.createdAt)}{version.createdBy && ` - ${version.createdBy}`}</div>} placement="left">
         <span className="text-gray-400 text-2xs tabular-nums whitespace-nowrap">{formatRelativeTimestamp(version.createdAt)}</span>
       </MyTooltip>
     </Link>

@@ -5,6 +5,7 @@ import { useUser } from '../contexts/UserContext';
 import useSignInPrompt from '../components/useSignInPrompt';
 import Tooltip from '../components/Tooltip';
 import type { SongComment } from '@/lib/commentTypes';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
 
 interface CommentBoxProps {
   currentVersionId: string;
@@ -99,12 +100,12 @@ const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment.
         <button
           type="submit"
           disabled={!newComment.trim() || isSubmitting}
-          className="px-3 py-1.5 text-xs leading-tight bg-blue-600 text-white rounded-md hover:bg-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={primaryButtonClass}
         >
           {isSubmitting ? 'Posting...' : 'Post Comment'}
         </button>
       </div>
-      {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+      {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
       {signInModal}
     </form>
   );

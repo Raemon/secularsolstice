@@ -11,6 +11,7 @@ export type Program = {
   videoUrl?: string | null;
   printProgramForeword?: string | null;
   printProgramEpitaph?: string | null;
+  programDate?: string | null;
   createdBy?: string | null;
   locked: boolean;
 };

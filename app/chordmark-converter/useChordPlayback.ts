@@ -1,7 +1,6 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
+import { useState, useRef, useCallback, useEffect, useMemo } from 'react';
 import type { ChordEvent } from './types';
-import { useTransportClaim } from './useTransportClaim';
-import { usePianoPlayback } from './usePianoPlayback';
+import { useNotePlayback, type TimedNote } from '../songs/useNotePlayback';
 
 type ToneModule = typeof import('tone');
 type MetronomePlayer = import('tone').Player & {
@@ -9,7 +8,7 @@ type MetronomePlayer = import('tone').Player & {
   _lowBuffer?: import('tone').ToneAudioBuffer;
 };
 
-export type MetronomeMode = 'off' | '2/4' | '3/4' | '4/4' | '6/4';
+export type MetronomeMode = 'off' | '2/4' | '3/4' | '4/4' | '6/4' | 'quarter' | 'triplet';
 
 interface ChordPlaybackResult {
   isPlaying: boolean;
@@ -19,9 +18,6 @@ interface ChordPlaybackResult {
   loadError: string | null;
   handlePlay: () => Promise<void>;
   handleStop: () => void;
-  playSingleChord: (chordSymbol: string) => Promise<void>;
-  setMetronomeEnabled: (enabled: boolean) => void;
-  setMetronomeMode: (mode: MetronomeMode) => void;
 }
 
 // Metronome audio configuration - adjust these to change the click sound
@@ -36,34 +32,46 @@ const METRONOME_CONFIG = {
   volume: -10,              // Overall volume in dB (negative = quieter)
 };
 
-export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordPlaybackResult => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentLineIndex, setCurrentLineIndex] = useState<number | null>(null);
-  const [currentChordSymbol, setCurrentChordSymbol] = useState<string | null>(null);
-  const [metronomeMode, setMetronomeMode] = useState<MetronomeMode>('4/4');
-  
-  const { isLoading, loadError, loadPiano, getSampler, getTone, playSingleChord } = usePianoPlayback();
-  
-  const scheduledIdsRef = useRef<number[]>([]);
-  const updateIntervalRef = useRef<number | null>(null);
-  const chordEventsRef = useRef<ChordEvent[]>([]);
+// One beat is a quarter note (Transport.bpm counts quarters). Meter modes click every beat and
+// accent each measure's first beat; 'quarter' clicks every beat with no meter; 'triplet' clicks
+// three times per beat and accents the beat.
+const METRONOME_GRID: Record<Exclude<MetronomeMode, 'off'>, { interval: string; accentEvery: number }> = {
+  '2/4': { interval: '4n', accentEvery: 2 },
+  '3/4': { interval: '4n', accentEvery: 3 },
+  '4/4': { interval: '4n', accentEvery: 4 },
+  '6/4': { interval: '4n', accentEvery: 6 },
+  quarter: { interval: '4n', accentEvery: 1 },
+  triplet: { interval: '8t', accentEvery: 3 },
+};
+
+const createMetronomeBuffer = (Tone: ToneModule, isHigh: boolean) => {
+  const sampleRate = Tone.context.sampleRate;
+  const length = Math.floor(sampleRate * METRONOME_CONFIG.duration);
+  const buffer = Tone.context.createBuffer(1, length, sampleRate);
+  const data = buffer.getChannelData(0);
+
+  const amplitude = isHigh ? METRONOME_CONFIG.highAmplitude : METRONOME_CONFIG.lowAmplitude;
+  for (let i = 0; i < length; i++) {
+    const t = i / sampleRate;
+    const envelope = Math.exp(-t * METRONOME_CONFIG.decayRate);
+    const noise = (Math.random() * 2 - 1) * METRONOME_CONFIG.noiseAmount;
+    const body = Math.sin(2 * Math.PI * METRONOME_CONFIG.bodyFrequency * t) * METRONOME_CONFIG.bodyAmount;
+    data[i] = (noise + body) * envelope * amplitude;
+  }
+
+  return new Tone.ToneAudioBuffer(buffer);
+};
+
+const eventsEndBeat = (events: ChordEvent[]) => {
+  const last = events[events.length - 1];
+  return last ? last.startBeat + last.durationBeats : 0;
+};
+
+// Plays chord events through useNotePlayback, adding a metronome on the same Transport
+export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number, metronomeMode: MetronomeMode): ChordPlaybackResult => {
   const metronomeIdRef = useRef<number | null>(null);
   const metronomePlayerRef = useRef<MetronomePlayer | null>(null);
-  
-  const clearUpdateInterval = useCallback(() => {
-    if (updateIntervalRef.current) {
-      clearInterval(updateIntervalRef.current);
-      updateIntervalRef.current = null;
-    }
-  }, []);
-  
-  const clearScheduledEvents = useCallback((Tone: ToneModule) => {
-    for (const id of scheduledIdsRef.current) {
-      Tone.Transport.clear(id);
-    }
-    scheduledIdsRef.current = [];
-  }, []);
-  
+
   const clearMetronome = useCallback((Tone: ToneModule | null) => {
     if (!Tone) return;
     if (metronomeIdRef.current !== null) {
@@ -71,232 +79,87 @@ export const useChordPlayback = (chordEvents: ChordEvent[], bpm: number): ChordP
       metronomeIdRef.current = null;
     }
   }, []);
-  
-  const createMetronomeBuffer = useCallback((Tone: ToneModule, isHigh: boolean) => {
-    const sampleRate = Tone.context.sampleRate;
-    const length = Math.floor(sampleRate * METRONOME_CONFIG.duration);
-    const buffer = Tone.context.createBuffer(1, length, sampleRate);
-    const data = buffer.getChannelData(0);
-    
-    const amplitude = isHigh ? METRONOME_CONFIG.highAmplitude : METRONOME_CONFIG.lowAmplitude;
-    for (let i = 0; i < length; i++) {
-      const t = i / sampleRate;
-      const envelope = Math.exp(-t * METRONOME_CONFIG.decayRate);
-      const noise = (Math.random() * 2 - 1) * METRONOME_CONFIG.noiseAmount;
-      const body = Math.sin(2 * Math.PI * METRONOME_CONFIG.bodyFrequency * t) * METRONOME_CONFIG.bodyAmount;
-      data[i] = (noise + body) * envelope * amplitude;
-    }
-    
-    return new Tone.ToneAudioBuffer(buffer);
-  }, []);
 
-  const getMetronomePlayer = useCallback((Tone: ToneModule | null) => {
-    if (!Tone) return null;
+  const { isPlaying, isLoadingPiano, pianoError, currentSeconds, play, stop, getTone } = useNotePlayback(clearMetronome);
+
+  // Events and BPM the current playback was scheduled with; positions must be converted with
+  // these, not the live props, or a mid-play edit desyncs highlighting.
+  const [played, setPlayed] = useState<{ events: ChordEvent[]; bpm: number } | null>(null);
+
+  const getMetronomePlayer = useCallback((Tone: ToneModule) => {
     if (!metronomePlayerRef.current) {
-      const highBuffer = createMetronomeBuffer(Tone, true);
-      const lowBuffer = createMetronomeBuffer(Tone, false);
-      
       const player = new Tone.Player().toDestination() as MetronomePlayer;
       player.volume.value = METRONOME_CONFIG.volume;
-      player._highBuffer = highBuffer;
-      player._lowBuffer = lowBuffer;
+      player._highBuffer = createMetronomeBuffer(Tone, true);
+      player._lowBuffer = createMetronomeBuffer(Tone, false);
       metronomePlayerRef.current = player;
     }
     return metronomePlayerRef.current;
-  }, [createMetronomeBuffer]);
-  
-  const scheduleMetronome = useCallback((Tone: ToneModule | null, mode: MetronomeMode) => {
-    if (!Tone || mode === 'off') return;
+  }, []);
+
+  const scheduleMetronome = useCallback((Tone: ToneModule, mode: MetronomeMode) => {
+    if (mode === 'off') return;
     const player = getMetronomePlayer(Tone);
-    if (!player) return;
     clearMetronome(Tone);
-    
-    // Determine interval and beats per measure based on mode
-    let interval: string;
-    let beatsPerMeasure: number | null = null;
-    
-    if (mode === '2/4') {
-      interval = '2n';
-      beatsPerMeasure = 2;
-    } else if (mode === '3/4') {
-      interval = '3n';
-      beatsPerMeasure = 3;
-    } else if (mode === '4/4') {
-      interval = '4n';
-      beatsPerMeasure = 4;
-    } else if (mode === '6/4') {
-      interval = '6n';
-      beatsPerMeasure = 6;
-    } else {
-      interval = '2n';
-      beatsPerMeasure = 2;
-    }
-    
-    let beatInMeasure = 0;
+
+    const { interval, accentEvery } = METRONOME_GRID[mode];
+    const intervalTicks = Tone.Time(interval).toTicks();
+    // Start at 0 so clicks stay on the beat grid even when (re)scheduled mid-play;
+    // the click index comes from the transport position, not a local counter.
     metronomeIdRef.current = Tone.Transport.scheduleRepeat((time) => {
-      const isDownbeat = beatInMeasure === 0;
-      const buffer = isDownbeat ? player._highBuffer : player._lowBuffer;
+      const clickIndex = Math.round(Tone.Transport.getTicksAtTime(time) / intervalTicks);
+      const buffer = clickIndex % accentEvery === 0 ? player._highBuffer : player._lowBuffer;
       if (buffer) {
         player.buffer = buffer;
         player.start(time);
       }
-      beatInMeasure = (beatInMeasure + 1) % beatsPerMeasure!;
-    }, interval);
+    }, interval, 0);
   }, [clearMetronome, getMetronomePlayer]);
-  
-  const { claimTransport, ownsTransport } = useTransportClaim();
 
-  const handleStop = useCallback(() => {
-    clearUpdateInterval();
-    
-    const Tone = getTone();
-    const synth = getSampler();
-    
-    if (!Tone) {
-      setIsPlaying(false);
-      setCurrentChordSymbol(null);
-      setCurrentLineIndex(null);
-      return;
-    }
-    
-    clearScheduledEvents(Tone);
-    clearMetronome(Tone);
-    
-    if (ownsTransport()) {
-      Tone.Transport.stop();
-      Tone.Transport.position = 0;
-    }
-    
-    if (synth) {
-      synth.releaseAll();
-    }
-    
-    setIsPlaying(false);
-    setCurrentChordSymbol(null);
-    setCurrentLineIndex(null);
-  }, [clearScheduledEvents, clearUpdateInterval, clearMetronome, getTone, getSampler, ownsTransport]);
-  
-  const updateCurrentChord = useCallback(() => {
-    const Tone = getTone();
-    if (!Tone) return;
-    
-    const events = chordEventsRef.current;
-    const currentBeat = Tone.Transport.seconds * (bpm / 60);
-    
-    const current = events.find(
-      e => currentBeat >= e.startBeat && currentBeat < e.startBeat + e.durationBeats
-    );
-    setCurrentChordSymbol(current?.chordSymbol || null);
-    setCurrentLineIndex(current?.lineIndex ?? null);
-    
-    if (events.length > 0) {
-      const lastEvent = events[events.length - 1];
-      if (currentBeat >= lastEvent.startBeat + lastEvent.durationBeats) {
-        handleStop();
-      }
-    }
-  }, [bpm, handleStop, getTone]);
-  
-  // Update current chord display during playback
-  useEffect(() => {
-    if (!isPlaying) {
-      clearUpdateInterval();
-      return;
-    }
-    
-    updateIntervalRef.current = window.setInterval(updateCurrentChord, 50);
-    
-    return () => {
-      clearUpdateInterval();
-    };
-  }, [isPlaying, updateCurrentChord, clearUpdateInterval]);
-  
-  const handlePlay = async () => {
+  const handlePlay = useCallback(async () => {
     if (chordEvents.length === 0) return;
-    
-    const loaded = await loadPiano();
-    const synth = getSampler();
-    const Tone = getTone();
-    
-    if (!loaded || !synth || !Tone) return;
-    
-    // Start audio context if needed
-    if (Tone.context.state !== 'running') {
-      await Tone.start();
-    }
-    
-    // Stop any previous playback
-    handleStop();
-    claimTransport(handleStop);
-    
-    // Set BPM
-    Tone.Transport.bpm.value = bpm;
-    
-    // Store events for current chord tracking
-    chordEventsRef.current = chordEvents;
-    
-    // Calculate timing
     const secondsPerBeat = 60 / bpm;
-    
-    // Schedule all chord events
-    for (const event of chordEvents) {
-      const startTime = event.startBeat * secondsPerBeat;
-      const duration = event.durationBeats * secondsPerBeat * 0.9;
-      
-      const id = Tone.Transport.schedule((time) => {
-        console.log(`Playing chord ${event.chordSymbol}:`, event.notes);
-        synth.triggerAttackRelease(event.notes, duration, time, 0.7);
-      }, startTime);
-      
-      scheduledIdsRef.current.push(id);
-    }
-    
-    scheduleMetronome(Tone, metronomeMode);
-    
-    // Start transport
-    Tone.Transport.start();
-    setIsPlaying(true);
-  };
-  
+    const notes: TimedNote[] = chordEvents.flatMap(event => event.notes.map(pitch => ({
+      pitch,
+      seconds: event.startBeat * secondsPerBeat,
+      durationSeconds: event.durationBeats * secondsPerBeat * 0.9,
+      velocity: 0.7,
+    })));
+    setPlayed({ events: chordEvents, bpm });
+    await play(notes, eventsEndBeat(chordEvents) * secondsPerBeat, {
+      bpm,
+      beforeStart: Tone => scheduleMetronome(Tone, metronomeMode),
+    });
+  }, [chordEvents, bpm, metronomeMode, play, scheduleMetronome]);
+
+  const currentEvent = useMemo(() => {
+    if (!isPlaying || !played) return undefined;
+    const currentBeat = currentSeconds * (played.bpm / 60);
+    return played.events.find(e => currentBeat >= e.startBeat && currentBeat < e.startBeat + e.durationBeats);
+  }, [isPlaying, played, currentSeconds]);
+
+  // Reschedule the metronome when the mode changes mid-play
   useEffect(() => {
     if (!isPlaying) return;
     const Tone = getTone();
     if (!Tone) return;
     clearMetronome(Tone);
-    if (metronomeMode !== 'off') {
-      scheduleMetronome(Tone, metronomeMode);
-    }
+    scheduleMetronome(Tone, metronomeMode);
   }, [metronomeMode, isPlaying, getTone, scheduleMetronome, clearMetronome]);
-  
-  const updateMetronomeEnabled = useCallback((enabled: boolean) => {
-    setMetronomeMode(enabled ? '4/4' : 'off');
+
+  // useNotePlayback stops (and so clears the metronome) on unmount
+  useEffect(() => () => {
+    metronomePlayerRef.current?.dispose();
+    metronomePlayerRef.current = null;
   }, []);
-  
-  const updateMetronomeMode = useCallback((mode: MetronomeMode) => {
-    setMetronomeMode(mode);
-  }, []);
-  
-  // Cleanup on unmount
-  useEffect(() => {
-    return () => {
-      handleStop();
-      if (metronomePlayerRef.current) {
-        metronomePlayerRef.current.dispose();
-        metronomePlayerRef.current = null;
-      }
-    };
-  }, [handleStop]);
-  
+
   return {
     isPlaying,
-    isLoading,
-    currentChord: currentChordSymbol,
-    currentLineIndex,
-    loadError,
+    isLoading: isLoadingPiano,
+    currentChord: currentEvent?.chordSymbol || null,
+    currentLineIndex: currentEvent?.lineIndex ?? null,
+    loadError: pianoError,
     handlePlay,
-    handleStop,
-    playSingleChord,
-    setMetronomeEnabled: updateMetronomeEnabled,
-    setMetronomeMode: updateMetronomeMode,
+    handleStop: stop,
   };
 };

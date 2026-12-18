@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getProgramById } from '@/lib/programsRepository';
+import { getProgramById, listPrograms } from '@/lib/programsRepository';
+import { byId, collectProgramIds, collectVersionIds } from '@/app/programs/programTree';
 import { listVotesForVersion, type PublicVoteRecord, type VoteRecord } from '@/lib/votesRepository';
 import sql from '@/lib/db';
 
@@ -11,19 +12,14 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
       return NextResponse.json({error: 'Program not found'}, {status: 404});
     }
 
-    // Fetch sub-programs
-    const subPrograms = [];
-    if (program.programIds && program.programIds.length > 0) {
-      const subProgramPromises = program.programIds.map((subId) => getProgramById(subId));
-      const results = await Promise.all(subProgramPromises);
-      subPrograms.push(...results.filter(p => p !== null));
-    }
+    // All nested sub-programs (archived included), depth-first in program order
+    const programMap = program.programIds.length > 0
+      ? { ...byId(await listPrograms({ includeArchived: true })), [program.id]: program }
+      : { [program.id]: program };
+    const subPrograms = collectProgramIds(program.id, programMap).slice(1).map((subId) => programMap[subId]);
 
-    // Get all element IDs from program and sub-programs
-    const allElementIds = [
-      ...(program.elementIds || []),
-      ...subPrograms.flatMap(sp => sp.elementIds || [])
-    ];
+    // Element IDs from program and sub-programs, each once (a version can appear in more than one)
+    const allElementIds = collectVersionIds(program.id, programMap);
 
     // Fetch only versions in the program (for metadata display)
     const versionsResult = allElementIds.length > 0 ? await sql`

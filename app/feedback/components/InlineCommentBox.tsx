@@ -118,6 +118,7 @@ const InlineCommentBox = ({ versionId, programId, existingComment, onCommentPost
   };
 
   const displayText = newComment || (existingComment ? existingComment.content : '');
+  const hasUnsavedDraft = !isExpanded && !!newComment && newComment !== existingComment?.content;
 
   return (
     <form onSubmit={submitComment} className="relative w-full" onClick={(e) => { e.stopPropagation(); setIsExpanded(true); }}>
@@ -129,7 +130,7 @@ const InlineCommentBox = ({ versionId, programId, existingComment, onCommentPost
         onBlur={() => { setIsExpanded(false); }}
         onKeyDown={handleKeyDown}
         placeholder="comment..."
-        className={`block w-full bg-transparent px-0 md:px-2 py-1 text-xs leading-snug outline-none resize-none transition-all rounded-sm placeholder:text-gray-400 ${isExpanded ? 'pr-20' : ''}`}
+        className={`block w-full bg-transparent px-0 md:px-2 py-1 text-xs leading-snug outline-none resize-none transition-all rounded-sm placeholder:text-gray-400 ${isExpanded ? 'pr-20' : ''} ${hasUnsavedDraft ? 'pr-16 italic text-gray-400' : ''}`}
         rows={1}
         disabled={isSubmitting}
       />
@@ -138,7 +139,10 @@ const InlineCommentBox = ({ versionId, programId, existingComment, onCommentPost
           {isSubmitting ? '...' : (!!existingComment ? 'Save Edit' : 'Save')}
         </button>
       )}
-      {error && <p className="text-red-500 text-xs mt-1">{error}</p>}
+      {hasUnsavedDraft && (
+        <span className="absolute top-1/2 -translate-y-1/2 right-0 text-xs text-gray-500 pointer-events-none">unsaved</span>
+      )}
+      {error && <p className="text-red-400 text-xs mt-1">{error}</p>}
     </form>
   );
 };

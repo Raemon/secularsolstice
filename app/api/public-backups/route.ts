@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
-import { S3Client, ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { ListObjectsV2Command } from '@aws-sdk/client-s3';
+import { getB2Client } from '@/lib/r2';
 
 export type PublicBackupInfo = {
   filename: string;
@@ -8,23 +9,9 @@ export type PublicBackupInfo = {
   downloadUrl: string;
 };
 
-const getPublicB2Client = (): S3Client => {
-  const region = process.env.B2_REGION;
-  const keyId = process.env.B2_PUBLIC_APPLICATION_KEY_ID;
-  const applicationKey = process.env.B2_PUBLIC_APPLICATION_KEY;
-  if (!region || !keyId || !applicationKey) {
-    throw new Error('Public B2 credentials not configured. Set B2_REGION, B2_PUBLIC_APPLICATION_KEY_ID, and B2_PUBLIC_APPLICATION_KEY.');
-  }
-  return new S3Client({
-    region,
-    endpoint: `https://s3.${region}.backblazeb2.com`,
-    credentials: { accessKeyId: keyId, secretAccessKey: applicationKey },
-  });
-};
-
 export async function GET() {
   try {
-    const client = getPublicB2Client();
+    const client = getB2Client('B2_PUBLIC_APPLICATION_KEY', 'Public B2');
     const bucketName = 'secularsolstice-public';
     const region = process.env.B2_REGION;
     

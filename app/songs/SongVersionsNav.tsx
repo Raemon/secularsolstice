@@ -9,7 +9,6 @@ import { useUser } from '../contexts/UserContext';
 import { useSongs } from './SongsContext';
 import Tooltip from '../components/Tooltip';
 import useSignInPrompt from '../components/useSignInPrompt';
-import { sectionHeadingClass } from './sectionHeadingClass';
 import FilenameLabel from './FilenameLabel';
 import ShowArchivedButton from '../components/ShowArchivedButton';
 
@@ -66,7 +65,7 @@ const VersionRow = ({songId, version, isActive, onEdit, needsSignIn}: {
   </li>
 );
 
-const NewVersionRow = ({songId, isActive, needsSignIn, requireSignIn}: {
+const NewVersionLink = ({songId, isActive, needsSignIn, requireSignIn}: {
   songId: string;
   isActive: boolean;
   needsSignIn: boolean;
@@ -74,27 +73,24 @@ const NewVersionRow = ({songId, isActive, needsSignIn, requireSignIn}: {
 }) => {
   const router = useRouter();
   const href = `/songs/${songId}?new=1`;
+  const className = `text-xs ${isActive ? 'text-white' : 'text-gray-500 hover:text-gray-300'}`;
   if (!needsSignIn) {
     return (
-      <li className="flex">
-        <Link href={href} className={`${rowClass(isActive)} block italic text-xs`} aria-current={isActive ? 'page' : undefined}>
-          New Version
-        </Link>
-      </li>
+      <Link href={href} className={className} aria-current={isActive ? 'page' : undefined}>
+        New Version
+      </Link>
     );
   }
   return (
-    <li className="flex">
-      <Tooltip content="Log in to add a version" placement="right" wrapperClassName="flex-1 min-w-0 flex">
-        <button type="button" onClick={() => requireSignIn(() => router.push(href))} className={`${rowClass(isActive)} block italic text-xs text-left`}>
-          New Version
-        </button>
-      </Tooltip>
-    </li>
+    <Tooltip content="Log in to add a version" placement="right">
+      <button type="button" onClick={() => requireSignIn(() => router.push(href))} className={className}>
+        New Version
+      </button>
+    </Tooltip>
   );
 };
 
-// The song's files, one row per filename, with "New Version" last.
+// The song's files, one row per filename, followed by "New Version" and "Show Archived".
 const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, onEdit}: {
   songId: string;
   versions: SongVersion[];
@@ -118,8 +114,7 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
   const rows = showArchived ? allRows : allRows.filter(v => !v.listArchived);
 
   return (
-    <nav aria-labelledby="song-versions-heading" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
-      <h3 id="song-versions-heading" className={`${sectionHeadingClass} mb-2`}>Versions</h3>
+    <nav aria-label="Versions" className={listDimmed ? 'opacity-50 pointer-events-none' : ''}>
       <ul className="flex flex-col w-fit max-w-full">
         {rows.map(version => (
           <VersionRow
@@ -131,9 +126,11 @@ const SongVersionsNav = ({songId, versions, activeVersion, isNewActive = false, 
             needsSignIn={needsSignIn}
           />
         ))}
-        <NewVersionRow songId={songId} isActive={isNewActive} needsSignIn={needsSignIn} requireSignIn={requireSignIn} />
       </ul>
-      {!activeIsArchived && <ShowArchivedButton count={archivedCount} shown={showArchived} onToggle={() => setShowArchivedClicked(!showArchivedClicked)} className="mt-2" />}
+      <div className="mt-2 flex flex-col items-start gap-1">
+        <NewVersionLink songId={songId} isActive={isNewActive} needsSignIn={needsSignIn} requireSignIn={requireSignIn} />
+        {!activeIsArchived && <ShowArchivedButton count={archivedCount} shown={showArchived} onToggle={() => setShowArchivedClicked(!showArchivedClicked)} />}
+      </div>
       {signInModal}
     </nav>
   );

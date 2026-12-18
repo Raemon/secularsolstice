@@ -20,7 +20,7 @@ const SlidesMovieUpload = ({slidesMovieUrl, onFormChange, songId}: {
   return (
     <div>
       <UploadableUrlField label="Movie" value={slidesMovieUrl} onChange={setMovie} accept="video/*" upload={upload} />
-      {upload.error && <p className="text-red-500 text-xs mt-1">{upload.error}</p>}
+      {upload.error && <p className="text-red-400 text-xs mt-1">{upload.error}</p>}
     </div>
   );
 };

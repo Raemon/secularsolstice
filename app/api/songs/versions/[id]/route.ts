@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getVersionById, getVersionByIdWithoutContent, getPreviousVersionsChain } from '@/lib/songsRepository';
+import { serverError } from '@/lib/apiErrors';
 
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -16,11 +17,6 @@ export async function GET(request: Request, { params }: { params: Promise<{ id: 
     const previousVersions = await getPreviousVersionsChain(id);
     return NextResponse.json({ version, previousVersions });
   } catch (error) {
-    console.error('Failed to load version:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ 
-      error: 'Failed to load version',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to load version', error);
   }
 }

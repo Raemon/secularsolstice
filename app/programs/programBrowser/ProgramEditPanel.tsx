@@ -3,10 +3,13 @@
 import { useState } from 'react';
 import type { Program } from '../types';
 import VideoFrameUploader from '../components/VideoFrameUploader';
+import ProgramDateInput from '../components/ProgramDateInput';
+import { isValidProgramDate } from '@/lib/programDate';
 import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
 import ChevronLeftIcon from '../../components/ChevronLeftIcon';
 import { useProgram, useProgramData } from '../ProgramDataProvider';
+import { secondaryButtonClass } from '../../components/toolbarButtonClass';
 
 type ProgramEditPanelProps = {
   programId: string;
@@ -32,6 +35,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const { patchProgram, cacheProgram } = useProgramData();
   const [error, setError] = useState<string | null>(null);
   const [title, setTitle] = useState(program.title);
+  const [programDate, setProgramDate] = useState(program.programDate || '');
   const [foreword, setForeword] = useState(program.printProgramForeword || '');
   const [epitaph, setEpitaph] = useState(program.printProgramEpitaph || '');
   const [videoUrl, setVideoUrl] = useState(program.videoUrl || '');
@@ -44,6 +48,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const canToggleLock = isAdmin || (userName && program.createdBy === userName);
 
   const handleSave = async () => {
+    if (programDate && !isValidProgramDate(programDate)) {
+      setError('Date Performed must be a full date or a four-digit year');
+      return;
+    }
     setSaving(true);
     try {
       let body: Partial<Program>;
@@ -52,6 +60,7 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
       } else {
         body = {
           title,
+          programDate: programDate || null,
           printProgramForeword: foreword || null,
           printProgramEpitaph: epitaph || null,
           videoUrl: videoUrl || null,
@@ -84,12 +93,16 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
       <div className="space-y-4">
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Title</label>
-          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300 disabled:cursor-not-allowed"/>
+          <input type="text" value={title} onChange={(e) => setTitle(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15 disabled:cursor-not-allowed"/>
+        </div>
+        <div className={fieldsDisabled ? 'opacity-50' : ''}>
+          <label className="block text-sm mb-1">Date Performed</label>
+          <ProgramDateInput value={programDate} onChange={setProgramDate} disabled={fieldsDisabled}/>
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Video for Slide Backgrounds</label>
           <div className="flex items-center gap-2">
-            <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300 disabled:cursor-not-allowed"/>
+            <input type="text" value={videoUrl} onChange={(e) => setVideoUrl(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15 disabled:cursor-not-allowed"/>
             {!fieldsDisabled && <VideoFrameUploader programId={programId} onUploadComplete={(uploaded) => {
               if (!uploaded) return;
               setVideoUrl(uploaded.videoUrl ?? '');
@@ -99,11 +112,11 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Print Program Foreword (appears at the start of page 2)</label>
-          <textarea value={foreword} onChange={(e) => setForeword(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  font-mono text-sm disabled:cursor-not-allowed bg-transparent"/>
+          <textarea value={foreword} onChange={(e) => setForeword(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15  font-mono text-sm disabled:cursor-not-allowed bg-transparent"/>
         </div>
         <div className={fieldsDisabled ? 'opacity-50' : ''}>
           <label className="block text-sm mb-1">Print Program Epitaph (appears centered on page 4)</label>
-          <textarea value={epitaph} onChange={(e) => setEpitaph(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 bg-transparent border border-gray-300  font-mono text-sm disabled:cursor-not-allowed"/>
+          <textarea value={epitaph} onChange={(e) => setEpitaph(e.target.value)} rows={6} disabled={fieldsDisabled} className="w-full px-2 py-1 bg-transparent border border-white/15  font-mono text-sm disabled:cursor-not-allowed"/>
         </div>
         <div className={`flex items-center gap-2 text-sm text-gray-200 ${fieldsDisabled ? 'opacity-50 cursor-not-allowed' : 'cursor-pointer'}`} onClick={() => !fieldsDisabled && setIsSubprogram(!isSubprogram)}>
           <input type="checkbox" checked={isSubprogram} readOnly />
@@ -120,11 +133,11 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
         {isAdmin && (
           <div className={fieldsDisabled ? 'opacity-50' : ''}>
             <label className="block text-sm mb-1">Created By (admin only)</label>
-            <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-gray-300  disabled:cursor-not-allowed"/>
+            <input type="text" value={createdBy} onChange={(e) => setCreatedBy(e.target.value)} disabled={fieldsDisabled} className="w-full px-2 py-1 border border-white/15  disabled:cursor-not-allowed"/>
           </div>
         )}
-        <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">{saving ? 'Saving...' : 'Save'}</button>
-        {error && <div className="text-red-600">{error}</div>}
+        <button onClick={handleSave} disabled={saving || (fieldsDisabled && !canToggleLock)} className={secondaryButtonClass}>{saving ? 'Saving...' : 'Save'}</button>
+        {error && <div className="text-red-400">{error}</div>}
       </div>
       <ProgramChangelogList programId={programId} />
     </div>

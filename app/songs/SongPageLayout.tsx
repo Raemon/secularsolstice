@@ -3,11 +3,10 @@
 import { useRouter } from 'next/navigation';
 import SongInfoHeader from './SongInfoHeader';
 
-// A song's page: title, tags and the versions list above the selected version.
-const SongPageLayout = ({songId, title, tags, nav, disableClose = false, children}: {
+// A song's page: title and the versions list above the selected version.
+const SongPageLayout = ({songId, title, nav, disableClose = false, children}: {
   songId: string;
   title: string;
-  tags: string[];
   nav: React.ReactNode;
   disableClose?: boolean;
   children: React.ReactNode;
@@ -19,12 +18,11 @@ const SongPageLayout = ({songId, title, tags, nav, disableClose = false, childre
         <SongInfoHeader
           songId={songId}
           title={title}
-          tags={tags}
           onClose={() => router.push('/songs')}
           disableClose={disableClose}
           hideCloseOnMobile
         />
-        <div className="mt-8">{nav}</div>
+        <div className="mt-12">{nav}</div>
         {children}
       </main>
     </div>

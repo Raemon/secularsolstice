@@ -1,28 +1,4 @@
-import { extractFramesForPreview } from './slideUtils';
 import { StatusType } from './types';
-
-// Handle video load and frame extraction
-export async function handleVideoLoad(
-  file: File,
-  video: HTMLVideoElement,
-  showStatus: (message: string, type: StatusType) => void,
-  setExtractedFrames: (frames: string[]) => void
-): Promise<void> {
-  showStatus(`Video "${file.name}" loaded successfully`, 'success');
-  
-  // Start frame extraction in background
-  showStatus('Extracting video frames for preview...', 'info');
-  
-  try {
-    const maxFrames = 20;
-    const frames = await extractFramesForPreview(video, maxFrames);
-    setExtractedFrames(frames);
-    showStatus(`Extracted ${frames.length} frames successfully`, 'success');
-  } catch (error) {
-    console.error('Error extracting frames:', error);
-    showStatus('Error extracting frames for preview', 'error');
-  }
-}
 
 // Allowed tags for markdown-style paste (semantic elements only)
 const ALLOWED_TAGS = new Set([

@@ -1,6 +1,5 @@
 'use client';
-import React, { useEffect, useState, useRef } from "react";
-import { useFloating, autoUpdate, offset, flip, shift } from '@floating-ui/react-dom';
+import { GlobePopupShell } from './GlobePopupShell';
 import { SolsticeEvent } from './types';
 import { isEventPast } from './solsticeEvents';
 
@@ -22,79 +21,17 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
   screenCoords: { x: number; y: number };
   onClose: () => void;
 }) => {
-  const popupRef = useRef<HTMLDivElement>(null);
-  const [triangleStyle, setTriangleStyle] = useState<React.CSSProperties>({});
-  const bgColor = '#e5e7eb';
-
-  const { refs, floatingStyles, placement: actualPlacement } = useFloating({
-    placement: 'right',
-    middleware: [offset(25), flip({ fallbackPlacements: ['left'] }), shift({ padding: 8 })],
-    whileElementsMounted: autoUpdate,
-  });
-
-  useEffect(() => {
-    refs.setReference({
-      getBoundingClientRect: () => ({
-        width: 0,
-        height: 0,
-        x: screenCoords.x,
-        y: screenCoords.y,
-        top: screenCoords.y,
-        left: screenCoords.x,
-        right: screenCoords.x,
-        bottom: screenCoords.y,
-      }),
-    });
-  }, [refs, screenCoords.x, screenCoords.y]);
-
-  useEffect(() => {
-    if (!popupRef.current) return;
-    const placementSide = actualPlacement.split('-')[0];
-
-    const triangleConfig: Record<string, React.CSSProperties> = {
-      right: {
-        left: 0,
-        top: '50%',
-        transform: 'translateX(-100%) translateY(-50%)',
-        borderWidth: '8px 10px 8px 0',
-        borderColor: `transparent ${bgColor} transparent transparent`,
-      },
-      left: {
-        left: '100%',
-        top: '50%',
-        transform: 'translateY(-50%)',
-        borderWidth: '8px 0 8px 10px',
-        borderColor: `transparent transparent transparent ${bgColor}`,
-      }
-    };
-
-    setTriangleStyle({
-      width: 0,
-      height: 0,
-      borderStyle: 'solid',
-      ...triangleConfig[placementSide],
-    });
-  }, [actualPlacement, screenCoords.x, screenCoords.y, bgColor]);
-
   if (!document) return null;
 
   return (
-    <div
-      ref={(node) => {
-        refs.setFloating(node);
-        popupRef.current = node;
-      }}
-      style={floatingStyles}
-      className="bg-gray-200 z-[10000000000] relative rounded-md shadow-xl p-2.5 max-w-[250px] relative text-black"
-    >
-      <div className="absolute" style={triangleStyle} />
+    <GlobePopupShell screenCoords={screenCoords} className="max-w-[250px]">
       <a 
         href={document.url || '#'} 
         className="flex flex-col no-underline gap-1 hover:opacity-100"
         target="_blank" 
         rel="noopener noreferrer"
       >
-        <div className="text-black font-georgia text-lg text-balance leading-tight mb-2">{document.title}</div>
+        <div className="text-white font-georgia text-lg text-balance leading-tight mb-2">{document.title}</div>
         {document.startTime && (
           <div className="text-xs opacity-80 leading-tight">
             <div>{formatDate(document.startTime, "MMM D")}</div>
@@ -102,6 +39,6 @@ export const GlobePopup = ({document, screenCoords, onClose}: {
           </div>
         )}
       </a>
-    </div>
+    </GlobePopupShell>
   );
 };

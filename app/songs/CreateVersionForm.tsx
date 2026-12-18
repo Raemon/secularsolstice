@@ -8,6 +8,7 @@ import { useFileUpload, whyTooLarge } from './useFileUpload';
 import VersionOptions, { useOptionVisibility } from './VersionOptions';
 import CaretDown from '../components/CaretDown';
 import { BLOB_UPLOAD_ACCEPT, NEW_FILE_ACCEPT, extensionOf, menuExtensionFor, nameAfterUpload } from '@/lib/fileExtensions';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
 
 export type CreateVersionFormProps = {
   form: VersionForm;
@@ -128,14 +129,14 @@ const CreateVersionForm = ({
             <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-xs text-gray-400 hover:text-gray-200 disabled:opacity-50">
               Cancel
             </button>
-            <button type="button" onClick={onSubmit} disabled={cannotSave} className="text-xs px-3 py-1 bg-blue-600 hover:bg-blue-500 text-white disabled:opacity-50">
+            <button type="button" onClick={onSubmit} disabled={cannotSave} className={primaryButtonClass}>
               {isSubmitting ? 'Saving…' : submitLabel}
             </button>
           </>
         )}
       </div>
-      {error && !actionsAtBottom && <p className="text-red-500 text-xs">{error}</p>}
-      {attachmentUpload.error && <p className="text-red-500 text-xs">{attachmentUpload.error}</p>}
+      {error && !actionsAtBottom && <p className="text-red-400 text-xs">{error}</p>}
+      {attachmentUpload.error && <p className="text-red-400 text-xs">{attachmentUpload.error}</p>}
       <EntryBody form={form} onFormChange={onFormChange} autosaveKey={autosaveKey} versionCreatedAt={versionCreatedAt} isChordmarkFile={isChordmarkFile} />
       <div className="space-y-6 pt-6 border-t border-gray-800">
         <VersionOptions form={form} onFormChange={onFormChange} shows={showsOption} songId={songId} attachmentUpload={attachmentUpload} isMusicFile={isMusicFile} isChordmarkFile={isChordmarkFile} canSetPreviousVersion={canSetPreviousVersion} />
@@ -146,11 +147,11 @@ const CreateVersionForm = ({
           </button>
           {actionsAtBottom && (
             <>
-              {error && <p className="text-red-500 text-xs">{error}</p>}
+              {error && <p className="text-red-400 text-xs">{error}</p>}
               <button type="button" onClick={onCancel} disabled={isSubmitting} className="text-sm text-gray-400 hover:text-gray-200 disabled:opacity-50">
                 Cancel
               </button>
-              <button type="button" onClick={onSubmit} disabled={cannotSave} className="text-sm px-5 py-1.5 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50">
+              <button type="button" onClick={onSubmit} disabled={cannotSave} className={primaryButtonClass}>
                 {isSubmitting ? 'Submitting…' : submitLabel}
               </button>
             </>

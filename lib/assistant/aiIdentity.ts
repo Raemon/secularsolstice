@@ -1,4 +1,4 @@
-import type { NextRequest } from 'next/server';
+import { NextRequest } from 'next/server';
 import sql from '@/lib/db';
 import type { Actor } from './actor';
 
@@ -89,4 +89,14 @@ export const ensureAiActor = async (identity: AiIdentity): Promise<Actor> => {
     if (rows[0]?.is_ai) return { userId: rows[0].id, username: rows[0].username, isAdmin: false, isAi: true };
   }
   throw new Error(`The name "${label}" belongs to a person's account. Call identify with another person's name, or set X-AI-Name on the connection.`);
+};
+
+/** The name a caller with no session (a script, or an AI using the REST API directly) is credited with: an AI account
+ *  named from its headers, like the MCP server's: X-AI-Name, else its User-Agent's product; for whom, X-AI-Owner, else
+ *  the createdBy it sent, else its IP. So "Ray" sent by an agent becomes "Claude-User (for Ray)", flagged as an AI. */
+export const anonymousCallerName = async (request: Request, claimedName?: unknown): Promise<string> => {
+  const identity = resolveIdentity(request instanceof NextRequest ? request : new NextRequest(request), null);
+  identity.aiName ??= cleanName(request.headers.get('user-agent')?.split(/[\s/]/)[0]);
+  identity.ownerName ??= cleanName(claimedName);
+  return (await ensureAiActor(identity)).username;
 };

@@ -8,6 +8,7 @@ import { getSlideEditorKind } from './slideEditing';
 import { postNewVersion, validateNewVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 import type { SongVersion } from './types';
+import { primaryButtonClass, secondaryButtonClass } from '../components/toolbarButtonClass';
 
 type SlideVersionEditorProps = {
   version: SongVersion;
@@ -63,12 +64,12 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
         <div className="flex-1 truncate text-sm text-gray-300 font-georgia">
           Editing {version.label}
         </div>
-        {error && <div className="text-red-500 text-xs">{error}</div>}
+        {error && <div className="text-red-400 text-xs">{error}</div>}
         <button
           type="button"
           onClick={handleCancel}
           disabled={isSaving}
-          className="text-xs px-3 py-1 border border-gray-500 text-gray-300 disabled:opacity-50"
+          className={secondaryButtonClass}
         >
           Cancel
         </button>
@@ -76,7 +77,7 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
           type="button"
           onClick={handleSave}
           disabled={isSaving || !isDirty || isBlank || !canEdit}
-          className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
+          className={primaryButtonClass}
         >
           {!canEdit ? 'Log in to save' : isSaving ? 'Saving...' : 'Save'}
         </button>

@@ -375,20 +375,11 @@ export const createSong = async (title: string, createdBy?: string | null, tags:
 };
 
 export const createVersion = async (params: { songId: string; label: string; content: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; listArchived?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; originalVersionId?: string | null; createdBy?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; createdAt?: string | Date | null; dbCreatedAt?: string | Date | null; }): Promise<SongVersionRecord> => {
-  // If no createdAt provided, let DB default both columns to now()
-  if (params.createdAt === undefined) {
-    const rows = await sql`
-      insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, list_archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url)
-      values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null})
-      returning ${versionReturningClause}
-    `;
-    return (rows as SongVersionResult[])[0];
-  }
-  // If dbCreatedAt not provided, use createdAt to keep them identical
-  const dbCreatedAt = params.dbCreatedAt ?? params.createdAt;
+  // No createdAt: both timestamps are now(). Otherwise dbCreatedAt defaults to createdAt.
+  const timestamps = params.createdAt === undefined ? sql`now(), now()` : sql`${params.createdAt}, ${params.dbCreatedAt ?? params.createdAt}`;
   const rows = await sql`
     insert into song_versions (song_id, label, content, audio_url, slides_movie_url, slide_movie_start, play_movie_audio, list_archived, bpm, transpose, previous_version_id, next_version_id, original_version_id, created_by, slide_credits, program_credits, blob_url, created_at, db_created_at)
-    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${params.createdAt}, ${dbCreatedAt})
+    values (${params.songId}, ${params.label}, ${params.content}, ${params.audioUrl ?? null}, ${params.slidesMovieUrl ?? null}, ${params.slideMovieStart ?? null}, ${params.playMovieAudio ?? false}, ${params.listArchived ?? false}, ${params.bpm ?? null}, ${params.transpose ?? null}, ${params.previousVersionId ?? null}, ${params.nextVersionId ?? null}, ${params.originalVersionId ?? null}, ${params.createdBy ?? null}, ${params.slideCredits ?? null}, ${params.programCredits ?? null}, ${params.blobUrl ?? null}, ${timestamps})
     returning ${versionReturningClause}
   `;
   return (rows as SongVersionResult[])[0];
@@ -782,50 +773,28 @@ type ChangelogOptions = {
 };
 
 export const listVersionsForChangelog = async ({ songId, filename, username, excludeUsername, limit, offset }: ChangelogOptions = {}): Promise<ChangelogVersionRecord[]> => {
-  const rows = songId
-    ? await sql`
-        select
-          v.id,
-          v.song_id as "songId",
-          s.title as "songTitle",
-          v.label,
-          v.content,
-          prev.content as "previousContent",
-          v.previous_version_id as "previousVersionId",
-          v.created_by as "createdBy",
-          v.created_at as "createdAt"
-        from song_versions v
-        join songs s on s.id = v.song_id
-        left join song_versions prev on prev.id = v.previous_version_id
-        where v.archived = false and s.archived = false and v.song_id = ${songId}
-          ${filename ? sql`and v.label = ${filename}` : sql``}
-          ${username ? sql`and v.created_by = ${username}` : sql``}
-          ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}
-        order by v.created_at desc
-        ${limit ? sql`limit ${limit}` : sql``}
-        ${offset ? sql`offset ${offset}` : sql``}
-      `
-    : await sql`
-        select
-          v.id,
-          v.song_id as "songId",
-          s.title as "songTitle",
-          v.label,
-          v.content,
-          prev.content as "previousContent",
-          v.previous_version_id as "previousVersionId",
-          v.created_by as "createdBy",
-          v.created_at as "createdAt"
-        from song_versions v
-        join songs s on s.id = v.song_id
-        left join song_versions prev on prev.id = v.previous_version_id
-        where v.archived = false and s.archived = false
-          ${filename ? sql`and v.label = ${filename}` : sql``}
-          ${username ? sql`and v.created_by = ${username}` : sql``}
-          ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}
-        order by v.created_at desc
-        ${limit ? sql`limit ${limit}` : sql``}
-        ${offset ? sql`offset ${offset}` : sql``}
-      `;
+  const rows = await sql`
+    select
+      v.id,
+      v.song_id as "songId",
+      s.title as "songTitle",
+      v.label,
+      v.content,
+      prev.content as "previousContent",
+      v.previous_version_id as "previousVersionId",
+      v.created_by as "createdBy",
+      v.created_at as "createdAt"
+    from song_versions v
+    join songs s on s.id = v.song_id
+    left join song_versions prev on prev.id = v.previous_version_id
+    where v.archived = false and s.archived = false
+      ${songId ? sql`and v.song_id = ${songId}` : sql``}
+      ${filename ? sql`and v.label = ${filename}` : sql``}
+      ${username ? sql`and v.created_by = ${username}` : sql``}
+      ${excludeUsername ? sql`and v.created_by != ${excludeUsername}` : sql``}
+    order by v.created_at desc
+    ${limit ? sql`limit ${limit}` : sql``}
+    ${offset ? sql`offset ${offset}` : sql``}
+  `;
   return rows as ChangelogVersionRecord[];
 };

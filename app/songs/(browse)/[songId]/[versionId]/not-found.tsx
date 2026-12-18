@@ -8,7 +8,7 @@ export default function VersionNotFound() {
         <p className="text-gray-400 mb-6">
           This version may have been deleted or the link is out of date.
         </p>
-        <Link href="/songs" className="text-blue-400 underline">
+        <Link href="/songs" className="text-link hover:underline">
           ← Back to all songs
         </Link>
       </div>

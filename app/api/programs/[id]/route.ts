@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import { getSessionUser } from '@/lib/session';
+import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
 import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
+import { isValidProgramDate } from '@/lib/programDate';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -27,10 +29,6 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     
     // Handle element/program ID updates (reordering)
     if ('elementIds' in body || 'programIds' in body) {
-      if (!verifiedUser) {
-        return NextResponse.json({error: 'Must be logged in to change version'}, {status: 401});
-      }
-
       const existingProgram = await getProgramById(id);
       if (!existingProgram) {
         return NextResponse.json({error: 'Program not found'}, {status: 404});
@@ -43,7 +41,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       if (!Array.isArray(elementIds) || !Array.isArray(programIds)) {
         return NextResponse.json({error: 'elementIds and programIds must be arrays'}, {status: 400});
       }
-      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser.username);
+      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
       return NextResponse.json({program});
     }
 
@@ -83,16 +81,21 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Only admins can change createdBy'}, {status: 403});
     }
   
-    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
+    if ('programDate' in body && body.programDate !== null && !(typeof body.programDate === 'string' && isValidProgramDate(body.programDate))) {
+      return NextResponse.json({error: 'programDate must be a year (YYYY) or a date (YYYY-MM-DD)'}, {status: 400});
+    }
+
+    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
     if ('title' in body) updates.title = body.title;
     if ('printProgramForeword' in body) updates.printProgramForeword = body.printProgramForeword;
     if ('printProgramEpitaph' in body) updates.printProgramEpitaph = body.printProgramEpitaph;
+    if ('programDate' in body) updates.programDate = body.programDate;
     if ('videoUrl' in body) updates.videoUrl = body.videoUrl;
     if ('isSubprogram' in body) updates.isSubprogram = body.isSubprogram === true;
     if ('locked' in body) updates.locked = body.locked === true;
     if ('archived' in body) updates.archived = body.archived === true;
     if ('createdBy' in body) updates.createdBy = body.createdBy;
-    const program = await updateProgram(id, updates, verifiedUser?.username);
+    const program = await updateProgram(id, updates, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
     return NextResponse.json({program});
   } catch (error) {
     console.error('Failed to update program:', error);

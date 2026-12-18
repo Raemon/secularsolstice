@@ -115,8 +115,7 @@ const ChordmarkPlayer = ({
     loadError,
     handlePlay,
     handleStop,
-    setMetronomeMode: setPlaybackMetronomeMode,
-  } = useChordPlayback(filteredChordEvents, bpm);
+  } = useChordPlayback(filteredChordEvents, bpm, metronomeMode);
   
   // Notify parent of line changes
   useEffect(() => {
@@ -124,10 +123,6 @@ const ChordmarkPlayer = ({
       onLineChange(currentLineIndex);
     }
   }, [currentLineIndex, onLineChange]);
-  
-  useEffect(() => {
-    setPlaybackMetronomeMode(metronomeMode);
-  }, [metronomeMode, setPlaybackMetronomeMode]);
   
   useEffect(() => {
     if (!autoPlay || isLoading) return;
@@ -175,7 +170,7 @@ const ChordmarkPlayer = ({
       </ToolbarField>
       {extraControls}
       {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
-      {loadError && <span className="text-red-600">{loadError}</span>}
+      {loadError && <span className="text-red-400">{loadError}</span>}
     </PlayerBar>
   );
 };

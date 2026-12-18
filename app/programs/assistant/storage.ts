@@ -1,20 +1,3 @@
-export const stored = (key: string) => {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    return null;
-  }
-};
-
-export const store = (key: string, value: string | null) => {
-  try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked: nothing is kept between visits.
-  }
-};
-
 const SEED_KEY = 'program-assistant-seed';
 
 /** An import waiting for its program's page to open Claude: kept for this tab until that page takes it. */

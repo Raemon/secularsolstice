@@ -41,7 +41,7 @@ const PreviewPanelItem = ({item, onSelectVersion, onCompare}: Props) => {
                 <span className={isSelected ? 'text-primary' : 'text-gray-300'}>{isSelected ? '● ' : '○ '}{version.label}</span>
               </span>
               <button
-                className="text-blue-400 hover:text-blue-300 text-xs"
+                className="text-link hover:underline text-xs"
                 onClick={(e) => { e.stopPropagation(); onCompare(item, version.id, version.label, version.content || ''); }}
               >
                 diff

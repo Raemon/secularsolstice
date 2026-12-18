@@ -12,7 +12,7 @@ const ChangelogPage = () => {
   );
 
   if (loading) return <div className="p-4 text-gray-400">Loading changelog...</div>;
-  if (error) return <div className="p-4 text-red-500">Error: {error}</div>;
+  if (error && items.length === 0) return <div className="p-4 text-red-400">Error: {error}</div>;
 
   return (
     <div className="max-w-5xl mx-auto px-3 sm:px-4">
@@ -21,7 +21,7 @@ const ChangelogPage = () => {
         <input type="checkbox" checked={hideImport} onChange={(e) => setHideImport(e.target.checked)} className="accent-gray-500" />
         Hide secularsolstice-import
       </label>
-      <CombinedChangelogList items={items} loadingMore={loadingMore} hasMore={hasMore} loadMore={loadMore} />
+      <CombinedChangelogList items={items} loadingMore={loadingMore} hasMore={hasMore} loadMore={loadMore} error={error} />
     </div>
   );
 };
