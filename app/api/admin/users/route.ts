@@ -4,7 +4,7 @@ import { requireAdmin } from '@/lib/adminAuth';
 
 export async function GET(request: NextRequest) {
   try {
-    const authError = await requireAdmin();
+    const authError = await requireAdmin(request);
     if (authError) return authError;
     const admins = await sql`SELECT id, username, created_at FROM users WHERE is_admin = true ORDER BY created_at`;
     return NextResponse.json(admins);
@@ -23,7 +23,7 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'userId is required' }, { status: 400 });
     }
 
-    const authError = await requireAdmin();
+    const authError = await requireAdmin(request);
     if (authError) return authError;
 
     // Make the target user an admin
@@ -49,7 +49,7 @@ export async function DELETE(request: NextRequest) {
       return NextResponse.json({ error: 'userId is required' }, { status: 400 });
     }
 
-    const authError = await requireAdmin();
+    const authError = await requireAdmin(request);
     if (authError) return authError;
 
     // Remove admin status from user

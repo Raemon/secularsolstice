@@ -60,7 +60,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
             className={`flex items-center gap-2 ${disabled ? 'cursor-default' : draggedIndex === index ? 'opacity-50 cursor-grabbing' : 'cursor-grab'}`}
           >
             {!disabled && (
-              <div className="text-gray-500 select-none" style={{ userSelect: 'none', pointerEvents: 'none' }}>
+              <div className="text-gray-400 select-none" style={{ userSelect: 'none', pointerEvents: 'none' }}>
                 <svg width="14" height="14" viewBox="0 0 12 12" fill="currentColor">
                   <circle cx="2" cy="2" r="1"/>
                   <circle cx="2" cy="6" r="1"/>
@@ -74,7 +74,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
                 </svg>
               </div>
             )}
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               {renderItem(item, index)}
             </div>
           </div>
@@ -86,7 +86,7 @@ const DragAndDropList = <T,>({ items, onReorder, renderItem, keyExtractor, disab
       <div
         onDragOver={(e) => handleDragOver(e, items.length)}
         onDrop={(e) => handleDrop(e, items.length)}
-        className="h-8"
+        className={draggedIndex !== null ? "h-5" : "h-0"}
       />
     </div>
   );

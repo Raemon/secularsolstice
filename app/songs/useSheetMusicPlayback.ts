@@ -1,8 +1,6 @@
-import { useState, useRef, useCallback, useEffect } from 'react';
-import { usePianoPlayback } from '../chordmark-converter/usePianoPlayback';
+import { useState, useCallback, useEffect } from 'react';
+import { useNotePlayback, startAudioDuringClick } from './useNotePlayback';
 import { fetchMusicXmlContent, detectMusicXmlFormat } from '../../lib/musicXmlUtils';
-
-type ToneModule = typeof import('tone');
 
 export interface SheetMusicNote {
   pitch: string; // e.g. "C4", "D#5"
@@ -216,153 +214,59 @@ export const extractNotesFromMusicXml = (xmlString: string): { notes: SheetMusic
   return { notes, divisions, tempo };
 };
 
-export const useSheetMusicPlayback = (source?: string): SheetMusicPlaybackResult => {
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentBeat, setCurrentBeat] = useState(0);
-  const [totalBeats, setTotalBeats] = useState(0);
-  const [notes, setNotes] = useState<SheetMusicNote[]>([]);
-  const { isLoading, loadError, loadPiano, getSampler, getTone } = usePianoPlayback();
-  const scheduledIdsRef = useRef<number[]>([]);
-  const updateIntervalRef = useRef<number | null>(null);
-  const bpmRef = useRef(120);
+const parseSheetMusic = async (source: string): Promise<{ notes: SheetMusicNote[], tempo: number } | null> => {
+  const xmlContent = await fetchMusicXmlContent(source);
+  const format = xmlContent && detectMusicXmlFormat(xmlContent);
+  if (!xmlContent || !format) return null;
+  return format === 'musescore' ? extractNotesFromMuseScore(xmlContent) : extractNotesFromMusicXml(xmlContent);
+};
 
-  // Parse MusicXML when source changes
+const lastBeatOf = (notes: SheetMusicNote[]) => {
+  const lastNote = notes[notes.length - 1];
+  return lastNote ? lastNote.startBeat + lastNote.durationBeats : 0;
+};
+
+export const useSheetMusicPlayback = (source?: string): SheetMusicPlaybackResult => {
+  const [notes, setNotes] = useState<SheetMusicNote[]>([]);
+  const [bpm, setBpm] = useState(120);
+  const { isPlaying, isLoadingPiano, pianoError, currentSeconds, play, stop } = useNotePlayback();
+
+  const secondsPerBeat = 60 / bpm;
+  const totalBeats = lastBeatOf(notes);
+
   useEffect(() => {
-    if (!source) {
-      setNotes([]);
-      setTotalBeats(0);
-      return;
-    }
     let cancelled = false;
-    const parseSource = async () => {
-      try {
-        const xmlContent = await fetchMusicXmlContent(source);
-        if (cancelled || !xmlContent) return;
-        const format = detectMusicXmlFormat(xmlContent);
-        if (!format) {
-          console.warn('Unrecognized music XML format for playback');
-          return;
-        }
-        let parsedNotes: SheetMusicNote[] = [];
-        let parsedTempo = 120;
-        if (format === 'musescore') {
-          const result = extractNotesFromMuseScore(xmlContent);
-          parsedNotes = result.notes;
-          parsedTempo = result.tempo;
-        } else {
-          const result = extractNotesFromMusicXml(xmlContent);
-          parsedNotes = result.notes;
-          parsedTempo = result.tempo;
-        }
-        if (cancelled) return;
-        setNotes(parsedNotes);
-        bpmRef.current = parsedTempo;
-        if (parsedNotes.length > 0) {
-          const lastNote = parsedNotes[parsedNotes.length - 1];
-          setTotalBeats(lastNote.startBeat + lastNote.durationBeats);
-        } else {
-          setTotalBeats(0);
-        }
-      } catch (err) {
-        console.error('Failed to parse sheet music:', err);
-      }
-    };
-    parseSource();
+    setNotes([]);
+    if (!source) return;
+    parseSheetMusic(source)
+      .then(parsed => {
+        if (cancelled || !parsed) return;
+        setNotes(parsed.notes);
+        setBpm(parsed.tempo);
+      })
+      .catch(err => console.error('Failed to parse sheet music:', err));
     return () => { cancelled = true; };
   }, [source]);
 
-  const clearUpdateInterval = useCallback(() => {
-    if (updateIntervalRef.current) {
-      clearInterval(updateIntervalRef.current);
-      updateIntervalRef.current = null;
-    }
-  }, []);
-
-  const clearScheduledEvents = useCallback((Tone: ToneModule) => {
-    for (const id of scheduledIdsRef.current) {
-      Tone.Transport.clear(id);
-    }
-    scheduledIdsRef.current = [];
-  }, []);
-
-  const handleStop = useCallback(() => {
-    clearUpdateInterval();
-    const Tone = getTone();
-    const synth = getSampler();
-    if (!Tone) {
-      setIsPlaying(false);
-      setCurrentBeat(0);
-      return;
-    }
-    clearScheduledEvents(Tone);
-    Tone.Transport.stop();
-    Tone.Transport.position = 0;
-    if (synth) {
-      synth.releaseAll();
-    }
-    setIsPlaying(false);
-    setCurrentBeat(0);
-  }, [clearScheduledEvents, clearUpdateInterval, getTone, getSampler]);
-
-  const updateCurrentBeat = useCallback(() => {
-    const Tone = getTone();
-    if (!Tone) return;
-    const beat = Tone.Transport.seconds * (bpmRef.current / 60);
-    setCurrentBeat(beat);
-    if (beat >= totalBeats && totalBeats > 0) {
-      handleStop();
-    }
-  }, [handleStop, getTone, totalBeats]);
-
-  useEffect(() => {
-    if (!isPlaying) {
-      clearUpdateInterval();
-      return;
-    }
-    updateIntervalRef.current = window.setInterval(updateCurrentBeat, 50);
-    return () => {
-      clearUpdateInterval();
-    };
-  }, [isPlaying, updateCurrentBeat, clearUpdateInterval]);
-
   const handlePlay = useCallback(async () => {
     if (notes.length === 0) return;
-    const loaded = await loadPiano();
-    const synth = getSampler();
-    const Tone = getTone();
-    if (!loaded || !synth || !Tone) return;
-    if (Tone.context.state !== 'running') {
-      await Tone.start();
-    }
-    handleStop();
-    Tone.Transport.bpm.value = bpmRef.current;
-    const secondsPerBeat = 60 / bpmRef.current;
-    // Schedule all notes
-    for (const note of notes) {
-      const startTime = note.startBeat * secondsPerBeat;
-      const duration = note.durationBeats * secondsPerBeat * 0.9;
-      const id = Tone.Transport.schedule((time) => {
-        synth.triggerAttackRelease(note.pitch, duration, time, 0.7);
-      }, startTime);
-      scheduledIdsRef.current.push(id);
-    }
-    Tone.Transport.start();
-    setIsPlaying(true);
-  }, [notes, loadPiano, handleStop, getSampler, getTone]);
-
-  useEffect(() => {
-    return () => {
-      handleStop();
-    };
-  }, [handleStop]);
+    startAudioDuringClick();
+    const timedNotes = notes.map(note => ({
+      pitch: note.pitch,
+      seconds: note.startBeat * secondsPerBeat,
+      durationSeconds: note.durationBeats * secondsPerBeat * 0.9,
+      velocity: 0.7,
+    }));
+    await play(timedNotes, totalBeats * secondsPerBeat);
+  }, [notes, secondsPerBeat, totalBeats, play]);
 
   return {
     isPlaying,
-    isLoading,
-    currentBeat,
+    isLoading: isLoadingPiano,
+    currentBeat: currentSeconds / secondsPerBeat,
     totalBeats,
-    loadError,
+    loadError: pianoError,
     handlePlay,
-    handleStop,
+    handleStop: stop,
   };
 };

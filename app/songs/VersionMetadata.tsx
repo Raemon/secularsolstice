@@ -4,7 +4,7 @@ const VersionMetadata = ({version}: {
   version: SongVersion;
 }) => {
   return (
-    <div className="mt-10 space-y-1 text-xs opacity-40 border-t border-gray-200 pt-10">
+    <div className="mt-10 space-y-1 text-xs opacity-75 border-t border-white/15 pt-10">
       <div className="text-gray-400">ID: <span className="font-mono text-gray-200">{version.id}</span></div>
       {version.songId && <div className="text-gray-400">Song ID: <span className="font-mono text-gray-200">{version.songId}</span></div>}
       <div className="text-gray-400">Created: <span className="text-gray-200">{new Date(version.createdAt).toLocaleString('en-US', { month: 'short', day: 'numeric', year: 'numeric', hour: '2-digit', minute: '2-digit' })}</span></div>

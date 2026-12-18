@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
     const category = searchParams.get('category');
-    const userId = await getSessionUserId();
+    const userId = await getSessionUserId(request); // For checking if user has voted
 
     // Return all votes if no versionId provided (user_id excluded for privacy)
     if (!versionId) {
@@ -48,15 +48,15 @@ export async function GET(request: Request) {
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { versionId, songId, weight, type, category } = body;
-    const userId = await getSessionUserId();
+    const { versionId, weight, type, category } = body;
+    const userId = await getSessionUserId(request);
 
     if (!versionId) {
       return NextResponse.json({ error: 'versionId is required' }, { status: 400 });
     }
 
-    if (!userId || typeof userId !== 'string') {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+    if (!userId) {
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     if (typeof weight !== 'number' || !VALID_WEIGHTS.has(weight)) {
@@ -71,18 +71,15 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'category is invalid' }, { status: 400 });
     }
 
-    let resolvedSongId = songId;
-    if (!resolvedSongId) {
-      const version = await getVersionById(versionId);
-      if (!version) {
-        return NextResponse.json({ error: 'Version not found' }, { status: 404 });
-      }
-      resolvedSongId = version.songId;
+    // The song comes from the version, never the body, so a vote can't be filed under another song
+    const version = await getVersionById(versionId);
+    if (!version) {
+      return NextResponse.json({ error: 'Version not found' }, { status: 404 });
     }
 
     await upsertVote({
       versionId,
-      songId: resolvedSongId,
+      songId: version.songId,
       userId,
       weight,
       type,
@@ -101,7 +98,7 @@ export async function DELETE(request: Request) {
   try {
     const { searchParams } = new URL(request.url);
     const versionId = searchParams.get('versionId');
-    const userId = await getSessionUserId();
+    const userId = await getSessionUserId(request);
     const category = searchParams.get('category');
 
     if (!versionId) {
@@ -109,7 +106,7 @@ export async function DELETE(request: Request) {
     }
 
     if (!userId) {
-      return NextResponse.json({ error: 'userId is required' }, { status: 400 });
+      return NextResponse.json({ error: 'Not logged in' }, { status: 401 });
     }
 
     if (!category || !VALID_CATEGORIES.has(category)) {

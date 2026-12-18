@@ -2,210 +2,98 @@
 
 import { useEffect, useMemo, useState, useRef, useCallback } from 'react';
 import { useRouter } from 'next/navigation';
-import SlideViewer from '../../../../src/components/slides/SlideViewer';
-import { generateSlidesFromHtml, lyricsToHtml } from '../../../../src/components/slides/slideGenerators';
+import SlideViewer, { isTypingTarget } from '../../../../src/components/slides/SlideViewer';
+import { generateSlidesFromHtml, versionContentToSlideHtml } from '../../../../src/components/slides/slideGenerators';
 import { extractFrames } from '../../../../src/components/slides/slideUtils';
 import type { Slide } from '../../../../src/components/slides/types';
-import { extractLyrics } from '../../../../lib/lyricsExtractor';
-import type { Program, VersionOption, SongSlideData } from '../../types';
+import EditSlideButton from '../../../../src/components/slides/EditSlideButton';
+import SlideVersionEditor from '../../../songs/SlideVersionEditor';
+import { getSlideEditDisabledReason } from '../../../songs/slideEditing';
+import type { SongSlideData } from '../../types';
+import { walkPrograms } from '../../programTree';
 import type { SongVersion } from '../../../songs/types';
+import { ProgramViewActions } from '../ProgramViews';
 import DownloadSlidesButton from './DownloadSlidesButton';
-import ProgramViews from '../../programBrowser/ProgramViews';
+import { useProgram, useProgramData } from '../../ProgramDataProvider';
+import useProgramFullVersions from '../../../hooks/useProgramFullVersions';
+import useIsClient from '../../../hooks/useIsClient';
 
 type ProgramSlidesProps = {
   programId: string;
 };
 
-type SongSlideDataWithMovie = SongSlideData & { slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; programId: string };
+type DeckItem = SongSlideData & { programId: string; isProgramTitle?: boolean };
+
+/** One slide of the flattened deck: each item's slides, then a blank separator. */
+type DeckSlide = {
+  slide: Slide;
+  item: DeckItem;
+  /** Index among all deck slides belonging to item.programId. */
+  positionInProgram: number;
+  /** Background movie for this slide, if any. */
+  movie: { url: string; playAudio: boolean } | null;
+};
+
+const LINES_PER_SLIDE = 10;
+
+/** The frame for `position` of `count` slides, spread evenly over `frames`. */
+const pickFrame = (frames: string[], position: number, count: number) =>
+  frames[Math.min(Math.floor((position / Math.max(count, 1)) * frames.length), frames.length - 1)];
 
 const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
   const router = useRouter();
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [versions, setVersions] = useState<VersionOption[]>([]);
-  const [fullVersions, setFullVersions] = useState<Record<string, SongVersion>>({});
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState<string | null>(null);
+  const { programMap, versionMap, replaceVersionInPrograms, refreshVersions } = useProgramData();
+  const selectedProgram = useProgram(programId);
+  const { versionIds, fullVersions, isLoaded: isFullyLoaded, failed } = useProgramFullVersions(programId, { waitForServer: true });
+  const isClient = useIsClient();
   const [currentSlide, setCurrentSlide] = useState(0);
-  const [totalVersionsToLoad, setTotalVersionsToLoad] = useState<number | null>(null);
-  const [videoUrl, setVideoUrl] = useState<string | null>(null);
+  /** Frames per program id; [] means extraction was tried and produced nothing (not retried). */
   const [programFrames, setProgramFrames] = useState<Record<string, string[]>>({});
-  const [isExtractingFrames, setIsExtractingFrames] = useState(false);
   const [extractingProgramId, setExtractingProgramId] = useState<string | null>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
-  const [backgroundMovieUrl, setBackgroundMovieUrl] = useState<string | null>(null);
-  const [backgroundMovieAudio, setBackgroundMovieAudio] = useState(false);
+  const [editingSong, setEditingSong] = useState<{ version: SongVersion; programId: string; showsTitleOnly: boolean } | null>(null);
 
   const handleEscape = useCallback((e: KeyboardEvent) => {
-    if (e.key === 'Escape') {
+    if (e.key === 'Escape' && !editingSong && !isTypingTarget(e.target)) {
       router.push(`/programs/${programId}`);
     }
-  }, [router, programId]);
+  }, [router, programId, editingSong]);
 
   useEffect(() => {
     window.addEventListener('keydown', handleEscape);
     return () => window.removeEventListener('keydown', handleEscape);
   }, [handleEscape]);
 
-  useEffect(() => {
-    const loadData = async () => {
-      setLoading(true);
-      try {
-        const [programsResponse, versionsResponse] = await Promise.all([
-          fetch('/api/programs'),
-          fetch('/api/song-versions'),
-        ]);
+  const loadedVersionsCount = versionIds.filter((id) => id in fullVersions).length;
 
-        if (!programsResponse.ok || !versionsResponse.ok) {
-          throw new Error('Failed to load data');
-        }
+  const items = useMemo<DeckItem[]>(() => {
+    if (!selectedProgram || !isClient) return [];
 
-        const programsData = await programsResponse.json();
-        const versionsData = await versionsResponse.json();
-
-        setPrograms(programsData.programs || []);
-        setVersions(versionsData.versions || []);
-        setError(null);
-      } catch (err) {
-        console.error('Failed to load data:', err);
-        setError(err instanceof Error ? err.message : 'Failed to load slides');
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    loadData();
-  }, [programId]);
-
-  const programMap = useMemo(() => {
-    const map: Record<string, Program> = {};
-    programs.forEach((program) => {
-      map[program.id] = program;
-    });
-    return map;
-  }, [programs]);
-
-  const versionMap = useMemo(() => {
-    const map: Record<string, VersionOption> = {};
-    versions.forEach((version) => {
-      map[version.id] = version;
-    });
-    return map;
-  }, [versions]);
-
-  const selectedProgram = programId ? programMap[programId] ?? null : null;
-
-  const programVideoMap = useMemo(() => {
-    const map: Record<string, string | null> = {};
-    programs.forEach((program) => {
-      if (program.videoUrl !== undefined) {
-        map[program.id] = program.videoUrl ?? null;
-      }
-    });
-    if (selectedProgram?.id && videoUrl !== null && videoUrl !== undefined) {
-      map[selectedProgram.id] = videoUrl;
-    }
-    return map;
-  }, [programs, selectedProgram?.id, videoUrl]);
-
-  useEffect(() => {
-    if (selectedProgram?.id) {
-      fetch(`/api/programs/${selectedProgram.id}`)
-        .then(res => res.json())
-        .then(data => {
-          if (data.program?.videoUrl) {
-            setVideoUrl(data.program.videoUrl);
-          }
-        })
-        .catch(err => console.error('Failed to fetch program details:', err));
-    }
-  }, [selectedProgram?.id]);
-
-  useEffect(() => {
-    if (!selectedProgram) return;
-
-    const collectVersionIds = (program: Program | null, visited: Set<string> = new Set()): string[] => {
-      if (!program || visited.has(program.id)) {
-        return [];
-      }
-      visited.add(program.id);
-      let ids: string[] = [...program.elementIds];
-      for (const childId of program.programIds) {
-        const childProgram = programMap[childId] || null;
-        ids = ids.concat(collectVersionIds(childProgram, visited));
-      }
-      visited.delete(program.id);
-      return ids;
-    };
-
-    const versionIdArray = Array.from(new Set<string>(collectVersionIds(selectedProgram)));
-    setTotalVersionsToLoad(versionIdArray.length);
-    
-    if (versionIdArray.length > 0) {
-      fetch('/api/songs/versions/batch', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ versionIds: versionIdArray })
-      })
-        .then((response) => {
-          if (!response.ok) {
-            throw new Error('Failed to fetch versions batch');
-          }
-          return response.json();
-        })
-        .then((data) => {
-          if (data && data.versions) {
-            setFullVersions(data.versions);
-            setTotalVersionsToLoad(Object.keys(data.versions).length);
-          }
-        })
-        .catch((err) => {
-          console.error('Failed to fetch versions batch:', err);
-        });
-    }
-  }, [selectedProgram, programMap]);
-
-  const loadedVersionsCount = Object.keys(fullVersions).length;
-  const isFullyLoaded = totalVersionsToLoad !== null && loadedVersionsCount >= totalVersionsToLoad;
-
-  const allSlides = useMemo<SongSlideDataWithMovie[]>(() => {
-    if (!selectedProgram) return [];
-    
-    const linesPerSlide = 10;
-
-    const buildSongSlides = (versionId: string, programId: string): SongSlideDataWithMovie | null => {
+    const buildSongItem = (versionId: string, programId: string): DeckItem | null => {
       const version = versionMap[versionId];
-      if (!version) {
-        return null;
-      }
+      if (!version) return null;
       const fullVersion = fullVersions[versionId];
       let slides: Slide[] = [];
       if (fullVersion) {
         try {
-          let contentToProcess = '';
-          
-          if (fullVersion.content) {
-            const lyrics = extractLyrics(fullVersion.content, version.label);
-            contentToProcess = lyricsToHtml(lyrics);
-          } else if (fullVersion.renderedContent) {
-            contentToProcess = fullVersion.renderedContent.htmlLyricsOnly || fullVersion.renderedContent.htmlFull || fullVersion.renderedContent.legacy || '';
-          }
-          
+          const contentToProcess = fullVersion.content
+            ? versionContentToSlideHtml(fullVersion.content, version.label)
+            : fullVersion.renderedContent?.htmlLyricsOnly || fullVersion.renderedContent?.htmlFull || fullVersion.renderedContent?.legacy || '';
           if (contentToProcess) {
-            slides = generateSlidesFromHtml(contentToProcess, { linesPerSlide });
-            
-            const titleSlide: Slide = [{ text: version.songTitle, isHeading: true, level: 1 }];
-            slides.unshift(titleSlide);
+            slides = [[{ text: version.songTitle, isHeading: true, level: 1 }], ...generateSlidesFromHtml(contentToProcess, { linesPerSlide: LINES_PER_SLIDE })];
           }
         } catch (err) {
           console.error(`Failed to parse content for ${versionId}:`, err);
         }
       }
+      const tags = version.tags || [];
       return {
         versionId: version.id,
         songTitle: version.songTitle,
         versionLabel: version.label,
-        slides,
-        tags: version.tags || [],
+        // Items not tagged "song" show only their title slide.
+        slides: tags.includes('song') ? slides : slides.slice(0, 1),
+        tags,
         slidesMovieUrl: fullVersion?.slidesMovieUrl,
         slideMovieStart: fullVersion?.slideMovieStart ?? null,
         playMovieAudio: fullVersion?.playMovieAudio ?? false,
@@ -213,242 +101,99 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
       };
     };
 
-    const collectSlides = (program: Program | null, visited: Set<string> = new Set(), isSubprogram: boolean = false): SongSlideDataWithMovie[] => {
-      if (!program || visited.has(program.id)) {
-        return [];
-      }
-      visited.add(program.id);
-      const result: SongSlideDataWithMovie[] = [];
-      
-      if (isSubprogram) {
-        const programTitleSlide: Slide = [{ text: program.title, isHeading: true, level: 1 }];
-        const programTitleData: SongSlideDataWithMovie = {
+    // 'path': a subprogram shared by two siblings gets its slides under each.
+    const result: DeckItem[] = [];
+    for (const { program, depth } of walkPrograms(selectedProgram, programMap, 'path')) {
+      if (depth > 0) {
+        result.push({
           versionId: `program-${program.id}`,
           songTitle: program.title,
           versionLabel: '',
-          slides: [programTitleSlide],
+          slides: [[{ text: program.title, isHeading: true, level: 1 }]],
           tags: [],
           programId: program.id,
-        };
-        result.push(programTitleData);
+          isProgramTitle: true,
+        });
       }
-      
       for (const versionId of program.elementIds) {
-        const songSlides = buildSongSlides(versionId, program.id);
-        if (songSlides) {
-          result.push(songSlides);
-        }
+        const item = buildSongItem(versionId, program.id);
+        if (item) result.push(item);
       }
-      
-      for (const childId of program.programIds) {
-        const childProgram = programMap[childId] || null;
-        result.push(...collectSlides(childProgram, visited, true));
-      }
-      
-      visited.delete(program.id);
-      return result;
+    }
+    return result;
+  }, [selectedProgram, isClient, versionMap, fullVersions, programMap]);
+
+  const deck = useMemo(() => {
+    const records: DeckSlide[] = [];
+    const programSlideCounts: Record<string, number> = {};
+    const programTitleSlideIndices = new Set<number>();
+    const push = (item: DeckItem, slide: Slide, movie: DeckSlide['movie']) => {
+      const positionInProgram = programSlideCounts[item.programId] ?? 0;
+      programSlideCounts[item.programId] = positionInProgram + 1;
+      records.push({ slide, item, positionInProgram, movie });
     };
-    
-    return collectSlides(selectedProgram, new Set());
-  }, [selectedProgram, versionMap, fullVersions, programMap]);
-
-  const processedSlides = useMemo(() => {
-    return allSlides.map(songData => {
-      if (!songData.tags.includes('song')) {
-        return {
-          ...songData,
-          slides: songData.slides.slice(0, 1)
-        };
-      }
-      return songData;
-    });
-  }, [allSlides]);
-
-  const hasAudioContent = useMemo(() => {
-    return processedSlides.some(songData => songData.playMovieAudio);
-  }, [processedSlides]);
-
-  const flattenedSlides = useMemo(() => {
-    const slides: Slide[] = [];
-    for (const songData of processedSlides) {
-      slides.push(...songData.slides);
-      slides.push([]);
+    for (const item of items) {
+      if (item.isProgramTitle) programTitleSlideIndices.add(records.length);
+      // The movie starts at the item's slideMovieStart-th slide (1-based) and stops at its separator.
+      const startAt = item.slideMovieStart ?? 1;
+      item.slides.forEach((slide, i) => push(item, slide,
+        item.slidesMovieUrl && i + 1 >= startAt ? { url: item.slidesMovieUrl, playAudio: item.playMovieAudio ?? false } : null));
+      push(item, [], null);
     }
-    return slides;
-  }, [processedSlides]);
+    return {
+      records,
+      slides: records.map((r) => r.slide),
+      programSlideCounts,
+      programTitleSlideIndices,
+      programIds: Array.from(new Set(items.map((item) => item.programId))),
+      hasAudioContent: items.some((item) => item.playMovieAudio),
+    };
+  }, [items]);
 
-  const programTitleSlideIndices = useMemo(() => {
-    const indices = new Set<number>();
-    let currentIndex = 0;
-    for (const songData of processedSlides) {
-      if (songData.versionId.startsWith('program-')) {
-        indices.add(currentIndex);
-      }
-      currentIndex += songData.slides.length + 1;
-    }
-    return indices;
-  }, [processedSlides]);
-
-  const slideToSongIndex = useMemo(() => {
-    const indices: number[] = [];
-    processedSlides.forEach((songData, songIndex) => {
-      songData.slides.forEach(() => indices.push(songIndex));
-      indices.push(songIndex);
-    });
-    return indices;
-  }, [processedSlides]);
-
-  const slideToProgramId = useMemo(() => {
-    const ids: string[] = [];
-    processedSlides.forEach((songData) => {
-      songData.slides.forEach(() => ids.push(songData.programId));
-      ids.push(songData.programId);
-    });
-    return ids;
-  }, [processedSlides]);
-
-  const programSlideCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    slideToProgramId.forEach((programId) => {
-      if (!programId) return;
-      counts[programId] = (counts[programId] || 0) + 1;
-    });
-    return counts;
-  }, [slideToProgramId]);
-
-  const slidePositionInProgram = useMemo(() => {
-    const counters: Record<string, number> = {};
-    return slideToProgramId.map((programId) => {
-      if (!programId) {
-        return 0;
-      }
-      counters[programId] = (counters[programId] || 0) + 1;
-      return counters[programId] - 1;
-    });
-  }, [slideToProgramId]);
-
-  const programIdsInSlides = useMemo(() => {
-    const ids = new Set<string>();
-    processedSlides.forEach((songData) => {
-      ids.add(songData.programId);
-    });
-    return Array.from(ids);
-  }, [processedSlides]);
-
-  const songSlideRanges = useMemo(() => {
-    const ranges: { start: number; length: number }[] = [];
-    let currentIndex = 0;
-    processedSlides.forEach((songData) => {
-      ranges.push({ start: currentIndex, length: songData.slides.length });
-      currentIndex += songData.slides.length + 1;
-    });
-    return ranges;
-  }, [processedSlides]);
+  const slideCount = deck.slides.length;
+  const current = deck.records[Math.max(0, Math.min(currentSlide, slideCount - 1))];
+  const rootProgramId = selectedProgram?.id;
 
   useEffect(() => {
-    if (flattenedSlides.length === 0 || isExtractingFrames || !isFullyLoaded) return;
+    if (slideCount === 0 || extractingProgramId || !isFullyLoaded) return;
     const video = videoRef.current;
     if (!video) return;
 
-    const nextProgramId = programIdsInSlides.find((programId) => {
-      const videoForProgram = programVideoMap[programId];
-      return videoForProgram && !programFrames[programId];
-    });
+    const nextProgramId = deck.programIds.find((id) => programMap[id]?.videoUrl && !programFrames[id]);
+    const videoUrl = nextProgramId && programMap[nextProgramId]?.videoUrl;
+    if (!nextProgramId || !videoUrl) return;
 
-    if (!nextProgramId) return;
-    const videoForProgram = programVideoMap[nextProgramId];
-    if (!videoForProgram) return;
-
-    const extractFramesFromVideo = async () => {
-      setIsExtractingFrames(true);
-      setExtractingProgramId(nextProgramId);
-      video.src = videoForProgram;
-
-      try {
-        // Root program's video is the fallback for all slides (including subprograms),
-        // so extract enough frames for the entire slideshow
-        const slideCount = nextProgramId === selectedProgram?.id
-          ? flattenedSlides.length
-          : (programSlideCounts[nextProgramId] || flattenedSlides.length);
-        const numFrames = Math.min(Math.max(slideCount, 1), 100);
-        const frames = await extractFrames(video, numFrames);
-        setProgramFrames(prev => ({ ...prev, [nextProgramId]: frames }));
-      } catch (error) {
+    setExtractingProgramId(nextProgramId);
+    video.src = videoUrl;
+    // Root program's video is the fallback for all slides (including subprograms),
+    // so extract enough frames for the entire slideshow
+    const framesNeeded = nextProgramId === rootProgramId ? slideCount : (deck.programSlideCounts[nextProgramId] || slideCount);
+    extractFrames(video, Math.min(Math.max(framesNeeded, 1), 100))
+      .catch((error) => {
         console.error(`Error extracting frames from video for program ${nextProgramId}:`, error);
-        setProgramFrames(prev => ({ ...prev, [nextProgramId]: [] }));
-      } finally {
-        setIsExtractingFrames(false);
-        setExtractingProgramId(null);
-      }
-    };
-
-    extractFramesFromVideo();
-  }, [programIdsInSlides, programVideoMap, programFrames, flattenedSlides.length, isExtractingFrames, isFullyLoaded, programSlideCounts]);
+        return []; // record the failure so it isn't retried
+      })
+      .then((frames) => setProgramFrames((prev) => ({ ...prev, [nextProgramId]: frames })))
+      .finally(() => setExtractingProgramId(null));
+  }, [deck, programMap, programFrames, slideCount, extractingProgramId, isFullyLoaded, rootProgramId]);
 
   const getBackgroundForSlide = (slideIndex: number): string | undefined => {
-    const programIdForSlide = slideToProgramId[slideIndex] || selectedProgram?.id || null;
-    const framesForProgram = programIdForSlide ? programFrames[programIdForSlide] : undefined;
-    const fallbackProgramId = selectedProgram?.id && programIdForSlide !== selectedProgram.id ? selectedProgram.id : null;
-    const fallbackFrames = fallbackProgramId ? programFrames[fallbackProgramId] : undefined;
-    const chosenFrames = framesForProgram && framesForProgram.length > 0 ? framesForProgram : fallbackFrames;
-    if (!chosenFrames || chosenFrames.length === 0) return undefined;
-    const slideCount = framesForProgram && framesForProgram.length > 0 ? programSlideCounts[programIdForSlide as string] || flattenedSlides.length : flattenedSlides.length;
-    const positionInProgram = framesForProgram && framesForProgram.length > 0 ? slidePositionInProgram[slideIndex] ?? slideIndex : slideIndex;
-    const frameIndex = Math.floor((positionInProgram / Math.max(slideCount, 1)) * chosenFrames.length);
-    return chosenFrames[Math.min(frameIndex, chosenFrames.length - 1)];
+    const record = deck.records[slideIndex];
+    const programIdForSlide = record?.item.programId ?? rootProgramId;
+    const ownFrames = programIdForSlide ? programFrames[programIdForSlide] : undefined;
+    if (programIdForSlide && ownFrames?.length) {
+      return pickFrame(ownFrames, record?.positionInProgram ?? slideIndex, deck.programSlideCounts[programIdForSlide] || slideCount);
+    }
+    const fallbackFrames = rootProgramId && programIdForSlide !== rootProgramId ? programFrames[rootProgramId] : undefined;
+    return fallbackFrames?.length ? pickFrame(fallbackFrames, slideIndex, slideCount) : undefined;
   };
 
-  useEffect(() => {
-    setCurrentSlide(0);
-    setBackgroundMovieUrl(null);
-    setBackgroundMovieAudio(false);
-  }, [flattenedSlides.length, selectedProgram?.id]);
+  if (!isClient) return <div className="min-h-screen" />;
 
-  const handleSlideChange = (newSlideIndex: number) => {
-    setCurrentSlide(newSlideIndex);
-    if (slideToSongIndex.length === 0) return;
-    
-    let activeVideoUrl: string | null = null;
-    let activePlayAudio = false;
-
-    for (let i = processedSlides.length - 1; i >= 0; i--) {
-      const songData = processedSlides[i];
-      const range = songSlideRanges[i];
-
-      if (!songData?.slidesMovieUrl || !range) continue;
-
-      if (newSlideIndex >= range.start && newSlideIndex < range.start + range.length) {
-        const positionInSong = newSlideIndex - range.start + 1;
-        const startAt = songData.slideMovieStart ?? 1;
-
-        if (positionInSong >= startAt) {
-          activeVideoUrl = songData.slidesMovieUrl;
-          activePlayAudio = songData.playMovieAudio ?? false;
-          break;
-        }
-      }
-    }
-
-    if (backgroundMovieUrl !== activeVideoUrl) {
-      setBackgroundMovieUrl(activeVideoUrl);
-    }
-    if (backgroundMovieAudio !== activePlayAudio) {
-      setBackgroundMovieAudio(activePlayAudio);
-    }
-  };
-
-  if (loading) {
+  if (failed) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-gray-400">Loading slides...</div>
-      </div>
-    );
-  }
-
-  if (error) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-400">Error: Failed to load songs</div>
       </div>
     );
   }
@@ -461,7 +206,7 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     );
   }
 
-  if (processedSlides.length === 0 || flattenedSlides.length === 0) {
+  if (items.length === 0 || slideCount === 0) {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-gray-400">No slides available</div>
@@ -469,23 +214,59 @@ const ProgramSlides = ({ programId }: ProgramSlidesProps) => {
     );
   }
 
+  const currentSongData = current?.item;
+  const currentVersion = currentSongData ? fullVersions[currentSongData.versionId] ?? undefined : undefined;
+  const editDisabledReason = (() => {
+    if (!currentSongData || currentSongData.isProgramTitle) return 'Section title slides can\'t be edited';
+    if (!currentVersion) return 'Song is still loading';
+    if (programMap[currentSongData.programId]?.locked) return 'This program is locked, so its songs can\'t be edited here';
+    return getSlideEditDisabledReason(currentVersion);
+  })();
+
+  const startEditing = () => {
+    if (!currentSongData || !currentVersion || editDisabledReason) return;
+    setEditingSong({ version: currentVersion, programId: currentSongData.programId, showsTitleOnly: !currentSongData.tags.includes('song') });
+  };
+
+  const pointProgramAtNewVersion = async (oldVersionId: string, newVersionId: string) => {
+    try {
+      await replaceVersionInPrograms(programId, oldVersionId, newVersionId);
+    } catch (err) {
+      window.alert(`Saved a new version, but the program still uses the old one: ${err instanceof Error ? err.message : err}`);
+    }
+  };
+
   return (
     <>
       <video ref={videoRef} style={{display: 'none'}} crossOrigin="anonymous" />
+      {editingSong && (
+        <SlideVersionEditor
+          version={editingSong.version}
+          notice={editingSong.showsTitleOnly ? 'This slideshow only shows the title slide for items not tagged "song", so this text won\'t appear in it.' : undefined}
+          onCancel={() => setEditingSong(null)}
+          onSaved={async (newVersionId) => {
+            await Promise.all([pointProgramAtNewVersion(editingSong.version.id, newVersionId), refreshVersions()]);
+            setEditingSong(null);
+          }}
+        />
+      )}
       
-      <div className="fixed opacity-0 hover:opacity-100 top-4 left-4 z-10 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
-        {!isFullyLoaded && totalVersionsToLoad !== null && totalVersionsToLoad > 0 && (<div>Loading: {loadedVersionsCount}/{totalVersionsToLoad} songs</div>)}
-        <ProgramViews programId={programId} currentView="slides" />
-      </div>
-      {isExtractingFrames && (
+      {!isFullyLoaded && versionIds.length > 0 && (
+        <ProgramViewActions>
+          <span className="text-xs sm:text-sm opacity-65">Loading {loadedVersionsCount}/{versionIds.length}</span>
+        </ProgramViewActions>
+      )}
+      {extractingProgramId && (
         <div className="fixed top-4 left-1/2 transform -translate-x-1/2 text-white text-sm bg-black bg-opacity-50 px-3 py-1 rounded">
-          Extracting frames from video{extractingProgramId && programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...
+          Extracting frames from video{programMap[extractingProgramId]?.title ? ` (${programMap[extractingProgramId].title})` : ''}...
         </div>
       )}
-      <div className={`fixed top-4 right-4 z-10 ${isFullyLoaded ? 'opacity-0 hover:opacity-100' : 'opacity-100'} hover:opacity-100 space-x-2`}>
-        <DownloadSlidesButton slides={flattenedSlides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={programTitleSlideIndices} />
-      </div>
-      <SlideViewer slides={flattenedSlides} title={selectedProgram.title} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={backgroundMovieAudio} hasAudioContent={hasAudioContent} programTitleSlideIndices={programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} onSlideChange={handleSlideChange} />
+      <SlideViewer backHref={`/programs/${programId}`} keyboardEnabled={!editingSong} slides={deck.slides} title={selectedProgram.title} backgroundMovieUrl={current?.movie?.url ?? null} playMovieAudio={current?.movie?.playAudio ?? false} hasAudioContent={deck.hasAudioContent} programTitleSlideIndices={deck.programTitleSlideIndices} getBackgroundForSlide={getBackgroundForSlide} showControls={true} currentSlide={currentSlide} onSlideChange={setCurrentSlide} extraControls={
+        <>
+          <EditSlideButton onClick={startEditing} disabledReason={editDisabledReason} />
+          <DownloadSlidesButton slides={deck.slides} programTitle={selectedProgram.title} getBackgroundForSlide={getBackgroundForSlide} programTitleSlideIndices={deck.programTitleSlideIndices} />
+        </>
+      } />
     </>
   );
 };

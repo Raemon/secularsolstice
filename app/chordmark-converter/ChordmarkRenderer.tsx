@@ -1,15 +1,17 @@
 'use client';
 
-import { useState, useMemo, useRef, useEffect, useCallback } from 'react';
-import { parseSong, renderSong } from 'chord-mark';
-import { extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators } from './utils';
+import { useState, useMemo, useRef, useEffect, useCallback, type MouseEvent, type ReactNode } from 'react';
+import { parseSong } from 'chord-mark';
+import { extractTextFromHTML, convertCustomFormatToChordmark, prepareSongForRendering, prepareSongForChordsWithMeta, removeRepeatBarIndicators, renderSongWithoutMutating } from './utils';
 import ChordmarkPlayer from './ChordmarkPlayer';
 import { useLineHighlighting } from './useLineHighlighting';
 import { generateSlidesFromChordmark } from '../../src/components/slides/slideGenerators';
 import TransposeControls from './TransposeControls';
+import { extractChordEvents } from './chordUtils';
 import ChordmarkContent from './ChordmarkContent';
 import { CHORDMARK_STYLES } from './chordmarkStyles';
-import { sourceLineToSongLineIndex } from './chordUtils';
+import ViewModeSelect from '../components/ViewModeSelect';
+import { stored, store } from '@/lib/storage';
 
 export { CHORDMARK_STYLES } from './chordmarkStyles';
 
@@ -68,63 +70,106 @@ const getDomParser = () => {
   return sharedDomParser;
 };
 
-const buildChordLineIndices = (parsedSong: ReturnType<typeof parseSong> | null): number[] => {
-  if (!parsedSong?.allLines) {
-    return [];
-  }
-  const indices: number[] = [];
-  for (let i = 0; i < parsedSong.allLines.length; i++) {
-    if (parsedSong.allLines[i].type === 'chord') {
-      indices.push(i);
+type RenderedChordLine = { lineIndex: number; repeatedLineIndices: number[] };
+
+// chord-mark keeps every pass of a multiplied section ("#c x2") in allLines but renders the
+// section once, so each hidden repeat is attached to the rendered chord line it replays.
+const buildRenderedChordLines = (parsedSong: ReturnType<typeof parseSong> | null): RenderedChordLine[] => {
+  const renderedChordLines: RenderedChordLine[] = [];
+  let sectionStart = 0;
+  let positionInRepeat = 0;
+  (parsedSong?.allLines ?? []).forEach((line, lineIndex) => {
+    if (line.type === 'sectionLabel') {
+      if (line.isFromSectionMultiply) {
+        positionInRepeat = 0;
+      } else {
+        sectionStart = renderedChordLines.length;
+      }
+      return;
     }
-  }
-  return indices;
+    if (line.type !== 'chord') return;
+    if (line.isFromSectionMultiply) {
+      renderedChordLines[sectionStart + positionInRepeat]?.repeatedLineIndices.push(lineIndex);
+      positionInRepeat++;
+    } else {
+      renderedChordLines.push({ lineIndex, repeatedLineIndices: [] });
+    }
+  });
+  return renderedChordLines;
 };
 
-// Helper to add line index data attributes to rendered HTML
-const addLineIndexAttributes = (html: string, chordLineIndices: number[]): string => {
-  if (!html || chordLineIndices.length === 0) return html;
-  
+type HtmlTransform = (doc: Document) => void;
+
+const CHORD_LINE_SELECTOR = '.cmChordLine, .cmChordLyricLine';
+
+const transformHtml = (html: string, ...transforms: HtmlTransform[]): string => {
+  if (!html || transforms.length === 0) return html;
   const parser = getDomParser();
   if (!parser) {
     return html;
   }
   const doc = parser.parseFromString(html, 'text/html');
-  
-  // Get chord line elements only - these are the only ones we want to highlight
-  const chordLineElements = doc.querySelectorAll('.cmChordLine, .cmChordLyricLine');
-  
-  // Map rendered chord elements to their source line indices
-  // This assumes chord lines are rendered in order
-  chordLineElements.forEach((element, renderIndex) => {
-    if (renderIndex < chordLineIndices.length) {
-      element.setAttribute('data-line-index', String(chordLineIndices[renderIndex]));
-    }
-  });
-  
+  transforms.forEach(transform => transform(doc));
   return doc.body.innerHTML;
 };
 
-// Helper to add CSS class to bracket meta lines
-const addBracketMetaClasses = (html: string): string => {
-  if (!html) return html;
-  
-  const parser = getDomParser();
-  if (!parser) {
-    return html;
-  }
-  const doc = parser.parseFromString(html, 'text/html');
-  
-  // Find all lyric line elements and check by text content
-  const lyricElements = doc.querySelectorAll('.cmLyricLine');
-  lyricElements.forEach((element) => {
+// Tags each rendered chord line with its source line index, so playback can highlight it
+// and "play from here" buttons know where to start. Assumes chord lines render in source order.
+const tagChordLines = (chordLines: RenderedChordLine[]): HtmlTransform => (doc) => {
+  doc.querySelectorAll(CHORD_LINE_SELECTOR).forEach((element, renderIndex) => {
+    const chordLine = chordLines[renderIndex];
+    if (!chordLine) return;
+    element.setAttribute('data-line-index', String(chordLine.lineIndex));
+    if (chordLine.repeatedLineIndices.length > 0) {
+      element.setAttribute('data-repeated-line-indices', chordLine.repeatedLineIndices.join(' '));
+    }
+  });
+};
+
+const tagBracketMetaLines: HtmlTransform = (doc) => {
+  doc.querySelectorAll('.cmLyricLine').forEach((element) => {
     const text = (element.textContent || '').trim();
     if (text.startsWith('[') && text.endsWith(']')) {
       element.classList.add('cmBracketMeta');
     }
   });
-  
-  return doc.body.innerHTML;
+};
+
+const decorateRenderedHtml = (html: string, chordLines: RenderedChordLine[]) => transformHtml(html, tagChordLines(chordLines), tagBracketMetaLines);
+
+const taggedLineIndex = (element: Element | null | undefined) => element?.querySelector('[data-line-index]')?.getAttribute('data-line-index') ?? null;
+
+const lineText = (line: Element) => (line.textContent || '').replace(/\s+/g, ' ').trim();
+
+// A chord line plays from itself, the lyric line under it plays from those same chords,
+// and a section label plays from the section's first chords. Other lines get no button.
+const insertPlayFromLineButtons: HtmlTransform = (doc) => {
+  const lines = Array.from(doc.querySelectorAll('.cmSong .cmLine'));
+  lines.forEach((line, index) => {
+    const ownLineIndex = taggedLineIndex(line);
+    const isLyricLine = (candidate: Element | undefined) => Boolean(candidate?.querySelector('.cmLyricLine')) && !taggedLineIndex(candidate);
+    const isSectionLabel = Boolean(line.querySelector('.cmSectionLabel'));
+    const repeatsLineAbove = isLyricLine(line) && Boolean(taggedLineIndex(lines[index - 1]));
+    const playFromLineIndex = ownLineIndex
+      ?? (repeatsLineAbove ? taggedLineIndex(lines[index - 1]) : null)
+      ?? (isSectionLabel ? taggedLineIndex(line.closest('.cmSection')) : null);
+    if (playFromLineIndex === null) return;
+
+    const button = doc.createElement('button');
+    button.type = 'button';
+    button.className = 'cmPlayFromLine';
+    button.setAttribute('data-play-from-line', playFromLineIndex);
+    if (repeatsLineAbove) {
+      // Same action as the chord line's own button, so keep it out of the tab order and the accessibility tree
+      button.setAttribute('data-repeats-line-above', '');
+      button.setAttribute('tabindex', '-1');
+      button.setAttribute('aria-hidden', 'true');
+    } else {
+      const lyricsBelow = !isSectionLabel && isLyricLine(lines[index + 1]) ? lineText(lines[index + 1]) : '';
+      button.setAttribute('aria-label', isSectionLabel ? `Play from ${lineText(line)}` : `Play from "${lyricsBelow || lineText(line)}"`);
+    }
+    line.prepend(button);
+  });
 };
 
 export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | null, transposeValue: number = 0) => {
@@ -138,7 +183,7 @@ export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | 
     return prepareSongForChordsWithMeta(parsedSong);
   }, [parsedSong]);
 
-  const chordLineIndices = useMemo(() => buildChordLineIndices(parsedSong), [parsedSong]);
+  const chordLines = useMemo(() => buildRenderedChordLines(parsedSong), [parsedSong]);
 
   return useMemo(() => {
     if (!songForRendering) {
@@ -146,54 +191,32 @@ export const useChordmarkRenderer = (parsedSong: ReturnType<typeof parseSong> | 
     }
 
     try {
-      let htmlFull = renderSong(songForRendering, { chartType: 'all', accidentalsType: 'auto', transposeValue });
+      let htmlFull = renderSongWithoutMutating(songForRendering, { chartType: 'all', accidentalsType: 'auto', transposeValue });
       let htmlChordsOnly = songForChordsWithMeta 
-        ? renderSong(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue })
-        : renderSong(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, accidentalsType: 'auto', transposeValue });
-      let htmlLyricsOnly = renderSong(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto', transposeValue });
+        ? renderSongWithoutMutating(songForChordsWithMeta, { chartType: 'all', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto', transposeValue })
+        : renderSongWithoutMutating(songForRendering, { chartType: 'chords', alignChordsWithLyrics: false, printBarSeparators: 'always', accidentalsType: 'auto', transposeValue });
+      let htmlLyricsOnly = renderSongWithoutMutating(songForRendering, { chartType: 'lyrics', accidentalsType: 'auto', transposeValue });
 
-      // Add line index attributes for highlighting
-      htmlFull = addLineIndexAttributes(htmlFull, chordLineIndices);
-      htmlChordsOnly = addLineIndexAttributes(htmlChordsOnly, chordLineIndices);
-      htmlLyricsOnly = addLineIndexAttributes(htmlLyricsOnly, chordLineIndices);
-
-      // Add bracket meta classes
-      htmlFull = addBracketMetaClasses(htmlFull);
-      htmlChordsOnly = addBracketMetaClasses(htmlChordsOnly);
-      htmlLyricsOnly = addBracketMetaClasses(htmlLyricsOnly);
+      htmlFull = decorateRenderedHtml(htmlFull, chordLines);
+      htmlChordsOnly = decorateRenderedHtml(htmlChordsOnly, chordLines);
+      htmlLyricsOnly = decorateRenderedHtml(htmlLyricsOnly, chordLines);
 
       return { htmlFull, htmlChordsOnly, htmlLyricsOnly, renderError: null };
     } catch (err) {
       const errorMsg = err instanceof Error ? err.message : 'An error occurred during rendering';
       return { htmlFull: '', htmlChordsOnly: '', htmlLyricsOnly: '', renderError: errorMsg };
     }
-  }, [songForRendering, songForChordsWithMeta, chordLineIndices, transposeValue]);
+  }, [songForRendering, songForChordsWithMeta, chordLines, transposeValue]);
 };
 
-const ChordmarkTabs = ({mode, onModeChange}: {mode: ChordmarkViewMode, onModeChange: (mode: ChordmarkViewMode) => void}) => {
-  const tabs: {id: ChordmarkViewMode, label: string}[] = [
-    { id: 'lyrics+chords', label: 'Lyrics + Chords' },
-    { id: 'lyrics', label: 'Lyrics' },
-    { id: 'chords', label: 'Chords' },
-    { id: 'one-line', label: 'Side-by-Side' },
-    { id: 'slides', label: 'Slides' },
-    { id: 'raw', label: 'Raw' },
-  ];
-
-  return (
-    <div className="flex gap-1 flex-wrap monospace">
-      {tabs.map(tab => (
-        <button
-          key={tab.id}
-          onClick={() => onModeChange(tab.id)}
-          className={`px-2 py-0.5 text-xs ${mode === tab.id ? 'font-medium' : 'text-gray-500'}`}
-        >
-          {tab.label}
-        </button>
-      ))}
-    </div>
-  );
-};
+const VIEW_MODES: {id: ChordmarkViewMode, label: string}[] = [
+  { id: 'lyrics+chords', label: 'Lyrics + Chords' },
+  { id: 'lyrics', label: 'Lyrics' },
+  { id: 'chords', label: 'Chords' },
+  { id: 'one-line', label: 'Side-by-Side' },
+  { id: 'slides', label: 'Slides' },
+  { id: 'raw', label: 'Raw' },
+];
 
 const ChordmarkRenderer = ({
   content,
@@ -203,6 +226,9 @@ const ChordmarkRenderer = ({
   initialTranspose = 0,
   print = false,
   renderedContent = null,
+  playerTrailingControls,
+  withoutPlayer,
+  leadingViewControls,
 }: {
   content: string;
   defaultMode?: ChordmarkViewMode;
@@ -211,11 +237,17 @@ const ChordmarkRenderer = ({
   initialTranspose?: number;
   print?: boolean;
   renderedContent?: {htmlFull?: string; htmlChordsOnly?: string; htmlLyricsOnly?: string; slides?: string; [key: string]: string | undefined} | null;
+  /** Shown at the end of the player bar. */
+  playerTrailingControls?: ReactNode;
+  /** Shown instead when there is no player bar: next to transpose in print mode, in the bar's place for a song with no chords. */
+  withoutPlayer?: ReactNode;
+  /** Shown before the view dropdown, when chordmark is itself one view of something else. */
+  leadingViewControls?: ReactNode;
 }) => {
   const [mode, setMode] = useState<ChordmarkViewMode>(() => {
     if (typeof window === 'undefined') return defaultMode;
-    const saved = localStorage.getItem('chordmark-view-mode');
-    if (saved && ['lyrics+chords', 'lyrics', 'chords', 'one-line', 'slides', 'raw'].includes(saved)) {
+    const saved = stored('chordmark-view-mode');
+    if (saved && VIEW_MODES.some(viewMode => viewMode.id === saved)) {
       return saved as ChordmarkViewMode;
     }
     return defaultMode;
@@ -223,7 +255,7 @@ const ChordmarkRenderer = ({
   const [transposeSteps, setTransposeSteps] = useState(initialTranspose);
   
   useEffect(() => {
-    localStorage.setItem('chordmark-view-mode', mode);
+    store('chordmark-view-mode', mode);
   }, [mode]);
   
   useEffect(() => {
@@ -235,79 +267,71 @@ const ChordmarkRenderer = ({
   // Only use cached content if both initialTranspose and current transposeSteps are 0
   // (cached content is always rendered with transposeValue: 0)
   const shouldUseCachedContent = useMemo(() => Boolean(renderedContent) && initialTranspose === 0 && transposeSteps === 0, [renderedContent, initialTranspose, transposeSteps]);
-  // Always render with current transposeSteps, even if we might use cached content (for when transposeSteps changes)
-  const renderedOutputs = useChordmarkRenderer(parsedSong.song, transposeSteps);
-  
+  // Skip chord-mark rendering while the cache applies; it renders again once transposed
+  const renderedOutputs = useChordmarkRenderer(shouldUseCachedContent ? null : parsedSong.song, transposeSteps);
+
   // Always generate slides client-side (they're cheap and can't be generated server-side easily)
   const slides = useMemo(() => {
     if (!content || !content.trim()) return [];
     return generateSlidesFromChordmark(content, { linesPerSlide: 10 });
   }, [content]);
   
-  const chordLineIndices = useMemo(() => buildChordLineIndices(parsedSong.song), [parsedSong.song]);
   // Use cached content if available
   const finalOutputs = useMemo(() => {
+    const playButtons = print ? [] : [insertPlayFromLineButtons];
     if (shouldUseCachedContent && renderedContent) {
-      console.log('[ChordmarkRenderer] Using cached rendered content');
+      // Cached content is stored undecorated, so tag it like fresh output, in the same parse as the play buttons
+      const chordLines = buildRenderedChordLines(parsedSong.song);
+      const decorate = (html: string | undefined, ...extra: HtmlTransform[]) => transformHtml(html || '', tagChordLines(chordLines), tagBracketMetaLines, ...extra);
       return {
-        htmlFull: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlFull || '', chordLineIndices)),
-        htmlChordsOnly: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlChordsOnly || '', chordLineIndices)),
-        htmlLyricsOnly: addBracketMetaClasses(addLineIndexAttributes(renderedContent.htmlLyricsOnly || '', chordLineIndices)),
-        slides,
+        htmlFull: decorate(renderedContent.htmlFull, ...playButtons),
+        htmlChordsOnly: decorate(renderedContent.htmlChordsOnly, ...playButtons),
+        htmlLyricsOnly: decorate(renderedContent.htmlLyricsOnly),
         renderError: null,
+        slides,
       };
     }
     return {
       ...renderedOutputs,
+      htmlFull: transformHtml(renderedOutputs.htmlFull, ...playButtons),
+      htmlChordsOnly: transformHtml(renderedOutputs.htmlChordsOnly, ...playButtons),
       slides,
     };
-  }, [renderedContent, renderedOutputs, slides, shouldUseCachedContent, chordLineIndices]);
+  }, [renderedContent, renderedOutputs, slides, shouldUseCachedContent, parsedSong.song, print]);
   
   const [currentLineIndex, setCurrentLineIndex] = useState<number | null>(null);
   const [bpm, setBpm] = useState<number>(initialBpm);
   const [playerStartLine, setPlayerStartLine] = useState(0);
   const [shouldAutoPlay, setShouldAutoPlay] = useState(false);
   const isSideBySide = mode === 'one-line';
+  const hasPlayerBar = useMemo(() => !print && extractChordEvents(parsedSong.song).length > 0, [print, parsedSong.song]);
 
   const contentRef = useRef<HTMLDivElement>(null);
 
   const error = parsedSong.error || finalOutputs.renderError;
+  const hasPlayFromLineButtons = !print && !error && (mode === 'lyrics+chords' || mode === 'chords' || mode === 'one-line');
 
-  const lineCount = useMemo(() => content.split('\n').length, [content]);
+  const [isLineGutterRevealed, setIsLineGutterRevealed] = useState(false);
+  const revealLineGutter = useCallback(() => setIsLineGutterRevealed(true), []);
 
-  const handlePlayFromLine = useCallback((lineIndex: number) => {
-    setPlayerStartLine(sourceLineToSongLineIndex(parsedSong.song, content, lineIndex));
+  const handleContentClick = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const button = (event.target as HTMLElement).closest<HTMLElement>('[data-play-from-line]');
+    if (!button) return;
+    setPlayerStartLine(Number(button.dataset.playFromLine));
     setShouldAutoPlay(true);
-  }, [parsedSong.song, content]);
-
-  // Memoized line numbers to avoid re-rendering on every content change
-  const lineNumbers = useMemo(() => {
-    return Array.from({ length: lineCount }, (_, index) => (
-      <div
-        key={index}
-        className="relative group flex items-center"
-        style={{ height: '16px', lineHeight: '16px' }}
-      >
-          <button
-            onClick={() => handlePlayFromLine(index)}
-            className="absolute left-0 w-4 opacity-0 group-hover:opacity-100 transition-opacity px-1 text-blue-400 hover:text-blue-300 text-xs"
-            title={`Play from line ${index + 1}`}
-            style={{ fontSize: '12px' }}
-          >
-            ▶
-          </button>
-      </div>
-    ));
-  }, [lineCount, handlePlayFromLine]);
+    setIsLineGutterRevealed(true);
+  }, []);
 
   // Apply line highlighting
   const lineToHighlight = activeLineIndex ?? currentLineIndex;
   useLineHighlighting(contentRef, lineToHighlight);
 
+  const transposeControls = <TransposeControls value={transposeSteps} onChange={setTransposeSteps} />;
+
   return (
     <div>
       <style dangerouslySetInnerHTML={{ __html: CHORDMARK_STYLES }} />
-      {!print && <ChordmarkPlayer 
+      {!print && <ChordmarkPlayer
         parsedSong={parsedSong.song} 
         onLineChange={setCurrentLineIndex}
         bpm={bpm}
@@ -316,22 +340,35 @@ const ChordmarkRenderer = ({
         onStartLineChange={setPlayerStartLine}
         autoPlay={shouldAutoPlay}
         onAutoPlayComplete={() => setShouldAutoPlay(false)}
+        onPlay={revealLineGutter}
         transposeSteps={transposeSteps}
+        extraControls={transposeControls}
+        trailingControls={playerTrailingControls}
+        withoutChords={withoutPlayer}
       />}
       {error && mode !== 'raw' && (
-        <div className="mb-2 p-1 bg-red-100 text-red-800 text-xs">{error}</div>
+        <div className="mb-2 p-1 bg-red-900/30 text-red-400 text-xs">{error}</div>
       )}
-      <div className="flex items-center justify-between mb-2">
-        <ChordmarkTabs mode={mode} onModeChange={setMode} />
-        <TransposeControls value={transposeSteps} onChange={setTransposeSteps} />
-      </div>
-      <div className="flex relative" style={{ maxWidth: isSideBySide ? 'none' : '800px' }}>
-        {!print && <div className="flex flex-col w-6">
-          {lineNumbers}
-        </div>}
-        <div ref={contentRef} className={`print:text-black text-gray-200 p-2 flex-1`}>
-          <ChordmarkContent error={error} content={content} mode={mode} finalOutputs={finalOutputs} />
+      <div className="flex items-start sm:items-center justify-between gap-2 mb-2">
+        <div className="flex flex-wrap items-center gap-2">
+          {leadingViewControls}
+          <ViewModeSelect value={mode} options={VIEW_MODES} onChange={setMode} />
         </div>
+        {!hasPlayerBar && (
+          <div className="flex items-center gap-4">
+            {transposeControls}
+            {print && withoutPlayer}
+          </div>
+        )}
+      </div>
+      <div
+        ref={contentRef}
+        onClick={handleContentClick}
+        data-revealed={isLineGutterRevealed}
+        className={`print:text-black text-gray-200 py-2 max-lg:overflow-x-auto print:overflow-visible ${hasPlayFromLineButtons ? 'cmLineGutter' : ''}`}
+        style={{ maxWidth: isSideBySide ? 'none' : '800px' }}
+      >
+        <ChordmarkContent error={error} content={content} mode={mode} finalOutputs={finalOutputs} />
       </div>
     </div>
   );

@@ -1,8 +1,10 @@
 'use client';
 
 import {useState, useRef} from 'react';
+import type { Program } from '../types';
+import { primaryButtonClass } from '../../components/toolbarButtonClass';
 
-const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, onUploadComplete?: (uploadedUrl?: string) => void}) => {
+const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, onUploadComplete?: (program?: Program) => void}) => {
   const [status, setStatus] = useState<string>('');
   const [isUploading, setIsUploading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -28,7 +30,7 @@ const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, on
       setStatus('Successfully uploaded video');
 
       if (onUploadComplete) {
-        onUploadComplete(data?.videoUrl);
+        onUploadComplete(data?.program);
       }
 
       setTimeout(() => {
@@ -45,7 +47,7 @@ const VideoFrameUploader = ({programId, onUploadComplete}:{programId: string, on
   return (
     <div className="flex items-center gap-2">
       <input ref={fileInputRef} type="file" accept="video/*" onChange={handleFileSelect} style={{display: 'none'}} />
-      <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className="px-2 py-1 text-xs bg-blue-600 text-white disabled:bg-gray-600">
+      <button onClick={() => fileInputRef.current?.click()} disabled={isUploading} className={primaryButtonClass}>
         {isUploading ? 'Uploading...' : 'Upload Video'}
       </button>
       {status && <span className="text-xs text-gray-300">{status}</span>}

@@ -11,7 +11,7 @@ export type BackupInfo = {
 
 export async function GET(request: NextRequest) {
   try {
-    const adminError = await requireAdmin();
+    const adminError = await requireAdmin(request);
     if (adminError) return adminError;
 
     const backupsDir = path.join(process.cwd(), 'backups');

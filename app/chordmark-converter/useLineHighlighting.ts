@@ -9,13 +9,18 @@ export const useLineHighlighting = (
   lineIndex: number | null
 ) => {
   useEffect(() => {
+    if (!contentRef.current) return;
+    
     const container = contentRef.current;
-    if (!container) return;
-
-    container.querySelectorAll('[data-line-active]').forEach(line => line.removeAttribute('data-line-active'));
+    
+    // Remove all existing active markers
+    const allLines = container.querySelectorAll('[data-line-index]');
+    allLines.forEach(line => line.removeAttribute('data-line-active'));
+    
     if (lineIndex === null) return;
 
-    const activeLine = container.querySelector(`[data-line-index="${lineIndex}"]`);
+    // Add active marker to current line, or to the rendered line that a hidden section repeat replays
+    const activeLine = container.querySelector(`[data-line-index="${lineIndex}"], [data-repeated-line-indices~="${lineIndex}"]`);
     if (activeLine) {
       activeLine.setAttribute('data-line-active', 'true');
     }

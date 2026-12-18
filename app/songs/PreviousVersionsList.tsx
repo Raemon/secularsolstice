@@ -1,16 +1,7 @@
 import ChevronArrow from '@/app/components/ChevronArrow';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
+import { calculateDiff } from '@/app/changelog/diffUtils';
 import type { SongVersion } from './types';
-
-const calculateDiff = (content: string | null, previousContent: string | null) => {
-  const currentLength = content?.length ?? 0;
-  const previousLength = previousContent?.length ?? 0;
-  if (previousContent === null) {
-    return { added: currentLength, removed: 0 };
-  }
-  const diff = currentLength - previousLength;
-  return { added: Math.max(0, diff), removed: Math.max(0, -diff) };
-};
 
 const PreviousVersionsList = ({previousVersions, currentVersion, isExpanded, onToggle, onVersionClick}: {
   previousVersions: SongVersion[];
@@ -42,18 +33,18 @@ const PreviousVersionsList = ({previousVersions, currentVersion, isExpanded, onT
               <div
                 key={version.id}
                 onClick={() => !isCurrent && onVersionClick(version)}
-                className={`flex items-center gap-2 py-1 text-xs font-mono ${isCurrent ? 'text-gray-500' : 'cursor-pointer hover:bg-black'}`}
+                className={`flex items-center gap-2 py-1 text-xs font-mono ${isCurrent ? 'text-gray-400' : 'cursor-pointer hover:bg-black'}`}
               >
-                <span className="w-16 shrink-0 text-right">
+                <span className="w-20 shrink-0 text-right">
                   {added > 0 && <span className="text-green-500">+{added}</span>}
-                  {added > 0 && removed > 0 && <span className="text-gray-500">/</span>}
+                  {added > 0 && removed > 0 && <span className="text-gray-400">/</span>}
                   {removed > 0 && <span className="text-red-500">-{removed}</span>}
-                  {added === 0 && removed === 0 && previousVersion !== null && <span className="text-gray-500">±0</span>}
+                  {added === 0 && removed === 0 && previousVersion !== null && <span className="text-gray-400">±0</span>}
                 </span>
-                <span className="text-gray-500 w-10 text-right shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
+                <span className="text-2xs text-gray-400 w-10 text-right shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
                 <span className={`shrink-0 ${isCurrent ? 'text-gray-400' : 'text-gray-200'}`}>{version.label}{isCurrent && ' (current)'}</span>
-                <span className="text-gray-500 shrink-0">{version.createdBy || 'anon'}</span>
-                {changedText && <span className={`truncate ${removed > added ? 'text-red-400' : 'text-green-400'} opacity-50`}>{changedText}</span>}
+                <span className="text-gray-400 shrink-0">{version.createdBy || 'anon'}</span>
+                {changedText && <span className={`truncate ${removed > added ? 'text-red-400' : 'text-green-400'} opacity-75`}>{changedText}</span>}
               </div>
             );
           })}

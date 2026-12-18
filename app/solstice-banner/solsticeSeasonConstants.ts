@@ -8,5 +8,4 @@ export const DEFAULT_LUMINOSITY_IMAGE_URL = "https://res.cloudinary.com/lesswron
 export const DEFAULT_NIGHT_SKY_IMAGE_URL = "https://res.cloudinary.com/lesswrong-2-0/image/upload/v1761941646/starfield_fdoup4.jpg";
 
 export const DEFAULT_ALTITUDE_SCALE = 0.099;
-export const DEFAULT_INITIAL_ALTITUDE_MULTIPLIER = 1;
 export const DEFAULT_SUN_POSITION = { lat: -23.4, lng: 30 };

@@ -1,11 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
-import { useParams } from 'next/navigation';
+import { useParams, useRouter } from 'next/navigation';
 import SlideViewer from '../../../../../src/components/slides/SlideViewer';
-import { generateSlidesFromHtml, lyricsToHtml } from '../../../../../src/components/slides/slideGenerators';
+import { generateSlidesFromHtml, versionContentToSlideHtml } from '../../../../../src/components/slides/slideGenerators';
 import type { Slide } from '../../../../../src/components/slides/types';
-import { extractLyrics } from '../../../../../lib/lyricsExtractor';
+import EditSlideButton from '../../../../../src/components/slides/EditSlideButton';
+import type { SongVersion } from '../../../types';
+import SlideVersionEditor from '../../../SlideVersionEditor';
+import { getSlideEditDisabledReason } from '../../../slideEditing';
 
 type SongSlideData = {
   versionId: string;
@@ -19,7 +22,10 @@ type SongSlideData = {
 
 const SongSlidesPage = () => {
   const params = useParams();
+  const router = useRouter();
   const versionId = params.versionId as string;
+  const [version, setVersion] = useState<SongVersion | null>(null);
+  const [isEditing, setIsEditing] = useState(false);
   const [slideData, setSlideData] = useState<SongSlideData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -34,6 +40,7 @@ const SongSlidesPage = () => {
         }
         const data = await response.json();
         const version = data.version;
+        setVersion(version);
         const songTitle = version.songTitle || 'Song';
         
         let slides: Slide[] = [];
@@ -43,8 +50,7 @@ const SongSlidesPage = () => {
           let contentToProcess = '';
           
           if (version.content) {
-            const lyrics = extractLyrics(version.content, version.label);
-            contentToProcess = lyricsToHtml(lyrics);
+            contentToProcess = versionContentToSlideHtml(version.content, version.label);
           } else if (version.renderedContent) {
             contentToProcess = version.renderedContent.htmlLyricsOnly || version.renderedContent.htmlFull || version.renderedContent.legacy || '';
           }
@@ -104,7 +110,7 @@ const SongSlidesPage = () => {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-400">Error: {error}</div>
       </div>
     );
   }
@@ -119,8 +125,24 @@ const SongSlidesPage = () => {
 
   const programTitleSlideIndices = new Set<number>([0]);
 
+  const editControl = version ? (
+    <EditSlideButton
+      onClick={() => setIsEditing(true)}
+      disabledReason={getSlideEditDisabledReason(version)}
+    />
+  ) : undefined;
+
   return (
-    <SlideViewer slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} />
+    <>
+      {isEditing && version && (
+        <SlideVersionEditor
+          version={version}
+          onCancel={() => setIsEditing(false)}
+          onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
+        />
+      )}
+      <SlideViewer backHref={`/songs/${params.songId}/${versionId}`} keyboardEnabled={!isEditing} slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
+    </>
   );
 };
 

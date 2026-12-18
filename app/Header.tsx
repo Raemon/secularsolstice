@@ -1,89 +1,78 @@
 'use client';
 
+import CaretDown from './components/CaretDown';
+import { menuItemClass } from './components/menuClasses';
+import MenuPanel from './components/MenuPanel';
+import { useMenu } from './components/useMenu';
 import Link from 'next/link';
 import { useUser } from './contexts/UserContext';
 import { usePathname } from 'next/navigation';
 import UsernameInput from './feedback/components/UsernameInput';
-import { useState, useRef, useEffect } from 'react';
 import DownloadAllSongsButton from './songs/DownloadAllSongsButton';
+import MobileAccountButton from './components/MobileAccountButton';
+import { POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from './navLinks';
+import { useMainLinks } from './hooks/useMainLinks';
+
+const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: boolean; children: (close: () => void) => React.ReactNode}) => {
+  const menu = useMenu();
+  return (
+    <div className="relative flex" ref={menu.rootRef} onKeyDown={menu.onKeyDown}>
+      <button type="button" onClick={menu.toggle} aria-haspopup="menu" aria-expanded={menu.open} className={`flex items-center gap-1.5 text-sm ${isActive || menu.open ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{label} <CaretDown className={menu.open ? 'rotate-180' : ''} /></button>
+      {menu.open && (
+        <MenuPanel className="absolute mt-2 min-w-[180px] top-full left-0">
+          {children(menu.close)}
+        </MenuPanel>
+      )}
+    </div>
+  );
+};
+
+const DesktopNav = ({pathname, isAdmin}: {pathname: string; isAdmin: boolean}) => {
+  const mainLinks = useMainLinks();
+  return <nav className="flex gap-7 items-center ml-auto pr-8">
+    {mainLinks.map(link => (
+      <Link key={link.href} href={link.href} className={`hover:underline text-sm ${link.isActive(pathname) ? 'text-white' : 'text-gray-400 hover:text-white'}`}>{link.label}</Link>
+    ))}
+    <DesktopDropdown label="Power User" isActive={false}>
+      {close => <>
+        {POWER_USER_LINKS.map(link => (
+          <Link key={link.href} role="menuitem" href={link.href} className={`${menuItemClass} whitespace-nowrap`} onClick={close}>{link.label}</Link>
+        ))}
+        <DownloadAllSongsButton role="menuitem" className="px-3 py-1.5 text-sm focus-visible:bg-white/10" />
+      </>}
+    </DesktopDropdown>
+    {isAdmin && (
+      <DesktopDropdown label="Admin" isActive={pathname.includes('/admin')}>
+        {close => ADMIN_LINKS.map(link => (
+          <Link key={link.href} role="menuitem" href={link.href} className={`${menuItemClass} whitespace-nowrap ${link.dividerBefore ? 'border-t border-white/15' : ''}`} onClick={close}>{link.label}</Link>
+        ))}
+      </DesktopDropdown>
+    )}
+  </nav>
+};
+
+const siteTitleClassName = "font-georgia text-xl text-nowrap [font-variant:small-caps] tracking-wide";
 
 const Header = () => {
-  const pathname = usePathname();
+  const pathname = usePathname() ?? '';
   const { isAdmin } = useUser();
-  const [poweruserOpen, setPoweruserOpen] = useState(false);
-  const [adminOpen, setAdminOpen] = useState(false);
-  const poweruserRef = useRef<HTMLDivElement>(null);
-  const adminRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!poweruserOpen && !adminOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (poweruserOpen && poweruserRef.current && !poweruserRef.current.contains(event.target as Node)) {
-        setPoweruserOpen(false);
-      }
-      if (adminOpen && adminRef.current && !adminRef.current.contains(event.target as Node)) {
-        setAdminOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [poweruserOpen, adminOpen]);
-  
-  if (pathname?.includes('/print') || pathname?.match(/\/programs\/[^/]+\/slides/)) {
+  if (isNavHidden(pathname)) {
     return null;
   }
 
-  const isFeedbackPage = pathname?.includes('/feedback');
-  const isSongsPage = pathname?.includes('/songs');
-  const isProgramsPage = pathname?.includes('/programs');
-  const isBlogPage = pathname?.includes('/blog');
-  const isChangelogPage = pathname?.includes('/changelog');
-  const isAdminPage = pathname?.includes('/admin');
   const isHomePage = pathname === '/';
 
-  const headerClasses = "absolute top-0 left-0 right-0 z-[100] px-4 pt-3 pb-2 flex flex-wrap items-center justify-between print:hidden";
-
-  const activeTextClass = 'text-white';
-  const inactiveTextClass = 'text-gray-400 hover:text-white';
-
   return (
-    <header className={headerClasses}>
-      {!isHomePage && <h1 className="font-georgia text-2xl text-nowrap mr-auto lg:mr-0"><Link href="/">Secular Solstice</Link></h1>}
-      <nav className="flex gap-3 lg:gap-6 items-center w-full lg:w-auto justify-between lg:ml-auto lg:justify-start order-2 lg:order-1 px-1 lg:pr-8 mt-3 sm:mt-0">
-        <Link href="/songs" className={`hover:underline text-sm ${isSongsPage ? activeTextClass : inactiveTextClass}`}>Songs/Speeches</Link>
-        <Link href="/programs" className={`hover:underline text-sm ${isProgramsPage ? activeTextClass : inactiveTextClass}`}>Programs</Link>
-        <Link href="/blog" className={`hover:underline text-sm ${isBlogPage ? activeTextClass : inactiveTextClass}`}>Blog</Link>
+    <header className="relative lg:absolute top-0 left-0 right-0 z-[100] print:hidden">
+      <div className="flex lg:hidden items-center justify-between h-14 pl-4 pr-1">
+        <Link href="/" className={siteTitleClassName}>Secular Solstice</Link>
+        <MobileAccountButton />
+      </div>
 
-        <div className="relative -mt-[2px]" ref={poweruserRef}>
-          <button onClick={() => setPoweruserOpen(!poweruserOpen)} className={`hover:underline text-sm ${inactiveTextClass}`}>Power User ▼</button>
-          {poweruserOpen && (
-            <div className="absolute bg-black z-10 mt-1 border border-gray-500 shadow-lg min-w-[150px] top-full left-0">
-              <Link href="/changelog" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setPoweruserOpen(false)}>Changelog</Link>
-              <Link href="/public-backups" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setPoweruserOpen(false)}>Public Backups</Link>
-              <DownloadAllSongsButton />
-            </div>
-          )}
-        </div>
-
-        {isAdmin && (
-          <div className="relative -mt-[2px]" ref={adminRef}>
-            <button onClick={() => setAdminOpen(!adminOpen)} className={`hover:underline text-sm ${isAdminPage ? activeTextClass : inactiveTextClass}`}>Admin ▼</button>
-            {adminOpen && (
-              <div className="absolute bg-black z-10 mt-1 border border-gray-500 shadow-lg min-w-[150px] top-full left-0">
-                <Link href="/db-backups" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>Database Backups</Link>
-                <Link href="/blobs" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>Blob Storage</Link>
-                <Link href="/test-lilypond" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>Test Lilypond</Link>
-                <Link href="/tools/import-secular-solstice" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>Import solstice.github.io</Link>
-                <Link href="/bulk-create-versions" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>Bulk Import from Doc</Link>
-                <Link href="/comments" className="block border-t border-gray-500 px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>All Comments</Link>
-                <Link href="/votes" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>All Votes</Link>
-                <Link href="/users/all" className="block px-2 py-1 text-sm hover:bg-gray-800 text-gray-200" onClick={() => setAdminOpen(false)}>All Users</Link>
-              </div>
-            )}
-          </div>
-        )}
-      </nav>
-      <div className="order-1 lg:order-3">
+      <div className="hidden lg:flex items-center justify-between px-5 h-14">
+        {!isHomePage && <h1 className={siteTitleClassName}><Link href="/">Secular Solstice</Link></h1>}
+        <DesktopNav pathname={pathname} isAdmin={isAdmin} />
         <UsernameInput />
       </div>
     </header>

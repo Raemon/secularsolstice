@@ -1,10 +1,12 @@
 'use client';
 
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import Link from 'next/link';
 import ProgramElementItem from './ProgramElementItem';
 import DragAndDropList from '../../components/DragAndDropList';
 import AddElementControls from './AddElementControls';
+import Tooltip from '../../../components/Tooltip';
+import ProgramActionButton from './ProgramActionButton';
 import type { Program, VersionOption } from '../../types';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
 
@@ -25,10 +27,12 @@ export type ProgramStructureNodeProps = {
   isEditing?: boolean;
   onSongCreated?: (data?: { song?: SongRecord; version?: SongVersionRecord }) => Promise<void> | void;
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
+  onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
+  onRemove?: () => void;
   topLevelProgramTitle?: string;
   isProgramLocked?: (programId: string) => boolean;
   parentIsLocked?: boolean;
-  pendingDeletions?: Set<string>;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructureNode = ({
@@ -49,37 +53,61 @@ const ProgramStructureNode = ({
   isEditing,
   onSongCreated,
   onCreateSubprogram,
+  onRemoveSubprogram,
+  onRemove,
   topLevelProgramTitle,
   isProgramLocked,
-  pendingDeletions,
+  editMetadataButton,
 }: ProgramStructureNodeProps): ReactElement => {
   const nextTrail = new Set(trail);
   nextTrail.add(current.id);
-  const isLocked = parentIsLocked ?? isProgramLocked?.(current.id) ?? false;
+  const isLocked = !!parentIsLocked || (isProgramLocked?.(current.id) ?? false);
 
   const dragDisabled = !canEdit || !isEditing || isLocked;
-  console.log('ProgramStructureNode drag state:', { programId: current.id, canEdit, isEditing, isLocked, dragDisabled, depth });
+
+  const addElementControls = (
+    <AddElementControls
+      programId={current.id}
+      versions={versions}
+      onAddElement={onAddElement}
+      onSongCreated={onSongCreated}
+      topLevelProgramTitle={topLevelProgramTitle}
+      disabled={dragDisabled}
+    />
+  );
 
   return (
     <div className={`px-0 ${depth > 1 ? 'ml-3' : ''}`}>
-      <div className="flex items-center justify-between gap-2">
-        {depth > 0 && (
-          <Link href={`/programs/${current.id}`} className="text-xl font-georgia hover:underline">
+      {depth > 0 ? (
+        <div className="flex items-center gap-2 group/section">
+          <Link href={`/programs/${current.id}`} draggable={false} className="min-w-0 truncate text-3xl leading-tight font-georgia hover:underline">
             {current.title}
           </Link>
-        )}
-      </div>
-      <div className="my-2">
-        <AddElementControls
-          programId={current.id}
-          versions={versions}
-          onAddElement={onAddElement}
-          onSongCreated={onSongCreated}
-          onCreateSubprogram={onCreateSubprogram}
-          topLevelProgramTitle={topLevelProgramTitle}
-          disabled={dragDisabled}
-        />
-      </div>
+          {onRemove && (
+            <Tooltip content="Remove section" placement="bottom" wrapperClassName="ml-auto">
+              <button
+                type="button"
+                onClick={(event) => { event.stopPropagation(); onRemove(); }}
+                draggable={false}
+                aria-label={`Remove section ${current.title}`}
+                className="text-xs px-2 py-0.5 text-red-400 hover:text-red-300 opacity-0 group-hover/section:opacity-100 focus-visible:opacity-100 [@media(hover:none)]:opacity-100"
+              >
+                X
+              </button>
+            </Tooltip>
+          )}
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-center gap-x-4 sm:gap-x-6">
+          {!dragDisabled && onCreateSubprogram && (
+            <ProgramActionButton onClick={() => { void onCreateSubprogram(current.id); }} className="mt-1">
+              Add Section
+            </ProgramActionButton>
+          )}
+          {addElementControls}
+          {editMetadataButton}
+        </div>
+      )}
       <div className="mt-2 flex flex-col">
         <DragAndDropList
           items={current.elementIds}
@@ -104,20 +132,20 @@ const ProgramStructureNode = ({
                 selectedVersionId={selectedVersionId}
                 canEdit={canEdit && !isLocked}
                 isEditing={isEditing}
-                isPendingDeletion={pendingDeletions?.has(`${current.id}:${elementId}`)}
               />
             );
           }}
           keyExtractor={(elementId: string) => `${elementId}-${current.id}`}
           disabled={dragDisabled}
         />
+        {depth > 0 && addElementControls}
       </div>
       {current.programIds.length > 0 && (
-        <div className="mt-3 flex flex-col gap-3">
+        <div className="mt-6">
           {current.programIds.map((childId: string): ReactElement => {
             if (nextTrail.has(childId)) {
               return (
-                <div key={`${childId}-cycle`} className="text-xs text-red-400">
+                <div key={childId} className="text-xs text-red-400 pb-8">
                   Circular reference detected for {childId}
                 </div>
               );
@@ -125,35 +153,40 @@ const ProgramStructureNode = ({
             const childProgram = programMap[childId];
             if (!childProgram) {
               return (
-                <div key={`${childId}-missing`} className="text-xs text-gray-500">
+                <div key={childId} className="text-xs text-gray-400 pb-8">
                   Program {childId} unavailable.
                 </div>
               );
             }
             return (
-              <ProgramStructureNode
-                key={`${childId}-${current.id}`}
-                current={childProgram}
-                depth={depth + 1}
-                trail={nextTrail}
-                programMap={programMap}
-                versionMap={versionMap}
-                versions={versions}
-                parentIsLocked={isLocked || parentIsLocked}
-                selectedVersionId={selectedVersionId}
-                onElementClick={onElementClick}
-                onReorderElements={onReorderElements}
-                onChangeVersion={onChangeVersion}
-                onAddElement={onAddElement}
-                onRemoveElement={onRemoveElement}
-                canEdit={canEdit}
-                isEditing={isEditing}
-                onSongCreated={onSongCreated}
-                onCreateSubprogram={onCreateSubprogram}
-                topLevelProgramTitle={topLevelProgramTitle}
-                isProgramLocked={isProgramLocked}
-                pendingDeletions={pendingDeletions}
-              />
+              <div key={childId} className="pb-8">
+                <ProgramStructureNode
+                  current={childProgram}
+                  depth={depth + 1}
+                  trail={nextTrail}
+                  programMap={programMap}
+                  versionMap={versionMap}
+                  versions={versions}
+                  parentIsLocked={isLocked}
+                  selectedVersionId={selectedVersionId}
+                  onElementClick={onElementClick}
+                  onReorderElements={onReorderElements}
+                  onChangeVersion={onChangeVersion}
+                  onAddElement={onAddElement}
+                  onRemoveElement={onRemoveElement}
+                  canEdit={canEdit}
+                  isEditing={isEditing}
+                  onSongCreated={onSongCreated}
+                  onRemoveSubprogram={onRemoveSubprogram}
+                  onRemove={onRemoveSubprogram && !dragDisabled ? () => {
+                    if (window.confirm(`Remove section "${childProgram.title}" from this program?`)) {
+                      void onRemoveSubprogram(current.id, childId);
+                    }
+                  } : undefined}
+                  topLevelProgramTitle={topLevelProgramTitle}
+                  isProgramLocked={isProgramLocked}
+                />
+              </div>
             );
           })}
         </div>

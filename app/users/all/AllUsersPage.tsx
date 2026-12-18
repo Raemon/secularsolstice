@@ -1,7 +1,9 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import useFindShortcut from '@/app/hooks/useFindShortcut';
 import { useUser } from '@/app/contexts/UserContext';
+import PageTitle from '../../components/PageTitle';
 
 interface User {
   id: string;
@@ -19,12 +21,14 @@ const AllUsersPage = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  useFindShortcut(searchInputRef);
 
   useEffect(() => {
     if (!userId || !isAdmin) return;
     const fetchUsers = async () => {
       try {
-        const response = await fetch(`/api/admin/users/list?requestingUserId=${userId}`);
+        const response = await fetch(`/api/admin/users/list`);
         if (!response.ok) throw new Error('Failed to fetch users');
         const data = await response.json();
         setUsers(data);
@@ -67,7 +71,7 @@ const AllUsersPage = () => {
   }
 
   if (error) {
-    return <div className="p-8 text-red-500">{error}</div>;
+    return <div className="p-8 text-red-400">{error}</div>;
   }
 
   if (users.length === 0) {
@@ -79,30 +83,31 @@ const AllUsersPage = () => {
   );
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>All Users ({users.length})</PageTitle>
       <div className="flex items-center gap-4 mb-6">
-        <h1 className="text-2xl font-bold">All Users ({users.length})</h1>
         <input
+          ref={searchInputRef}
           type="text"
           placeholder="Search users..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="px-2 py-1 bg-gray-800 text-gray-200 placeholder-gray-500 outline-none flex-1 max-w-xs"
         />
-        {searchQuery && <span className="text-gray-500 text-sm">{filteredUsers.length} match{filteredUsers.length !== 1 ? 'es' : ''}</span>}
+        {searchQuery && <span className="text-gray-400 text-sm">{filteredUsers.length} match{filteredUsers.length !== 1 ? 'es' : ''}</span>}
       </div>
       <div className="space-y-2">
         {filteredUsers.map((user) => (
           <div key={user.id} className="border border-gray-700 p-3 bg-gray-900 flex items-center justify-between">
             <div className="flex items-center gap-3">
-              <span className="text-gray-300">{user.username || <span className="text-gray-500 italic">No username</span>}</span>
+              <span className="text-gray-300">{user.username || <span className="text-gray-400 italic">No username</span>}</span>
               {user.is_admin && <span className="text-xs text-yellow-400">admin</span>}
-              {!user.ever_set_username && user.username && <span className="text-xs text-gray-500">(auto)</span>}
+              {!user.ever_set_username && user.username && <span className="text-xs text-gray-400">(auto)</span>}
             </div>
             <div className="flex items-center gap-4 text-sm">
-              <span className="text-gray-500">{user.vote_count} votes</span>
-              <span className="text-gray-500">{user.comment_count} comments</span>
-              <span className="text-xs text-gray-500">{formatDate(user.created_at)}</span>
+              <span className="text-gray-400">{user.vote_count} votes</span>
+              <span className="text-gray-400">{user.comment_count} comments</span>
+              <span className="text-2xs text-gray-400">{formatDate(user.created_at)}</span>
             </div>
           </div>
         ))}

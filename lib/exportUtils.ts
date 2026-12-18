@@ -1,7 +1,7 @@
 import JSZip from 'jszip';
-import omit from 'lodash/omit';
 import type { SongWithVersions } from '@/lib/songsRepository';
 import type { ProgramRecord } from '@/lib/programsRepository';
+import { originalFilename } from '@/lib/storedFilename';
 
 export const sanitizeFileName = (name: string) => {
   const cleaned = name.replace(/[<>:"/\\|?*\x00-\x1F]/g, '_').trim();
@@ -12,17 +12,7 @@ export const sanitizeFileName = (name: string) => {
 type BlobFile = { url: string; data: ArrayBuffer; filename: string };
 type VersionBlobs = Record<string, BlobFile[]>; // versionId -> files
 
-const getFilenameFromUrl = (url: string): string => {
-  try {
-    const pathname = new URL(url).pathname;
-    const filename = pathname.split('/').pop() || 'file';
-    return filename;
-  } catch {
-    return 'file';
-  }
-};
-
-const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], versionBlobs?: VersionBlobs, tables?: Record<string, unknown[]>): JSZip => {
+const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], versionBlobs?: VersionBlobs): JSZip => {
   const zip = new JSZip();
   const rootFolder = zip.folder('songs_export');
   if (!rootFolder) {
@@ -33,7 +23,6 @@ const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], v
     const songFolderName = `${sanitizeFileName(song.title || 'song')}___${song.id}`;
     const songFolder = rootFolder.folder(songFolderName);
     if (!songFolder) return;
-    songFolder.file('song.json', JSON.stringify(omit(song, 'versions'), null, 2));
 
     const versionsFolder = songFolder.folder('versions');
     if (!versionsFolder) return;
@@ -69,8 +58,6 @@ const buildExportZip = (songs: SongWithVersions[], programs?: ProgramRecord[], v
     }
   }
 
-  Object.entries(tables ?? {}).forEach(([name, rows]) => rootFolder.file(`${name}.json`, JSON.stringify(rows)));
-
   return zip;
 };
 
@@ -95,7 +82,7 @@ export const fetchVersionBlobs = async (songs: SongWithVersions[]): Promise<Vers
             const response = await fetch(version.blobUrl!);
             if (response.ok) {
               const data = await response.arrayBuffer();
-              const filename = getFilenameFromUrl(version.blobUrl!);
+              const filename = originalFilename(version.blobUrl!) || 'file';
               versionBlobs[version.id] = versionBlobs[version.id] || [];
               versionBlobs[version.id].push({ url: version.blobUrl!, data, filename });
             }
@@ -112,7 +99,7 @@ export const fetchVersionBlobs = async (songs: SongWithVersions[]): Promise<Vers
   return versionBlobs;
 };
 
-export const generateFullExportBuffer = async (songs: SongWithVersions[], programs: ProgramRecord[], tables: Record<string, unknown[]>): Promise<Buffer> => {
+export const generateFullExportBuffer = async (songs: SongWithVersions[], programs: ProgramRecord[]): Promise<Buffer> => {
   const versionBlobs = await fetchVersionBlobs(songs);
-  return buildExportZip(songs, programs, versionBlobs, tables).generateAsync({ type: 'nodebuffer' });
+  return buildExportZip(songs, programs, versionBlobs).generateAsync({ type: 'nodebuffer' });
 };

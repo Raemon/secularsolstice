@@ -26,6 +26,7 @@ const MyTooltip = ({
   wrapperClassName = '',
   noMargin=true,
   inlineBlock = false,
+  disabled = false,
 }: {
   children: ReactElement;
   content: React.ReactNode;
@@ -36,6 +37,7 @@ const MyTooltip = ({
   wrapperClassName?: string;
   noMargin?: boolean;
   inlineBlock?: boolean;
+  disabled?: boolean;
 }) => {
 
   const positionClasses = placement.includes('top')
@@ -68,17 +70,20 @@ const MyTooltip = ({
             ? 'ml-2'
             : ''
 
-  const visibilityClasses = interactive ? 'group-hover:visible group-focus-visible:visible' : 'group-hover:visible'
+  const visibilityClasses = disabled
+    ? ''
+    : interactive
+      ? 'group-hover:block group-focus-within:block'
+      : '[@media(hover:hover)]:group-hover:block group-has-[:focus-visible]:block'
 
   return (
     <span
-      className={`relative ${inlineBlock ? 'inline-block' : 'inline'} group focus:outline-none ${wrapperClassName}`}
-      tabIndex={0}
+      className={`relative ${inlineBlock ? 'inline-block' : 'inline'} group ${wrapperClassName}`}
     >
       {children}
       <div
         className={`
-          absolute z-[10000000000] invisible ${visibilityClasses}
+          absolute z-[10000000000] hidden ${visibilityClasses}
           ${positionClasses}
           ${alignClasses}
           ${gapClasses}
@@ -87,7 +92,7 @@ const MyTooltip = ({
           ${interactive ? '' : 'pointer-events-none'}
         `}
         style={{
-          maxWidth: maxWidth,
+          maxWidth: `min(${maxWidth}px, calc(100vw - 16px))`,
           width: 'max-content'
         }}
       >

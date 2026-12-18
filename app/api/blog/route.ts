@@ -1,4 +1,6 @@
 import { NextResponse } from 'next/server';
+import { LEGACY_SITE_ORIGIN } from '@/lib/legacySiteRedirects';
+import { serverError } from '@/lib/apiErrors';
 
 interface BlogPost {
   title: string;
@@ -68,7 +70,7 @@ async function fetchLessWrongPosts(): Promise<BlogPost[]> {
 
 async function fetchSecularSolsticePosts(): Promise<BlogPost[]> {
   try {
-    const response = await fetch('https://secularsolstice.com/wp-json/wp/v2/posts?per_page=100', { next: { revalidate: 3600 } });
+    const response = await fetch(`${LEGACY_SITE_ORIGIN}/wp-json/wp/v2/posts?per_page=100`, { next: { revalidate: 3600 } });
     if (!response.ok) throw new Error('Failed to fetch SecularSolstice posts');
     const posts = await response.json();
     return posts.map((post: { title: { rendered: string }; link: string; date: string; excerpt: { rendered: string } }) => ({
@@ -116,8 +118,6 @@ export async function GET() {
     });
     return NextResponse.json({ posts: allPosts });
   } catch (error) {
-    console.error('Failed to fetch blog posts:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ error: 'Failed to fetch blog posts', details: process.env.NODE_ENV === 'development' ? errorMessage : undefined }, { status: 500 });
+    return serverError('Failed to fetch blog posts', error);
   }
 }

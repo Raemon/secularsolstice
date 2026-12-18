@@ -1,7 +1,8 @@
-import { lineTypes } from 'chord-mark';
+import { lineTypes, renderSong } from 'chord-mark';
 import type {
   SongLine,
   ParsedSong,
+  RenderSongOptions,
   SectionLabelLine,
   TimeSignatureLine,
   KeyDeclarationLine,
@@ -318,6 +319,12 @@ const cloneSong = (song: ParsedSong): ParsedSong => {
   }
   return JSON.parse(JSON.stringify(song));
 };
+
+// chord-mark's renderSong writes chord-aligned spacing back into the lyric lines of the song it
+// is given, so rendering the same song twice (e.g. on transpose) would pad the lyrics again.
+// Above lyrics, bar separators just push the chords right, so they default to chord-only lines; chords-only charts ask for 'always'.
+export const renderSongWithoutMutating = (song: ParsedSong, options?: RenderSongOptions): string =>
+  renderSong(cloneSong(song), { printBarSeparators: 'grids', ...options });
 
 const hasLyricPositions = (line: LyricLine | null | undefined) => {
   return (

@@ -1,5 +1,15 @@
 create extension if not exists "pgcrypto";
 
+create table if not exists ai_mcp_sessions (
+  id uuid not null default gen_random_uuid(),
+  client_name text,
+  ai_name text,
+  owner_name text,
+  created_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  constraint ai_mcp_sessions_pkey PRIMARY KEY (id)
+);
+
 create table if not exists comments (
   id uuid not null default gen_random_uuid(),
   version_id uuid not null,
@@ -8,13 +18,16 @@ create table if not exists comments (
   created_at timestamptz not null default now(),
   privacy text not null default 'public'::text,
   user_id uuid,
+  program_id uuid,
   constraint comments_pkey PRIMARY KEY (id),
+  constraint comments_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE SET NULL,
   constraint comments_user_id_fkey FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
   constraint comments_version_id_fkey FOREIGN KEY (version_id) REFERENCES song_versions(id) ON DELETE CASCADE
 );
 
 CREATE INDEX if not exists comments_created_at_idx on comments USING btree (created_at);
 CREATE INDEX if not exists comments_privacy_idx on comments USING btree (privacy);
+CREATE INDEX if not exists comments_program_id_idx on comments USING btree (program_id);
 CREATE INDEX if not exists comments_user_id_idx on comments USING btree (user_id);
 CREATE INDEX if not exists comments_version_id_idx on comments USING btree (version_id);
 
@@ -33,7 +46,9 @@ create table if not exists program_versions (
   created_at timestamptz not null default now(),
   created_by text,
   db_created_at timestamptz not null default now(),
+  program_date text,
   constraint program_versions_pkey PRIMARY KEY (id),
+  constraint program_versions_program_date_format CHECK (program_date ~ '^\d{4}(-\d{2}-\d{2})?$'::text),
   constraint program_versions_program_id_fkey FOREIGN KEY (program_id) REFERENCES programs(id) ON DELETE CASCADE
 );
 
@@ -93,6 +108,7 @@ create table if not exists song_versions (
   blob_url text,
   db_created_at timestamptz not null default now(),
   play_movie_audio boolean not null default false,
+  list_archived boolean not null default false,
   constraint song_versions_next_version_id_fkey FOREIGN KEY (next_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_original_version_id_fkey FOREIGN KEY (original_version_id) REFERENCES song_versions(id) ON DELETE SET NULL,
   constraint song_versions_pkey PRIMARY KEY (id),
@@ -129,9 +145,14 @@ create table if not exists users (
   is_admin boolean not null default false,
   ever_set_username boolean not null default false,
   password_hash text,
+  is_ai boolean not null default false,
+  google_sub text,
+  email text,
   constraint users_pkey PRIMARY KEY (id)
 );
 
+CREATE UNIQUE INDEX if not exists users_email_key on users USING btree (lower(email)) WHERE (email IS NOT NULL);
+CREATE UNIQUE INDEX if not exists users_google_sub_key on users USING btree (google_sub) WHERE (google_sub IS NOT NULL);
 CREATE UNIQUE INDEX if not exists users_username_key on users USING btree (username) WHERE (username IS NOT NULL);
 
 create table if not exists votes (

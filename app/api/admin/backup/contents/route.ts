@@ -18,7 +18,7 @@ export type BackupContents = {
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
-    const adminError = await requireAdmin();
+    const adminError = await requireAdmin(request);
     if (adminError) return adminError;
 
     const filename = searchParams.get('filename');

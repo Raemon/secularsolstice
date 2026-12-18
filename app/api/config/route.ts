@@ -1,7 +1,9 @@
 import { NextResponse } from 'next/server';
+import { getConfiguredLilypondServerUrl } from '@/lib/lilypondServerClient';
 
 export async function GET() {
   return NextResponse.json({
-    lilypondServerUrl: process.env.NEXT_PUBLIC_LILYPOND_SERVER_URL || null,
+    // The browser reaches the LilyPond server only through this proxy, which adds the server's secret
+    lilypondServerUrl: getConfiguredLilypondServerUrl() ? '/api/lilypond' : null,
   });
 }

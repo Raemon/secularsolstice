@@ -1,8 +1,13 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import SlideItem from './SlideItem';
+import SlideControlButton from './SlideControlButton';
+import SlideBackButton from './SlideBackButton';
 import type { Slide } from './types';
+
+export const isTypingTarget = (target: EventTarget | null) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(target.tagName));
 
 type SlideViewerProps = {
   slides: Slide[];
@@ -14,11 +19,19 @@ type SlideViewerProps = {
   getBackgroundForSlide?: (slideIndex: number) => string | undefined;
   showControls?: boolean;
   className?: string;
+  /** Pass to control the slide from outside (with `onSlideChange`); omit and the viewer keeps its own. */
+  currentSlide?: number;
   onSlideChange?: (slideIndex: number) => void;
+  extraControls?: ReactNode;
+  keyboardEnabled?: boolean;
+  backHref?: string;
 };
 
-const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, onSlideChange}: SlideViewerProps) => {
-  const [currentSlide, setCurrentSlide] = useState(0);
+const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false, hasAudioContent = false, programTitleSlideIndices, getBackgroundForSlide, showControls = true, className, currentSlide: slideProp, onSlideChange, extraControls, keyboardEnabled = true, backHref}: SlideViewerProps) => {
+  const [ownSlide, setOwnSlide] = useState(0);
+  const controlled = slideProp !== undefined;
+  const currentSlide = controlled ? Math.max(0, Math.min(slideProp, slides.length - 1)) : ownSlide;
+  const goTo = (update: (prev: number) => number) => (controlled ? onSlideChange?.(update(currentSlide)) : setOwnSlide(update));
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [userClickedUnlock, setUserClickedUnlock] = useState(false);
   const userClickedUnlockRef = useRef(false);
@@ -40,14 +53,12 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
   };
 
   useEffect(() => {
-    setCurrentSlide(0);
-  }, [slides.length]);
+    if (!controlled) setOwnSlide(prev => Math.max(0, Math.min(prev, slides.length - 1)));
+  }, [slides.length, controlled]);
 
   useEffect(() => {
-    if (onSlideChange) {
-      onSlideChange(currentSlide);
-    }
-  }, [currentSlide, onSlideChange]);
+    if (!controlled) onSlideChange?.(currentSlide);
+  }, [currentSlide, onSlideChange, controlled]);
 
   // Load and play video when URL changes (uses refs to avoid reloading on mute changes)
   useEffect(() => {
@@ -90,20 +101,20 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (slides.length === 0) return;
+      if (!keyboardEnabled || slides.length === 0 || isTypingTarget(e.target)) return;
       
       if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
         e.preventDefault();
-        setCurrentSlide(prev => Math.min(prev + 1, slides.length - 1));
+        goTo(prev => Math.min(prev + 1, slides.length - 1));
       } else if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
         e.preventDefault();
-        setCurrentSlide(prev => Math.max(prev - 1, 0));
+        goTo(prev => Math.max(prev - 1, 0));
       }
     };
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [slides]);
+  });
 
   if (slides.length === 0) {
     return (
@@ -150,15 +161,21 @@ const SlideViewer = ({slides, title, backgroundMovieUrl, playMovieAudio = false,
           <div className="text-center">
             <div className="text-white text-2xl font-georgia mb-4">{title || 'Slideshow'}</div>
             <div className="text-gray-400 text-lg">Click anywhere to start</div>
-            <div className="text-gray-600 text-sm mt-2">This slideshow contains audio</div>
+            <div className="text-gray-400 text-sm mt-2">This slideshow contains audio</div>
           </div>
         </div>
       )}
-      {showControls && (
-        <div className="fixed top-4 right-4 z-10 opacity-0 hover:opacity-100">
-          <button onClick={toggleFullscreen} className="text-white text-xs bg-black bg-opacity-50 px-3 py-1 rounded">
-            {isFullscreen ? 'Exit Fullscreen' : 'Fullscreen'}
-          </button>
+      {showControls && !isFullscreen && backHref && (
+        <div className="fixed top-3 left-3 z-10 lg:hidden">
+          <SlideBackButton href={backHref} />
+        </div>
+      )}
+      {showControls && !isFullscreen && (
+        <div className="fixed top-3 right-3 z-10 flex items-center gap-1">
+          {extraControls}
+          <SlideControlButton label="Fullscreen" onClick={toggleFullscreen}>
+            <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+          </SlideControlButton>
         </div>
       )}
       <SlideItem slide={slides[currentSlide]} className={backgroundMovieUrl ? "w-screen h-screen flex items-center justify-center p-4 font-georgia bg-transparent" : "bg-black w-screen h-screen flex items-center justify-center p-4 font-georgia"} backgroundImageUrl={backgroundImageUrl} isProgramTitle={isProgramTitle} hasMovie={!!backgroundMovieUrl} />

@@ -1,13 +1,17 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import type { Program } from '../programs/types';
 import ProgramItem from '../programs/ProgramItem';
+import SortDropdown from '../components/SortDropdown';
+import { PROGRAM_SORT_CHOICES, sortPrograms, type ProgramSortOption } from '../programs/programSort';
 
 export const FeedbackProgramList = () => {
   const [programs, setPrograms] = useState<Program[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [sortOption, setSortOption] = useState<ProgramSortOption>('recently-performed');
+  const sortedPrograms = useMemo(() => sortPrograms(programs, sortOption), [programs, sortOption]);
 
   const loadPrograms = useCallback(async () => {
     setIsLoading(true);
@@ -33,22 +37,25 @@ export const FeedbackProgramList = () => {
   }, [loadPrograms]);
 
   if (isLoading) {
-    return <div className="p-8 text-gray-400">Loading programs...</div>;
+    return <div className="p-8 text-gray-400 text-center">Loading programs...</div>;
   }
 
   if (error) {
-    return <div className="p-8 text-red-600">Error: {error}</div>;
+    return <div className="p-8 text-red-400 text-center">Error: {error}</div>;
   }
 
   if (!programs.length) {
-    return <div className="p-8 text-gray-400">No programs yet.</div>;
+    return <div className="p-8 text-gray-400 text-center">No programs yet.</div>;
   }
 
   return (
-    <div className="p-8">
-      <div className="mx-auto max-w-4xl">
-        {programs.map((program) => (
-          <ProgramItem key={program.id} program={program} linkPrefix="/feedback" />
+    <div className="mx-auto max-w-4xl">
+      <div className="flex justify-end px-3 sm:px-0 py-3 md:py-4">
+        <SortDropdown choices={PROGRAM_SORT_CHOICES} value={sortOption} onChange={setSortOption} />
+      </div>
+      <div>
+        {sortedPrograms.map((program) => (
+          <ProgramItem key={program.id} program={program} href={`/programs/${program.id}/feedback`} />
         ))}
       </div>
     </div>

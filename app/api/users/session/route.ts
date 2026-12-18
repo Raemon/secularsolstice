@@ -1,25 +1,22 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sql from '@/lib/db';
-import { clearSessionCookie, getSessionUserId, setSessionCookie } from '@/lib/session';
+import { GUEST_CREDENTIALS, endSession, getSessionUser, startSession } from '@/lib/session';
+import { getGuestById, getPublicUserById } from '@/lib/usersRepository';
 
+/** Resumes the browser's session on page load, renewing its cookie. Browsers from before session cookies existed only kept
+ *  a user id: guests, who have no password to log in with again, can trade that id for a session; everyone else logs in. */
 export async function POST(request: NextRequest) {
-  if (request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() !== 'application/json') return NextResponse.json({ error: 'Expected JSON' }, { status: 415 });
   try {
-    const sessionUserId = await getSessionUserId();
-    const { userId } = await request.json();
-    const isDev = process.env.NODE_ENV === 'development';
-    const id = (isDev && userId) || sessionUserId || userId || null;
-    const rows = await sql`SELECT id, username, created_at, performed_program_ids, is_admin AND password_hash IS NOT NULL AS is_admin, ever_set_username, password_hash IS NULL AND is_admin IS NOT TRUE AS passwordless FROM users WHERE id = ${id}`;
-    const { passwordless, ...user } = rows[0] ?? {};
-    if (!rows.length || !(isDev || id === sessionUserId || passwordless)) {
-      return clearSessionCookie(NextResponse.json({ error: 'Not logged in' }, { status: 401 }));
-    }
-    return setSessionCookie(NextResponse.json(user), user.id);
-  } catch {
-    return clearSessionCookie(NextResponse.json({ error: 'Not logged in' }, { status: 401 }));
+    const { legacyGuestId } = await request.json().catch(() => ({}));
+    const sessionUser = await getSessionUser(request);
+    const user = sessionUser ? await getPublicUserById(sessionUser.id) : await getGuestById(legacyGuestId);
+    const response = NextResponse.json({ user });
+    return user ? startSession(response, user.id, sessionUser?.credentials ?? GUEST_CREDENTIALS) : endSession(response);
+  } catch (error) {
+    console.error('Error resuming session:', error);
+    return NextResponse.json({ error: 'Failed to resume session' }, { status: 500 });
   }
 }
 
 export async function DELETE() {
-  return clearSessionCookie(NextResponse.json({ success: true }));
+  return endSession(NextResponse.json({ success: true }));
 }

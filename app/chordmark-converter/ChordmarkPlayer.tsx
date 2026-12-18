@@ -1,7 +1,8 @@
 'use client';
 
-import { useMemo, useEffect, useState } from 'react';
+import { useMemo, useEffect, useState, type ReactNode } from 'react';
 import type { ParsedSong } from 'chord-mark';
+import PlayerBar from '../components/PlayerBar';
 import { extractChordEvents } from './chordUtils';
 import { useChordPlayback, type MetronomeMode } from './useChordPlayback';
 
@@ -14,8 +15,58 @@ interface ChordmarkPlayerProps {
   onStartLineChange?: (line: number) => void;
   autoPlay?: boolean;
   onAutoPlayComplete?: () => void;
+  onPlay?: () => void;
   transposeSteps?: number;
+  /** Shown after the playback controls, before the trailing controls. */
+  extraControls?: ReactNode;
+  /** Shown at the end of the player bar. */
+  trailingControls?: ReactNode;
+  /** Shown instead of the player bar when the song has no chords to play. */
+  withoutChords?: ReactNode;
 }
+
+const MIN_BPM = 1;
+const MAX_BPM = 500;
+
+const inlineFieldClasses = 'rounded-sm border-0 bg-white/5 py-0.5 text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40';
+
+const ToolbarField = ({label, children}: {label: string; children: ReactNode}) => (
+  <label className="flex items-center gap-1.5 text-gray-400">
+    {label}
+    {children}
+  </label>
+);
+
+// Edits a draft and applies it on blur or Enter, so half-typed values never reach playback
+const BpmInput = ({bpm, onBpmChange}: {bpm: number; onBpmChange: (bpm: number) => void}) => {
+  const [draft, setDraft] = useState(String(bpm));
+
+  useEffect(() => {
+    setDraft(String(bpm));
+  }, [bpm]);
+
+  const commit = () => {
+    const parsed = parseInt(draft, 10);
+    const nextBpm = Number.isNaN(parsed) ? bpm : Math.min(MAX_BPM, Math.max(MIN_BPM, parsed));
+    setDraft(String(nextBpm));
+    if (nextBpm !== bpm) onBpmChange(nextBpm);
+  };
+
+  return (
+    <input
+      type="text"
+      inputMode="numeric"
+      value={draft}
+      onChange={(e) => setDraft(e.target.value.replace(/\D/g, '').slice(0, String(MAX_BPM).length))}
+      onBlur={commit}
+      onKeyDown={(e) => {
+        if (e.key === 'Enter') e.currentTarget.blur();
+      }}
+      style={{ width: `calc(${Math.max(draft.length, 2)}ch + 0.5rem)` }}
+      className={`${inlineFieldClasses} px-1 tabular-nums`}
+    />
+  );
+};
 
 const ChordmarkPlayer = ({
   parsedSong,
@@ -26,7 +77,11 @@ const ChordmarkPlayer = ({
   onStartLineChange,
   autoPlay,
   onAutoPlayComplete,
+  onPlay,
   transposeSteps = 0,
+  extraControls,
+  trailingControls,
+  withoutChords = null,
 }: ChordmarkPlayerProps) => {
   const chordEvents = useMemo(() => extractChordEvents(parsedSong, transposeSteps), [parsedSong, transposeSteps]);
   const hasChords = chordEvents.length > 0;
@@ -60,8 +115,7 @@ const ChordmarkPlayer = ({
     loadError,
     handlePlay,
     handleStop,
-    setMetronomeMode: setPlaybackMetronomeMode,
-  } = useChordPlayback(filteredChordEvents, bpm);
+  } = useChordPlayback(filteredChordEvents, bpm, metronomeMode);
   
   // Notify parent of line changes
   useEffect(() => {
@@ -71,63 +125,53 @@ const ChordmarkPlayer = ({
   }, [currentLineIndex, onLineChange]);
   
   useEffect(() => {
-    setPlaybackMetronomeMode(metronomeMode);
-  }, [metronomeMode, setPlaybackMetronomeMode]);
-  
-  useEffect(() => {
-    if (autoPlay && !isPlaying && !isLoading) {
-      handlePlay();
-      if (onAutoPlayComplete) {
-        onAutoPlayComplete();
-      }
+    if (!autoPlay || isLoading) return;
+    if (isPlaying) {
+      // Stop first; this effect re-runs once stopped and restarts from the newly chosen line
+      handleStop();
+      return;
     }
-  }, [autoPlay, isPlaying, isLoading, handlePlay, onAutoPlayComplete]);
-  
-  if (!hasChords) return null;
+    handlePlay();
+    if (onAutoPlayComplete) {
+      onAutoPlayComplete();
+    }
+  }, [autoPlay, isPlaying, isLoading, handlePlay, handleStop, onAutoPlayComplete]);
+
+  const togglePlayback = () => {
+    if (isPlaying) {
+      handleStop();
+      return;
+    }
+    onPlay?.();
+    handlePlay();
+  };
+
+  if (!hasChords) return withoutChords;
   
   return (
-    <div className="flex flex-col gap-2 text-xs mb-2 border border-gray-500 rounded-sm p-2 mb-4">
-      <div className="flex items-center gap-2">
-        <button
-          onClick={isPlaying ? handleStop : handlePlay}
-          disabled={isLoading}
-          className="px-2 py-0.5 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-400"
+    <PlayerBar isPlaying={isPlaying} isLoading={isLoading} onToggle={togglePlayback} trailingControls={trailingControls}>
+      <ToolbarField label="BPM">
+        {onBpmChange ? <BpmInput bpm={bpm} onBpmChange={onBpmChange} /> : <span className="py-0.5 text-gray-100 tabular-nums">{bpm}</span>}
+      </ToolbarField>
+      <ToolbarField label="Tick">
+        <select
+          value={metronomeMode}
+          onChange={(e) => setMetronomeMode(e.target.value as MetronomeMode)}
+          className={`${inlineFieldClasses} cursor-pointer [color-scheme:dark] [field-sizing:content]`}
         >
-          {isLoading ? '...' : isPlaying ? '■' : '▶'}
-        </button>
-        {onBpmChange ? (
-          <div className="flex items-center gap-1">
-            <span className="text-gray-500">BPM:</span>
-            <input
-              type="number"
-              value={bpm}
-              onChange={(e) => onBpmChange(Math.max(1, parseInt(e.target.value) || 1))}
-              className="w-12 px-1 py-1 rounded-sm border border-gray-300 bg-transparent text-gray-100"
-              min="1"
-              max="500"
-            />
-          </div>
-        ) : (
-          <span className="text-gray-500">BPM: {bpm}</span>
-        )}
-        <div className="flex items-center gap-1">
-          <span className="text-gray-500">Tick:</span>
-          <select
-            value={metronomeMode}
-            onChange={(e) => setMetronomeMode(e.target.value as MetronomeMode)}
-            className="p-1 rounded-sm border border-gray-500 text-gray-200 bg-black"
-          >
-            <option value="off">Off</option>
-            <option value="2/4">2/4</option>
-            <option value="3/4">3/4</option>
-            <option value="4/4">4/4</option>
-            <option value="6/4">6/4</option>
-          </select>
-        </div>
-        {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
-        {loadError && <span className="text-red-600">{loadError}</span>}
-      </div>
-    </div>
+          <option value="off">Off</option>
+          <option value="2/4">2/4</option>
+          <option value="3/4">3/4</option>
+          <option value="4/4">4/4</option>
+          <option value="6/4">6/4</option>
+          <option value="quarter">Quarter</option>
+          <option value="triplet">Triplet</option>
+        </select>
+      </ToolbarField>
+      {extraControls}
+      {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
+      {loadError && <span className="text-red-400">{loadError}</span>}
+    </PlayerBar>
   );
 };
 

@@ -1,5 +1,7 @@
 import { NextResponse } from 'next/server';
+import { authorOf } from '@/lib/adminAuth';
 import { createSong, findVersionBySongTitleAndLabel, listSongsWithVersions, listSongsWithVersionsPaginated, createVersionWithLineage } from '@/lib/songsRepository';
+import { serverError } from '@/lib/apiErrors';
 
 // Serve from cache and revalidate in the background so a stale list never
 // blocks navigation. `public` is fine while the corpus is public.
@@ -35,55 +37,57 @@ export async function GET(request: Request) {
       const offset = offsetParam ? parseInt(offsetParam, 10) : 0;
       const excludeIds = excludeIdsParam ? excludeIdsParam.split(',').filter(Boolean) : [];
       const maxVersions = maxVersionsParam ? parseInt(maxVersionsParam, 10) : undefined;
-      const result = await listSongsWithVersionsPaginated({ limit, offset, excludeIds, maxVersions });
+      const result = await listSongsWithVersionsPaginated({ limit, offset, excludeIds, maxVersions, includeArchived: searchParams.get('includeArchived') === '1' });
       return NextResponse.json(result, { headers: { 'Cache-Control': LIST_CACHE_CONTROL } });
     }
 
     const songs = await listSongsWithVersions();
     return NextResponse.json({ songs }, { headers: { 'Cache-Control': LIST_CACHE_CONTROL } });
   } catch (error) {
-    console.error('Failed to load songs from database:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    const errorStack = error instanceof Error ? error.stack : undefined;
-    console.error('Error details:', { errorMessage, errorStack, hasDatabaseUrl: !!process.env.DATABASE_URL });
-    return NextResponse.json({ 
-      error: 'Failed to load songs',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to load songs', error, { log: 'Failed to load songs from database', logDetails: true });
   }
 }
 
 export async function POST(request: Request) {
   try {
     const body = await request.json();
-    const { title, createdBy, versionLabel, tags } = body;
+    const createdBy = await authorOf(request, body.createdBy);
+    const { title, versionLabel, tags, content, slideCredits, programCredits, readme } = body;
+    const optionalText = (value: unknown) => (typeof value === 'string' && value.trim() ? value.trim() : null);
     
     if (!title || typeof title !== 'string' || !title.trim()) {
       return NextResponse.json({ error: 'Title is required' }, { status: 400 });
     }
     
-    const song = await createSong(title.trim(), createdBy ?? null, tags);
+    const song = await createSong(title.trim(), createdBy, tags);
     
     let version = null;
     if (versionLabel && typeof versionLabel === 'string' && versionLabel.trim()) {
       version = await createVersionWithLineage({
         songId: song.id,
         label: versionLabel.trim(),
-        content: null,
-        createdBy: createdBy ?? null,
+        content: optionalText(content),
+        createdBy,
+        slideCredits: optionalText(slideCredits),
+        programCredits: optionalText(programCredits),
+      });
+    }
+    
+    const readmeContent = optionalText(readme);
+    if (readmeContent) {
+      await createVersionWithLineage({
+        songId: song.id,
+        label: 'README.md',
+        content: readmeContent,
+        createdBy,
         slideCredits: null,
         programCredits: null,
       });
     }
-    
+
     return NextResponse.json({ song, version });
   } catch (error) {
-    console.error('Failed to create song:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json({ 
-      error: 'Failed to create song',
-      details: process.env.NODE_ENV === 'development' ? errorMessage : undefined
-    }, { status: 500 });
+    return serverError('Failed to create song', error);
   }
 }
 

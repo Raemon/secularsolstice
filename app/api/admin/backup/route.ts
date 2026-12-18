@@ -4,7 +4,7 @@ import { listPrograms } from '@/lib/programsRepository';
 import { generateFullExportBuffer } from '@/lib/exportUtils';
 import { requireAdmin } from '@/lib/adminAuth';
 import { validateBearerSecret } from '@/lib/authUtils';
-import sql from '@/lib/db';
+import { serverError } from '@/lib/apiErrors';
 
 // Increase timeout for backup operation (fetches all songs + downloads blobs)
 export const maxDuration = 300; // 5 minutes
@@ -14,17 +14,19 @@ export async function POST(request: NextRequest) {
     // Check for backup secret (for GitHub Actions) or admin auth
     const hasValidSecret = validateBearerSecret(request, process.env.BACKUP_SECRET);
     if (!hasValidSecret) {
-      const adminError = await requireAdmin();
+      const adminError = await requireAdmin(request);
       if (adminError) return adminError;
     }
 
-    const [songs, programs] = await Promise.all([listSongsWithAllVersions(), listPrograms()]);
-    const tables: Record<string, unknown[]> = hasValidSecret ? {} : { comments: await sql`SELECT * FROM comments`, votes: await sql`SELECT * FROM votes` };
+    const [songs, programs] = await Promise.all([
+      listSongsWithAllVersions(),
+      listPrograms()
+    ]);
     if (!songs.length) {
       return NextResponse.json({ error: 'No songs available to backup' }, { status: 400 });
     }
 
-    const buffer = await generateFullExportBuffer(songs, programs, tables);
+    const buffer = await generateFullExportBuffer(songs, programs);
     const date = new Date().toISOString().split('T')[0];
     const filename = `songs-export-${date}.zip`;
 
@@ -40,11 +42,6 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Backup failed:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json(
-      { error: 'Backup failed', details: process.env.NODE_ENV === 'development' ? errorMessage : undefined },
-      { status: 500 },
-    );
+    return serverError('Backup failed', error);
   }
 }

@@ -1,25 +1,17 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactNode } from 'react';
 import ChevronArrow from '@/app/components/ChevronArrow';
+import Tooltip from '@/app/components/Tooltip';
 import PDFViewer from './PDFViewer';
 import SheetMusicViewer from './SheetMusicViewer';
-import { SUPPORTED_EXTENSIONS } from './types';
+import ConvertedSheetMusic from './ConvertedSheetMusic';
+import MidiViewer from './MidiViewer';
 import type { SongVersion } from './types';
-import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
+import { SUPPORTED_EXTENSIONS, extensionOf, formatFor } from '@/lib/fileExtensions';
+import { originalFilename } from '@/lib/storedFilename';
 
-const getFileType = (pathname: string): 'image' | 'video' | 'audio' | 'pdf' | 'text' | 'musicxml' | 'musescore' | null => {
-  const ext = pathname.split('.').pop()?.toLowerCase();
-  if (!ext) return null;
-  if (SUPPORTED_EXTENSIONS.image.includes(ext)) return 'image';
-  if (SUPPORTED_EXTENSIONS.video.includes(ext)) return 'video';
-  if (SUPPORTED_EXTENSIONS.audio.includes(ext)) return 'audio';
-  if (SUPPORTED_EXTENSIONS.pdf.includes(ext)) return 'pdf';
-  if (SUPPORTED_EXTENSIONS.musicxml.includes(ext)) return 'musicxml';
-  if (SUPPORTED_EXTENSIONS.musescore.includes(ext)) return 'musescore';
-  if (SUPPORTED_EXTENSIONS.text.includes(ext)) return 'text';
-  return null;
-};
+const getFileType = (filename: string) => formatFor(SUPPORTED_EXTENSIONS, extensionOf(filename)) ?? null;
 
 const TextPreview = ({ url }: { url: string }) => {
   const [content, setContent] = useState<string | null>(null);
@@ -35,62 +27,9 @@ const TextPreview = ({ url }: { url: string }) => {
   return <pre className="bg-gray-900 p-2 text-xs overflow-auto max-h-64 my-2 whitespace-pre-wrap">{content.slice(0, 5000)}</pre>;
 };
 
-const MusicXmlPreview = ({ url, version }: { url: string; version?: SongVersion | null }) => {
-  return <SheetMusicViewer url={url} version={version} />;
-};
-
-const MuseScorePreview = ({ url, filename, version }: { url: string; filename: string; version?: SongVersion | null }) => {
-  const lowerFilename = filename.toLowerCase();
-  const isDirectXml = lowerFilename.endsWith('.mscx') || lowerFilename.endsWith('.mxml') || lowerFilename.endsWith('.mxl');
-  const [musicXml, setMusicXml] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-  const [isConverting, setIsConverting] = useState(false);
-
-  useEffect(() => {
-    // .mscx, .mxml, and .mxl files can be passed directly to SheetMusicViewer without conversion
-    if (isDirectXml) return;
-    const convert = async () => {
-      setIsConverting(true);
-      setError(null);
-      try {
-        const serverUrl = await getLilypondServerUrl();
-        // Fetch the .mscz file
-        const response = await fetch(url);
-        const blob = await response.blob();
-        const file = new File([blob], filename, { type: 'application/x-musescore' });
-        const formData = new FormData();
-        formData.append('file', file);
-        // Use remote server if available, otherwise fall back to local API
-        const endpoint = serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert';
-        const convertResponse = await fetch(endpoint, { method: 'POST', body: formData });
-        if (!convertResponse.ok) {
-          const errText = await convertResponse.text();
-          let errData;
-          try { errData = JSON.parse(errText); } catch { errData = { error: errText }; }
-          throw new Error(errData.error || errData.details || `Conversion failed: ${convertResponse.status}`);
-        }
-        const xmlContent = await convertResponse.text();
-        setMusicXml(xmlContent);
-      } catch (err) {
-        console.error('MuseScore conversion error:', err);
-        setError(err instanceof Error ? err.message : 'Conversion failed');
-      } finally {
-        setIsConverting(false);
-      }
-    };
-    convert();
-  }, [url, filename, isDirectXml]);
-
-  if (isDirectXml) return <SheetMusicViewer url={url} version={version} />;
-  if (isConverting) return <div className="text-gray-400 text-sm py-2">Converting MuseScore file...</div>;
-  if (error) return <div className="text-red-400 text-sm py-2">Conversion error: {error}</div>;
-  if (!musicXml) return null;
-  return <SheetMusicViewer musicXml={musicXml} version={version} />;
-};
-
-const FilePreview = ({ url, pathname, version }: { url: string; pathname: string; version?: SongVersion | null }) => {
+const FilePreview = ({ url, pathname, version, trailingControls, print }: { url: string; pathname: string; version?: SongVersion | null; trailingControls?: ReactNode; print?: boolean }) => {
   const fileType = getFileType(pathname);
-  if (!fileType) return <div className="text-gray-500 text-sm py-2">Cannot preview this file type</div>;
+  if (!fileType) return <div className="text-gray-400 text-sm py-2">Cannot preview this file type</div>;
   switch (fileType) {
     case 'image':
       return <img src={url} alt={pathname} className="max-w-full max-h-96 object-contain my-2" />;
@@ -101,27 +40,40 @@ const FilePreview = ({ url, pathname, version }: { url: string; pathname: string
     case 'pdf':
       return <PDFViewer fileUrl={url} />;
     case 'musicxml':
-      return <MusicXmlPreview url={url} version={version} />;
+      return <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />;
     case 'musescore':
-      return <MuseScorePreview url={url} filename={pathname} version={version} />;
+      // .mscx is MuseScore's uncompressed XML, which SheetMusicViewer reads directly
+      return pathname.toLowerCase().endsWith('.mscx')
+        ? <SheetMusicViewer url={url} version={version} trailingControls={trailingControls} />
+        : <ConvertedSheetMusic url={url} filename={pathname} version={version} trailingControls={trailingControls} />;
     case 'text':
       return <TextPreview url={url} />;
+    case 'midi':
+      return <MidiViewer key={url} url={url} filename={pathname} version={version} trailingControls={trailingControls} print={print} />;
     default:
       return null;
   }
 };
 
-const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null }) => {
+const DownloadIcon = () => (
+  <svg aria-hidden="true" viewBox="0 0 16 16" className="h-3.5 w-3.5" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M8 2v8M4.5 7L8 10.5 11.5 7M2.5 13.5h11" />
+  </svg>
+);
+
+const DownloadButton = ({filename, downloading, onClick}: {filename: string; downloading: boolean; onClick: (e: React.MouseEvent) => void}) => (
+  <Tooltip content={`Download ${filename}`} placement="bottom-end">
+    <button onClick={onClick} disabled={downloading} aria-label={`Download ${filename}`} className="flex items-center gap-1.5 px-2 py-1 rounded-md text-gray-400 hover:bg-white/10 hover:text-white disabled:opacity-50">
+      <DownloadIcon />
+      {downloading ? 'Downloading…' : extensionOf(filename) && `.${extensionOf(filename)}`}
+    </button>
+  </Tooltip>
+);
+
+const BlobAttachment = ({ blobUrl, defaultExpanded = false, version, print }: { blobUrl: string; defaultExpanded?: boolean; version?: SongVersion | null; print?: boolean }) => {
   const [expanded, setExpanded] = useState(defaultExpanded);
   const [downloading, setDownloading] = useState(false);
-  const filename = (() => {
-    try {
-      const pathname = new URL(blobUrl).pathname;
-      return pathname.split('/').pop() || 'Attached file';
-    } catch {
-      return blobUrl.split('/').pop() || 'Attached file';
-    }
-  })();
+  const filename = originalFilename(blobUrl) || 'Attached file';
   const fileType = getFileType(filename);
   const canPreview = fileType !== null;
 
@@ -147,22 +99,27 @@ const BlobAttachment = ({ blobUrl, defaultExpanded = false, version }: { blobUrl
     }
   };
 
+  const downloadButton = <DownloadButton filename={filename} downloading={downloading} onClick={handleDownload} />;
+
+  // Sheet music or MIDI that is the version's only content reads like a chord sheet: no file row, just its player bar.
+  if (defaultExpanded && (fileType === 'musicxml' || fileType === 'musescore' || fileType === 'midi')) {
+    return <FilePreview url={blobUrl} pathname={filename} version={version} trailingControls={downloadButton} print={print} />;
+  }
+
   return (
     <div>
-      <div className="flex items-center gap-1">
-        {canPreview ? (
-          <ChevronArrow isExpanded={expanded} className="cursor-pointer text-xs opacity-50 hover:opacity-100" onClick={() => setExpanded(!expanded)} />
-        ) : (
-          <span className="w-3" />
+      <div className="flex items-center gap-1 text-xs">
+        {canPreview && (
+          <button onClick={() => setExpanded(!expanded)} aria-expanded={expanded} aria-label={expanded ? 'Hide preview' : 'Show preview'} className="p-1 -ml-1 text-gray-400 hover:text-white">
+            <ChevronArrow isExpanded={expanded} />
+          </button>
         )}
-        <a href={blobUrl} target="_blank" rel="noreferrer" className="text-blue-400 underline text-xs">
-          📎 {filename}
-        </a>
-        <button onClick={handleDownload} disabled={downloading} className="text-gray-400 hover:text-gray-200 text-xs ml-1 disabled:opacity-50">{downloading ? '...' : '⬇'}</button>
+        <a href={blobUrl} target="_blank" rel="noreferrer" className="text-link hover:underline truncate min-w-0">{filename}</a>
+        {downloadButton}
       </div>
       {expanded && canPreview && (
-        <div className="ml-4 mt-4">
-          <FilePreview url={blobUrl} pathname={filename} version={version} />
+        <div className="mt-4">
+          <FilePreview url={blobUrl} pathname={filename} version={version} print={print} />
         </div>
       )}
     </div>

@@ -1,6 +1,6 @@
 'use client';
 
-import { type ReactElement } from 'react';
+import { type ReactElement, type ReactNode } from 'react';
 import ProgramStructureNode from './components/ProgramStructureNode';
 import type { Program, VersionOption } from '../types';
 
@@ -19,8 +19,9 @@ export type ProgramStructurePanelProps = {
   isEditing?: boolean;
   onSongCreated?: () => void | Promise<void>;
   onCreateSubprogram?: (programId: string) => void | Promise<void>;
+  onRemoveSubprogram?: (programId: string, subprogramId: string) => void | Promise<void>;
   isProgramLocked?: (programId: string) => boolean;
-  pendingDeletions?: Set<string>;
+  editMetadataButton?: ReactNode;
 };
 
 const ProgramStructurePanel = ({
@@ -38,12 +39,13 @@ const ProgramStructurePanel = ({
   isEditing,
   onSongCreated,
   onCreateSubprogram,
+  onRemoveSubprogram,
   isProgramLocked,
-  pendingDeletions,
+  editMetadataButton,
 }: ProgramStructurePanelProps): ReactElement => {
   if (!program) {
     return (
-      <div className="border-l border-gray-200 pl-4 w-full">
+      <div className="border-l border-white/15 pl-4 w-full">
         <p className="text-sm text-gray-400">Select a program to explore its contents.</p>
       </div>
     );
@@ -72,9 +74,10 @@ const ProgramStructurePanel = ({
         isEditing={isEditing}
         onSongCreated={onSongCreated}
         onCreateSubprogram={onCreateSubprogram}
+        onRemoveSubprogram={onRemoveSubprogram}
         topLevelProgramTitle={program.title}
         isProgramLocked={isProgramLocked}
-        pendingDeletions={pendingDeletions}
+        editMetadataButton={editMetadataButton}
       />
     </div>
   );

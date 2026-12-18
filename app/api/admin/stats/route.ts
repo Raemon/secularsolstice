@@ -10,7 +10,7 @@ export type StatsResponse = {
 };
 
 export async function GET(request: NextRequest) {
-  const adminError = await requireAdmin();
+  const adminError = await requireAdmin(request);
   if (adminError) return adminError;
 
   const [songsResult, versionsResult, programsResult] = await Promise.all([

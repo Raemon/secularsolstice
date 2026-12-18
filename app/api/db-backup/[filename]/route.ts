@@ -6,7 +6,7 @@ type RouteParams = { params: Promise<{ filename: string }> };
 
 export async function GET(request: NextRequest, { params }: RouteParams) {
   try {
-    const adminError = await requireAdmin();
+    const adminError = await requireAdmin(request);
     if (adminError) return adminError;
 
     const { filename } = await params;

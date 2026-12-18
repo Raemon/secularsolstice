@@ -1,30 +1,30 @@
 'use client';
 
-const TransposeControls = ({value, onChange, className}: {value: number; onChange: (value: number) => void; className?: string}) => {
+import Tooltip from '../components/Tooltip';
+
+const TransposeControls = ({value, onChange}: {value: number; onChange: (value: number) => void}) => {
   const displayValue = value > 0 ? `+${value}` : `${value}`;
   const handleChange = (delta: number) => {
     onChange(value + delta);
   };
 
+  const stepButtonClasses = 'px-2.5 py-1.5 sm:px-1.5 sm:py-0.5 text-gray-400 hover:bg-white/10 hover:text-gray-100';
+
   return (
-    <div className='flex items-center print:hidden justify-center gap-1 text-xs text-gray-400 flex-wrap'>
+    <div className='flex items-center print:hidden gap-1.5 font-sans text-xs text-gray-400'>
       <span>Transpose</span>
-      <div className='flex items-center gap-1'>
-        <button
-          onClick={() => handleChange(-1)}
-          className="px-2 py-0.5 bg-gray-800 text-gray-200"
-          title="Transpose down a half step"
-        >
-          -
-        </button>
-        <span className="w-4 text-center text-gray-200">{displayValue}</span>
-        <button
-          onClick={() => handleChange(1)}
-          className="px-2 py-0.5 bg-gray-800 text-gray-200"
-          title="Transpose up a half step"
-        >
-          +
-        </button>
+      <div className='flex items-center overflow-hidden rounded-md bg-white/5'>
+        <Tooltip content="Transpose down a half step" placement="bottom-end">
+          <button onClick={() => handleChange(-1)} className={stepButtonClasses} aria-label="Transpose down a half step">
+            −
+          </button>
+        </Tooltip>
+        <span className="min-w-[1.75rem] text-center text-gray-100 tabular-nums">{displayValue}</span>
+        <Tooltip content="Transpose up a half step" placement="bottom-end">
+          <button onClick={() => handleChange(1)} className={stepButtonClasses} aria-label="Transpose up a half step">
+            +
+          </button>
+        </Tooltip>
       </div>
     </div>
   );

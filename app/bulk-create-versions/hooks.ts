@@ -2,6 +2,7 @@ import { useState, useEffect, useCallback, useMemo } from 'react';
 import { parseHTMLContent } from '../../src/components/slides/slideUtils';
 import type { Song, Section, ProcessResult, StatusType } from './types';
 import { ParsedLine } from '../../src/components/slides/types';
+import { postNewSong } from '../hooks/useCreateSong';
 
 const groupIntoSections = (lines: ParsedLine[]): Section[] => {
   const result: Section[] = [];
@@ -245,8 +246,27 @@ export const useProcessSections = (
     const processedResults: ProcessResult[] = [];
 
     for (const item of itemsToProcess) {
-      let songId = item.candidateSong?.song.id;
-      if (songId && !songsToUse.some(s => s.id === songId)) {
+      if (item.candidateSong === null) {
+        try {
+          const { song } = await postNewSong({
+            title: item.sectionTitle.trim(),
+            createdBy: userName,
+            versionLabel: versionSuffix.trim(),
+            content: item.content,
+          });
+          processedResults.push({ title: item.sectionTitle, matched: false, created: true, songId: song.id });
+        } catch (error) {
+          processedResults.push({
+            title: item.sectionTitle,
+            matched: false,
+            error: error instanceof Error ? error.message : 'Failed to create song',
+          });
+        }
+        continue;
+      }
+
+      const matchedSong = songsToUse.find(s => s.id === item.candidateSong!.song.id);
+      if (!matchedSong) {
         processedResults.push({ title: item.sectionTitle, matched: false });
         continue;
       }
@@ -254,22 +274,11 @@ export const useProcessSections = (
       const previousVersionId = item.selectedVersionId;
 
       try {
-        if (!songId) {
-          const songResponse = await fetch('/api/songs', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ title: item.sectionTitle, createdBy: userName }),
-          });
-          const songData = await songResponse.json();
-          if (!songResponse.ok) throw new Error(songData.error || 'Failed to create song');
-          songId = songData.song.id as string;
-        }
-
         const response = await fetch('/api/songs/versions', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            songId,
+            songId: matchedSong.id,
             label: versionSuffix.trim(),
             content: item.content,
             previousVersionId,
@@ -282,21 +291,21 @@ export const useProcessSections = (
           processedResults.push({
             title: item.sectionTitle,
             matched: true,
-            songId,
+            songId: matchedSong.id,
             error: errorData.error || 'Failed to create version',
           });
         } else {
           processedResults.push({
             title: item.sectionTitle,
             matched: true,
-            songId,
+            songId: matchedSong.id,
           });
         }
       } catch (error) {
         processedResults.push({
           title: item.sectionTitle,
           matched: true,
-          songId,
+          songId: matchedSong.id,
           error: error instanceof Error ? error.message : 'Unknown error',
         });
       }

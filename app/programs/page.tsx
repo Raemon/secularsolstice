@@ -1,13 +1,12 @@
 import { Suspense } from 'react';
-import { listPrograms } from '@/lib/programsRepository';
 import ProgramsList from './ProgramsList';
+import PageTitle from '../components/PageTitle';
 
-const ProgramPage = async () => {
-  const programs = await listPrograms();
-  return <div className="px-4">
-    <h2 className="text-5xl font-georgia mx-auto text-center my-12">Programs</h2>
+const ProgramPage = () => {
+  return <div className="sm:px-4">
+    <PageTitle>Programs</PageTitle>
     <Suspense fallback={<div className="p-8 text-gray-400 text-center">Loading programs...</div>}>
-      <ProgramsList initialPrograms={programs} />
+      <ProgramsList />
     </Suspense>
   </div>
 };

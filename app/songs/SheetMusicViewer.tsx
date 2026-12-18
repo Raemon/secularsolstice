@@ -1,22 +1,29 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { SongVersion } from './types';
 import { convertMusicXmlToChordmark, detectFileType } from '../../lib/lyricsExtractor';
 import ChordmarkRenderer from '../chordmark-converter/ChordmarkRenderer';
+import PlayerBar from '../components/PlayerBar';
+import ViewModeSelect from '../components/ViewModeSelect';
 import { useSheetMusicPlayback } from './useSheetMusicPlayback';
 import { fetchMusicXmlContent, detectMusicXmlFormat } from '../../lib/musicXmlUtils';
-import { getLilypondServerUrl } from '@/lib/lilypondServerUrl';
 
-type TabType = 'sheet-music' | 'lyrics-chords' | 'raw-mxml';
+type ViewMode = 'sheet-music' | 'lyrics-chords' | 'raw-mxml';
 
-const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: string; version?: SongVersion | null}) => {
+const VIEW_MODES: {id: ViewMode, label: string}[] = [
+  { id: 'sheet-music', label: 'Sheet Music' },
+  { id: 'lyrics-chords', label: 'Chordmark' },
+  { id: 'raw-mxml', label: 'Raw MusicXML' },
+];
+
+const SheetMusicViewer = ({musicXml, url, version, trailingControls, embedded}:{musicXml?: string; url?: string; version?: SongVersion | null; trailingControls?: ReactNode; /** The host has its own player and view switch. */ embedded?: boolean}) => {
   const containerRef = useRef<HTMLDivElement>(null);
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   const osmdRef = useRef<any>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [activeTab, setActiveTab] = useState<TabType>('sheet-music');
+  const [viewMode, setViewMode] = useState<ViewMode>('sheet-music');
   const [xmlChordmark, setXmlChordmark] = useState<string>('');
   const [rawXml, setRawXml] = useState<string>('');
   const source = url || musicXml;
@@ -30,7 +37,6 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
     if (!source || isChordmark) return; // Skip if already chordmark
     const lowerSource = source.toLowerCase();
     const isMusicXmlUrl = lowerSource.endsWith('.mxl') || lowerSource.endsWith('.musicxml') || lowerSource.endsWith('.xml') || lowerSource.endsWith('.mxml');
-    const isMsczUrl = lowerSource.endsWith('.mscz');
     // Check if it's already XML content passed as string (MusicXML or MuseScore format)
     const isXmlContent = typeof musicXml === 'string' && detectMusicXmlFormat(musicXml) !== null;
     if (isXmlContent && musicXml) {
@@ -40,34 +46,6 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
       return;
     }
     if (!url) return;
-    // Handle .mscz files - need to convert via API
-    if (isMsczUrl) {
-      const convertMscz = async () => {
-        try {
-          const serverUrl = await getLilypondServerUrl();
-          // Fetch the .mscz file
-          const response = await fetch(url);
-          if (!response.ok) return;
-          const blob = await response.blob();
-          const filename = url.split('/').pop() || 'file.mscz';
-          const file = new File([blob], filename, { type: 'application/x-musescore' });
-          const formData = new FormData();
-          formData.append('file', file);
-          // Use remote server if available, otherwise fall back to local API
-          const endpoint = serverUrl ? `${serverUrl}/convert-mscz` : '/api/convert';
-          const convertResponse = await fetch(endpoint, { method: 'POST', body: formData });
-          if (!convertResponse.ok) return;
-          const xmlContent = await convertResponse.text();
-          setRawXml(xmlContent);
-          const chordmark = convertMusicXmlToChordmark(xmlContent);
-          setXmlChordmark(chordmark);
-        } catch (err) {
-          console.error('Failed to convert .mscz to MusicXML:', err);
-        }
-      };
-      convertMscz();
-      return;
-    }
     if (!isMusicXmlUrl) return;
     const fetchAndConvert = async () => {
       try {
@@ -113,6 +91,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
         if (cancelled) return;
 
         // Render after successful load
+        if (osmd.Sheet?.TitleString === 'Untitled Score') osmd.setOptions({ drawTitle: false });
         osmd.zoom = 0.75;
         osmd.render();
         setIsLoading(false);
@@ -124,7 +103,7 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
       }
     };
 
-    if (activeTab === 'sheet-music') {
+    if (viewMode === 'sheet-music') {
       loadAndRender();
     }
 
@@ -132,64 +111,57 @@ const SheetMusicViewer = ({musicXml, url, version}:{musicXml?: string; url?: str
       cancelled = true;
         osmdRef.current = null;
     };
-  }, [source, activeTab]);
+  }, [source, viewMode]);
 
   if (!source || (typeof source === 'string' && source.trim() === '')) {
-    return <div className="text-gray-500 text-xs">No sheet music source provided</div>;
+    return <div className="text-gray-400 text-xs">No sheet music source provided</div>;
   }
 
-  const tabs: {id: TabType, label: string}[] = [
-    { id: 'sheet-music', label: 'Sheet Music' },
-    { id: 'lyrics-chords', label: 'Chordmark' },
-    { id: 'raw-mxml', label: 'Raw MusicXML' },
-  ];
+  const handleViewModeChange = (nextMode: ViewMode) => {
+    // The chordmark view has its own player
+    if (nextMode === 'lyrics-chords' && isPlaying) handleStop();
+    setViewMode(nextMode);
+  };
+  const viewSelect = hasVersion && !embedded && <ViewModeSelect value={viewMode} options={VIEW_MODES} onChange={handleViewModeChange} />;
+
+  if (viewMode === 'lyrics-chords' && chordmarkContent) {
+    return (
+      <ChordmarkRenderer
+        content={chordmarkContent}
+        initialBpm={version?.bpm || 90}
+        initialTranspose={version?.transpose ?? 0}
+        defaultMode="lyrics+chords"
+        playerTrailingControls={trailingControls}
+        withoutPlayer={trailingControls && <div className="flex justify-end mb-2">{trailingControls}</div>}
+        leadingViewControls={viewSelect}
+      />
+    );
+  }
 
   return (
     <div>
-      {hasVersion && (
-        <div className="flex gap-1 flex-wrap monospace mb-2">
-          {tabs.map(tab => (
-            <button
-              key={tab.id}
-              onClick={() => { handleStop(); setActiveTab(tab.id); }}
-              className={`px-2 py-0.5 text-xs ${activeTab === tab.id ? 'font-medium' : 'text-gray-500'}`}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
+      {!embedded && (
+        <PlayerBar isPlaying={isPlaying} isLoading={isLoadingAudio} onToggle={isPlaying ? handleStop : handlePlay} trailingControls={trailingControls}>
+          {isPlaying && totalBeats > 0 && (
+            <span className="text-gray-400 tabular-nums">Beat <span className="text-gray-100">{Math.floor(currentBeat)}</span> / {Math.ceil(totalBeats)}</span>
+          )}
+          {loadError && <span className="text-red-400">{loadError}</span>}
+        </PlayerBar>
       )}
-      {activeTab === 'sheet-music' && (
+      {viewSelect && <div className="mb-2">{viewSelect}</div>}
+      {viewMode === 'sheet-music' && (
         <>
-          <div className="flex items-center gap-2 text-xs mb-2">
-            <button
-              onClick={isPlaying ? handleStop : handlePlay}
-              disabled={isLoadingAudio}
-              className="px-2 py-0.5 bg-blue-600 text-white hover:bg-blue-700 disabled:bg-gray-400"
-            >
-              {isLoadingAudio ? '...' : isPlaying ? '■ Stop' : '▶ Play'}
-            </button>
-            {isPlaying && totalBeats > 0 && (
-              <span className="text-gray-400">{currentBeat.toFixed(1)} / {totalBeats.toFixed(1)} beats</span>
-            )}
-            {loadError && <span className="text-red-600">{loadError}</span>}
-          </div>
-          {error && <div className="text-red-600 text-xs">Error rendering sheet music: {error}</div>}
-          {isLoading && <div className="text-gray-500 text-xs">Loading sheet music...</div>}
+          {error && <div className="text-red-400 text-xs">Error rendering sheet music: {error}</div>}
+          {isLoading && <div className="text-gray-400 text-xs">Loading sheet music...</div>}
           <div ref={containerRef} className="w-full overflow-x-auto [&_svg]:invert" />
         </>
       )}
-      {activeTab === 'lyrics-chords' && hasVersion && chordmarkContent && (
-        <ChordmarkRenderer content={chordmarkContent} initialBpm={version?.bpm || 90} initialTranspose={version?.transpose ?? 0} defaultMode="lyrics+chords" />
+      {viewMode === 'lyrics-chords' && (
+        <div className="text-xs text-gray-400">Lyrics + Chords view requires chordmark format content or MusicXML with lyrics</div>
       )}
-      {activeTab === 'lyrics-chords' && hasVersion && !chordmarkContent && (
-        <div className="text-xs text-gray-500">Lyrics + Chords view requires chordmark format content or MusicXML with lyrics</div>
-      )}
-      {activeTab === 'raw-mxml' && rawXml && (
-        <pre className="text-xs overflow-auto max-h-[600px] bg-gray-900 p-2 whitespace-pre-wrap">{rawXml}</pre>
-      )}
-      {activeTab === 'raw-mxml' && !rawXml && (
-        <div className="text-xs text-gray-500">No MusicXML content available</div>
+      {viewMode === 'raw-mxml' && (rawXml
+        ? <pre className="text-chart overflow-auto max-h-[600px] bg-white/5 rounded-md p-3 whitespace-pre-wrap">{rawXml}</pre>
+        : <div className="text-xs text-gray-400">No MusicXML content available</div>
       )}
     </div>
   );

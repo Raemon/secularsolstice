@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import VersionSuffixInput from './components/VersionSuffixInput';
 import ContentEditor from './components/ContentEditor';
 import StatusMessage from './components/StatusMessage';
@@ -9,7 +9,11 @@ import PreviewPanel from './components/PreviewPanel';
 import VersionDiffPage from '../changelog/[oldVersionId]/[newVersionId]/VersionDiffPage';
 import { useSongs, useSections, useStatus, useProcessSections, usePreviewItems, SelectionState } from './hooks';
 import { useUser } from '../contexts/UserContext';
+import useSignInPrompt from '../components/useSignInPrompt';
+import Tooltip from '../components/Tooltip';
 import type { PreviewItem } from './types';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
+import { stored, store } from '@/lib/storage';
 
 type DiffModalState = {
   open: boolean;
@@ -23,7 +27,8 @@ type DiffModalState = {
 const LOCALSTORAGE_KEY = 'bulk-create-versions-content';
 
 const BulkCreateVersions = () => {
-  const { canEdit, userName } = useUser();
+  const { userName, loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [versionSuffix, setVersionSuffix] = useState('');
   const [htmlContent, setHtmlContent] = useState('');
   const [initialContent, setInitialContent] = useState<string | undefined>(undefined);
@@ -31,7 +36,7 @@ const BulkCreateVersions = () => {
   const [diffModal, setDiffModal] = useState<DiffModalState>({ open: false, oldText: '', newText: '', oldLabel: '', newLabel: '', title: '' });
 
   useEffect(() => {
-    const saved = localStorage.getItem(LOCALSTORAGE_KEY);
+    const saved = stored(LOCALSTORAGE_KEY);
     if (saved) {
       setInitialContent(saved);
       setHtmlContent(saved);
@@ -40,7 +45,7 @@ const BulkCreateVersions = () => {
 
   useEffect(() => {
     if (htmlContent) {
-      localStorage.setItem(LOCALSTORAGE_KEY, htmlContent);
+      store(LOCALSTORAGE_KEY, htmlContent);
     }
   }, [htmlContent]);
 
@@ -49,6 +54,8 @@ const BulkCreateVersions = () => {
   const { statusMessage, statusType, showStatus } = useStatus();
   const previewItems = usePreviewItems(sections, songs, versionSuffix, selectionStates);
   const { isProcessing, results, processSections } = useProcessSections(songs, loadSongs, sections, versionSuffix, userName, previewItems);
+  const processSectionsAfterSignIn = useRef(processSections);
+  processSectionsAfterSignIn.current = processSections;
 
   const handleVersionSelection = (itemKey: string, versionId: string | null) => {
     setSelectionStates(prev => {
@@ -106,15 +113,19 @@ const BulkCreateVersions = () => {
         <VersionSuffixInput value={versionSuffix} onChange={setVersionSuffix} />
         <ContentEditor onContentChange={setHtmlContent} showStatus={showStatus} initialContent={initialContent} />
         <StatusMessage message={statusMessage} type={statusType} />
-        {canEdit && (
-          <button
-            onClick={processSections}
-            disabled={isProcessing}
-            className="text-xs px-2 py-1 bg-blue-600 text-white disabled:opacity-50"
-          >
-            {isProcessing ? 'Processing...' : 'Process Sections'}
-          </button>
-        )}
+        {!loading && (() => {
+          const button = (
+            <button
+              onClick={() => requireSignIn(() => processSectionsAfterSignIn.current())}
+              disabled={isProcessing}
+              className={primaryButtonClass}
+            >
+              {isProcessing ? 'Processing...' : 'Process Sections'}
+            </button>
+          );
+          return needsSignIn ? <Tooltip content="Log in to create versions" placement="bottom-start">{button}</Tooltip> : button;
+        })()}
+        {signInModal}
         <ResultsList results={results} />
       </div>
       <div className="w-1/2">

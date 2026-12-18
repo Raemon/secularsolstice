@@ -25,15 +25,15 @@ const BlogPostPreview = ({ post }: { post: BlogPost }) => {
   return (
     <div className="group">
       <div className="flex items-baseline gap-2 mb-1">
-        <a href={post.link} target="_blank" rel="noopener noreferrer" className=" font-medium text-4xl font-georgia">
+        <a href={post.link} target="_blank" rel="noopener noreferrer" className="text-2xl sm:text-3xl leading-tight font-georgia break-words min-w-0">
           <span className="text-white hover:opacity-80">{post.title}</span>
         </a>
       </div>
-      <div className="text-xs text-gray-500 mb-2">
+      <div className="text-2xs text-gray-400 mb-2">
         {post.author && <span className="text-white/80">{post.author}</span>}
         <span className="text-gray-400"> · {formatDate(post.pubDate)}</span>
         {post.karma !== undefined && <span className="text-gray-400"> · {post.karma} karma</span>}
-        <span className="ml-2 px-1.5 py-0.5 text-[10px] uppercase" style={{ color: post.source === 'lesswrong' ? '#8fc98f' : '#c98fc9' }}>
+        <span className="ml-2 uppercase" style={{ color: post.source === 'lesswrong' ? '#8fc98f' : '#c98fc9' }}>
           {post.source === 'lesswrong' ? 'LW' : ''}
         </span>
       </div>
@@ -49,7 +49,7 @@ const BlogPostPreview = ({ post }: { post: BlogPost }) => {
       )}
       {!post.htmlHighlight && post.description && <p className="text-gray-400 text-sm line-clamp-2" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(post.description) }}></p>}
     
-      <div className="opacity-0 group-hover:opacity-70 mt-2 text-gray-200/80 cursor-pointer text-sm" onClick={() => setExpanded(!expanded)}>
+      <div className="opacity-70 lg:opacity-0 lg:group-hover:opacity-70 mt-2 py-2 lg:py-0 text-gray-200/80 cursor-pointer text-xs" onClick={() => setExpanded(!expanded)}>
         {expanded ? 'Collapse' : 'Expand'}
       </div>
     </div>

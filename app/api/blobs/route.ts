@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireAdmin } from '@/lib/adminAuth';
 import { list } from '@vercel/blob';
 import sql from '@/lib/db';
 import { latestProgramVersionCte } from '@/lib/programsRepository';
@@ -20,7 +21,9 @@ const parsePathname = (pathname: string): { type: 'song' | 'program' | null; id:
   return { type: null, id: null };
 };
 
-export async function GET() {
+export async function GET(request: Request) {
+  const adminError = await requireAdmin(request);
+  if (adminError) return adminError;
   try {
     const token = process.env.BLOB_READ_WRITE_TOKEN;
     if (!token) {

@@ -488,62 +488,20 @@ export async function invertImage(imgSrc: string): Promise<string> {
   });
 }
 
-// Seek to specific time in video
-export function seekToTime(video: HTMLVideoElement, time: number): Promise<void> {
-  return new Promise((resolve) => {
-    video.currentTime = time;
+// Seek to a time in the video; rejects if 'seeked' doesn't arrive within timeoutMs.
+export function seekToTime(video: HTMLVideoElement, time: number, timeoutMs = 10000): Promise<void> {
+  return new Promise((resolve, reject) => {
     const onSeeked = () => {
-      video.removeEventListener('seeked', onSeeked);
+      clearTimeout(timer);
       resolve();
     };
-    video.addEventListener('seeked', onSeeked);
-  });
-}
-
-// Extract frames from video for preview
-export async function extractFramesForPreview(video: HTMLVideoElement, maxFrames: number): Promise<string[]> {
-  return new Promise((resolve, reject) => {
-    const frames: string[] = [];
-    const canvas = document.createElement('canvas');
-    const ctx = canvas.getContext('2d');
-    
-    if (!ctx) {
-      reject(new Error('Could not get canvas context'));
-      return;
-    }
-    
-    const onLoadedMetadata = async () => {
-      canvas.width = video.videoWidth;
-      canvas.height = video.videoHeight;
-      
-      const duration = video.duration;
-      const interval = duration / (maxFrames + 1);
-      
-      for (let i = 1; i <= maxFrames; i++) {
-        const time = interval * i;
-        
-        try {
-          await seekToTime(video, time);
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const frameData = canvas.toDataURL('image/jpeg', 0.7);
-          frames.push(frameData);
-        } catch (error) {
-          console.error('Error extracting frame:', error);
-        }
-      }
-      
-      resolve(frames);
-    };
-    
-    const onError = () => {
-      reject(new Error('Error loading video'));
-    };
-    
-    video.addEventListener('loadedmetadata', onLoadedMetadata);
-    video.addEventListener('error', onError);
-    
-    // Trigger metadata load
-    video.load();
+    const timer = setTimeout(() => {
+      video.removeEventListener('seeked', onSeeked);
+      reject(new Error(`Timed out seeking video to ${time}s`));
+    }, timeoutMs);
+    // Listen before seeking; a newer seek aborts this one, so the next 'seeked' is ours.
+    video.addEventListener('seeked', onSeeked, { once: true });
+    video.currentTime = time;
   });
 }
 
@@ -558,44 +516,48 @@ export async function extractFrames(video: HTMLVideoElement, numFrames: number, 
       reject(new Error('Could not get canvas context'));
       return;
     }
+
+    let failed = false;
+    const cleanup = () => {
+      video.removeEventListener('loadedmetadata', onLoadedMetadata);
+      video.removeEventListener('error', onError);
+    };
+    const onError = () => {
+      failed = true;
+      cleanup();
+      reject(new Error('Error loading video'));
+    };
     
     const onLoadedMetadata = async () => {
-      video.removeEventListener('error', onError);
       canvas.width = video.videoWidth;
       canvas.height = video.videoHeight;
       
       const duration = video.duration;
       const interval = duration / (numFrames + 1);
       
-      for (let i = 1; i <= numFrames; i++) {
-        const time = interval * i;
-        
-        try {
-          await seekToTime(video, time);
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const frameData = canvas.toDataURL('image/jpeg', 0.8);
-          frames.push(frameData);
-          if (onProgress) {
-            onProgress((i / numFrames) * 50, `Extracting frame ${i} of ${numFrames}...`);
+      try {
+        for (let i = 1; i <= numFrames && !failed; i++) {
+          await seekToTime(video, interval * i);
+          try {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            frames.push(canvas.toDataURL('image/jpeg', 0.8));
+            onProgress?.((i / numFrames) * 50, `Extracting frame ${i} of ${numFrames}...`);
+          } catch (error) {
+            console.error('Error extracting frame:', error);
           }
-        } catch (error) {
-          console.error('Error extracting frame:', error);
         }
+        resolve(frames);
+      } catch (error) {
+        reject(error);
+      } finally {
+        cleanup();
       }
-      
-      resolve(frames);
-    };
-    
-    const onError = () => {
-      video.removeEventListener('loadedmetadata', onLoadedMetadata);
-      reject(new Error('Error loading video'));
     };
     
     video.addEventListener('loadedmetadata', onLoadedMetadata, { once: true });
-    video.addEventListener('error', onError, { once: true });
+    video.addEventListener('error', onError);
     
     // Trigger metadata load
     video.load();
   });
 }
-
