@@ -2,14 +2,15 @@ import path from 'path';
 import { promises as fs } from 'fs';
 import { put } from '@vercel/blob';
 import { createSong, createVersionWithLineage, findVersionBySongTitleAndLabel, getLatestVersionBySongTitle, getLatestVersionIdForSong, addSongTags } from './songsRepository';
-import { createProgram, getProgramByTitle, updateProgramElementIds } from './programsRepository';
-import { processVersionLilypondIfNeeded } from './lilypondRenderer';
+import { createProgram, getProgramById, getProgramByTitle, updateProgramElementIds, type ProgramRecord } from './programsRepository';
+import { processVersionLilypondIfNeeded } from './savedConversions';
 import sql from './db';
+import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';
 import { runWithLimit } from './asyncUtils';
+import { storedFilename } from './storedFilename';
 export { runWithLimit };
 
-const IMPORT_USER = 'secularsolstice-import';
 
 const getMimeType = (ext: string): string => {
   const mimeTypes: Record<string, string> = {
@@ -36,9 +37,17 @@ const uploadToBlob = async (buffer: Buffer, songId: string, fileName: string): P
   if (!token) throw new Error('Blob storage token not configured (BLOB_READ_WRITE_TOKEN)');
   const ext = path.extname(fileName).toLowerCase();
   const contentType = getMimeType(ext);
-  const safeName = fileName.replace(/\//g, '-');
-  const blob = await put(`song-${songId}/import-${Date.now()}-${safeName}`, buffer, { access: 'public', contentType, token });
+  const blob = await put(`song-${songId}/${storedFilename('import', fileName)}`, buffer, { access: 'public', contentType, token });
   return blob.url;
+};
+
+// A stored file is out of date when upstream's copy is both newer and different
+const isStoredFileCurrent = async (stored: { blobUrl: string | null; createdAt: string }, buffer: Buffer, upstreamCreatedAt: string): Promise<boolean> => {
+  if (!stored.blobUrl) return false;
+  if (new Date(upstreamCreatedAt) <= new Date(stored.createdAt)) return true;
+  const response = await fetch(stored.blobUrl);
+  if (!response.ok) throw new Error(`Failed to download stored file to compare: ${response.status}`);
+  return buffer.equals(Buffer.from(await response.arrayBuffer()));
 };
 
 import { normalizeString, isHeaderStartingWithBy, convertHeaderToItalics } from './markdownUtils';
@@ -155,7 +164,22 @@ const getFileCreatedAt = async (filePath: string): Promise<string> => {
 
 const timestampsMatch = (existing: string, candidate: string) => new Date(existing).toISOString() === new Date(candidate).toISOString();
 
+// The import stamps each version with its upstream commit date, so this finds a file that was already
+// imported even when someone has since edited it on the site or archived the song.
+const findImportedVersion = async (songTitle: string, labels: string[], createdAt: string) => {
+  const rows = await sql`
+    select v.id, v.song_id as "songId", v.content, v.blob_url as "blobUrl", v.created_at as "createdAt", v.list_archived as "listArchived"
+    from song_versions v
+    join songs s on s.id = v.song_id
+    where LOWER(s.title) = LOWER(${songTitle}) and v.label = any(${labels}::text[]) and v.created_at = ${createdAt}::timestamptz
+    limit 1
+  `;
+  return rows.length > 0 ? rows[0] as { id: string; songId: string; content: string | null; blobUrl: string | null; createdAt: string; listArchived: boolean } : null;
+};
+
 const findExistingVersion = async (songTitle: string, labels: string[], createdAt: string) => {
+  const imported = await findImportedVersion(songTitle, labels, createdAt);
+  if (imported) return { existing: imported, matches: true };
   let firstExisting: Awaited<ReturnType<typeof findVersionBySongTitleAndLabel>> = null;
   for (const label of labels) {
     const existing = await findVersionBySongTitleAndLabel(songTitle, label);
@@ -267,6 +291,9 @@ export const importSongDirectory = async (
       continue;
     }
 
+    // A new version of an archived file stays archived
+    const listArchived = existingVersion?.existing.listArchived ?? false;
+
     // If timestamps match exactly, the file hasn't changed since import
     if (existingVersion?.matches) {
       const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -280,10 +307,17 @@ export const importSongDirectory = async (
     if (existingVersion?.existing) {
       const existingContent = existingVersion.existing.content;
       const newContent = file.isText ? getProcessedTextContent(file.buffer, file.relativePath, songTitle) : null;
-      // For text files, compare content; for binary, compare by blob existence
-      const contentMatches = file.isText
-        ? existingContent === newContent
-        : Boolean(existingVersion.existing.blobUrl); // Binary exists = assume unchanged
+      let contentMatches: boolean;
+      try {
+        contentMatches = file.isText
+          ? existingContent === newContent
+          : await isStoredFileCurrent(existingVersion.existing, file.buffer, createdAt);
+      } catch (error) {
+        const result = { title: songTitle, label, status: 'failed', error: error instanceof Error ? error.message : 'unknown error' };
+        results.push(result);
+        onResult?.(result);
+        continue;
+      }
       if (contentMatches) {
         const url = versionUrl(existingVersion.existing.songId, existingVersion.existing.id);
         const result = { title: songTitle, label, status: 'exists', url };
@@ -310,7 +344,7 @@ export const importSongDirectory = async (
       } else {
         let previousVersionId: string | null = null;
         try {
-          previousVersionId = await getLatestVersionIdForSong(songId!);
+          previousVersionId = existingVersion?.existing.id ?? await getLatestVersionIdForSong(songId!);
         } catch (error) {
           const result = { title: songTitle, label, status: 'failed', error: `Failed to get latest version: ${error instanceof Error ? error.message : 'unknown error'}` };
           results.push(result);
@@ -322,6 +356,7 @@ export const importSongDirectory = async (
             const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
             const created = await createVersionWithLineage({
               songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived,
             });
             // Process lilypond in background
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -339,6 +374,7 @@ export const importSongDirectory = async (
             const blobUrl = await uploadToBlob(file.buffer, songId!, sourceLabel);
             const created = await createVersionWithLineage({
               songId: songId!, label, content: null, blobUrl, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+              listArchived,
             });
             // Process lilypond in background (blob could be .ly file)
             processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -414,6 +450,9 @@ const importTextFile = async (
     return result;
   }
 
+  // A new version of an archived file stays archived
+  const listArchived = existingVersion?.existing.listArchived ?? false;
+
   // If timestamps match exactly, the file hasn't changed since import
   if (existingVersion?.matches) {
     const url = versionUrl(existingVersion.existing?.songId, existingVersion.existing?.id);
@@ -457,6 +496,7 @@ const importTextFile = async (
       try {
         const created = await createVersionWithLineage({
           songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
+          listArchived,
         });
         // Process lilypond in background
         processVersionLilypondIfNeeded(created.id).catch(err => console.error('[importUtils] Background lilypond processing failed:', err));
@@ -564,199 +604,94 @@ export type ProgramImportResult = { title: string; status: string; url?: string;
 
 type ParsedProgramItem = { type: 'song' | 'section'; name: string };
 
-// Find or create a song with an empty version for a given title
-const findOrCreateEmptyVersion = async (title: string, dryRun: boolean, tags: string[]): Promise<string | null> => {
-  try {
-    // First try to find existing
-    const existing = await getLatestVersionBySongTitle(title);
-    if (existing) {
-      // Add tags to existing song if we have any
-      if (tags.length > 0 && !dryRun) {
-        try {
-          await addSongTags(existing.songId, tags);
-        } catch (error) {
-          console.warn(`Failed to add tags to song ${existing.songId}:`, error);
-        }
-      }
-      return existing.id;
-    }
+// Find the song with this title, or create it with a placeholder version
+const findOrCreatePlaceholderVersion = async (
+  title: string,
+  dryRun: boolean,
+  tags: string[]
+): Promise<{ version: ResolvedElement | null; createdPlaceholder: boolean }> => {
+  const existing = await getLatestVersionBySongTitle(title);
+  if (dryRun) return { version: existing && { songId: existing.songId, versionId: existing.id }, createdPlaceholder: false };
 
-    if (dryRun) return null;
+  const songId = existing?.songId ?? await ensureSong(title, tags);
+  if (tags.length > 0) await addSongTags(songId, tags);
+  // getLatestVersionBySongTitle skips archived songs, so check for their versions before adding a placeholder
+  const versionId = existing?.id ?? await getLatestVersionIdForSong(songId);
+  if (versionId) return { version: { songId, versionId }, createdPlaceholder: false };
 
-    // Create song with empty version
-    let songId: string;
-    try {
-      songId = await ensureSong(title, tags);
-    } catch (error) {
-      console.warn(`Failed to ensure song ${title}:`, error);
-      return null;
-    }
-    // Also add tags in case ensureSong found existing song without versions
-    if (tags.length > 0) {
-      try {
-        await addSongTags(songId, tags);
-      } catch (error) {
-        console.warn(`Failed to add tags to song ${songId}:`, error);
-      }
-    }
-    try {
-      const created = await createVersionWithLineage({
-        songId,
-        label: 'README.md',
-        content: `${title}\n\n(Imported from secularsolstice.github.io, empty version placeholder)`,
-        previousVersionId: null,
-        createdBy: IMPORT_USER,
-        dbCreatedAt: new Date(),
-      });
-      return created.id;
-    } catch (error) {
-      console.warn(`Failed to create empty version for song ${songId}:`, error);
-      return null;
-    }
-  } catch (error) {
-    console.warn(`Failed to find or create empty version for ${title}:`, error);
-    return null;
-  }
+  const created = await createVersionWithLineage({
+    songId,
+    label: 'README.md',
+    content: `${title}\n\n${PLACEHOLDER_NOTE}`,
+    previousVersionId: null,
+    createdBy: IMPORT_USER,
+    dbCreatedAt: new Date(),
+  });
+  return { version: { songId, versionId: created.id }, createdPlaceholder: true };
 };
 
-type ResolvedProgramItems = {
-  elementIds: string[];
-  programIds: string[];
+type ResolvedElement = { songId: string; versionId: string };
+
+type ResolvedProgram = {
+  elements: ResolvedElement[];
+  sections: { name: string; elements: ResolvedElement[] }[];
   missingElements: string[];
   createdPlaceholders: string[];
 };
 
-// Shared logic for resolving parsed program items into element/program IDs
-// reuseSubprograms: if true, look for existing subprograms before creating new ones (used by resync)
-const resolveProgramItems = async (
-  items: ParsedProgramItem[],
-  dryRun: boolean,
-  reuseSubprograms: boolean
-): Promise<ResolvedProgramItems> => {
-  const elementIds: string[] = [];
-  const programIds: string[] = [];
-  const missingElements: string[] = [];
-  const createdPlaceholders: string[] = [];
-  let currentSectionItems: string[] = [];
-  let currentSectionName: string | null = null;
-  let currentSectionNumber = 0;
+const PLACEHOLDER_NOTE = '(Imported from secularsolstice.github.io, empty version placeholder)';
 
-  const flushSection = async () => {
-    if (currentSectionName && currentSectionItems.length > 0) {
-      try {
-        if (reuseSubprograms) {
-          // Check for existing subprogram first
-          try {
-            const existingSubProgram = await getProgramByTitle(currentSectionName);
-            if (existingSubProgram) {
-              if (!dryRun) {
-                try {
-                  await updateProgramElementIds(existingSubProgram.id, currentSectionItems, [], IMPORT_USER);
-                } catch (error) {
-                  console.warn(`Failed to update subprogram ${existingSubProgram.id}:`, error);
-                }
-              }
-              programIds.push(existingSubProgram.id);
-            } else if (!dryRun) {
-              try {
-                const subProgram = await createProgram(currentSectionName, IMPORT_USER, true, false, undefined, new Date());
-                try {
-                  await updateProgramElementIds(subProgram.id, currentSectionItems, [], IMPORT_USER);
-                } catch (error) {
-                  console.warn(`Failed to update subprogram ${subProgram.id}:`, error);
-                }
-                programIds.push(subProgram.id);
-              } catch (error) {
-                console.warn(`Failed to create subprogram ${currentSectionName}:`, error);
-              }
-            } else {
-              // dryRun + no existing subprogram: push placeholder for consistent counts
-              programIds.push(`subprogram:${currentSectionName}`);
-            }
-          } catch (error) {
-            console.warn(`Failed to check for existing subprogram ${currentSectionName}:`, error);
-          }
-        } else {
-          // Create new subprogram (or placeholder in dryRun)
-          if (!dryRun) {
-            try {
-              const subProgram = await createProgram(currentSectionName, IMPORT_USER, true, false, undefined, new Date());
-              try {
-                await updateProgramElementIds(subProgram.id, currentSectionItems, [], IMPORT_USER);
-              } catch (error) {
-                console.warn(`Failed to update subprogram ${subProgram.id}:`, error);
-              }
-              programIds.push(subProgram.id);
-            } catch (error) {
-              console.warn(`Failed to create subprogram ${currentSectionName}:`, error);
-            }
-          } else {
-            programIds.push(`subprogram:${currentSectionName}`);
-          }
-        }
-      } catch (error) {
-        console.warn(`Failed to flush section ${currentSectionName}:`, error);
-      }
-      currentSectionItems = [];
-    }
-    currentSectionName = null;
-  };
-
+// Look up the song for every line of a .list file, creating placeholder songs for unknown titles
+const resolveProgramItems = async (items: ParsedProgramItem[], dryRun: boolean): Promise<ResolvedProgram> => {
+  const resolved: ResolvedProgram = { elements: [], sections: [], missingElements: [], createdPlaceholders: [] };
   for (const item of items) {
     if (item.type === 'section') {
-      try {
-        await flushSection();
-      } catch (error) {
-        console.warn(`Failed to flush section:`, error);
-      }
-      currentSectionName = item.name;
-      currentSectionNumber++;
-    } else {
-      try {
-        const version = await getLatestVersionBySongTitle(item.name);
-        const actTag = currentSectionNumber > 0 ? `act ${currentSectionNumber}` : null;
-        if (version) {
-          // Add act tag if we're in a section and not in dryRun
-          if (actTag && !dryRun) {
-            try {
-              await addSongTags(version.songId, [actTag]);
-            } catch (error) {
-              console.warn(`Failed to add act tag to song ${version.songId}:`, error);
-            }
-          }
-          if (currentSectionName) {
-            currentSectionItems.push(version.id);
-          } else {
-            elementIds.push(version.id);
-          }
-        } else {
-          // Create placeholder for missing item
-          try {
-            const placeholderId = await findOrCreateEmptyVersion(item.name, dryRun, actTag ? [actTag] : []);
-            if (placeholderId) {
-              if (currentSectionName) {
-                currentSectionItems.push(placeholderId);
-              } else {
-                elementIds.push(placeholderId);
-              }
-              createdPlaceholders.push(item.name);
-            } else {
-              missingElements.push(item.name);
-            }
-          } catch (error) {
-            console.warn(`Failed to create placeholder for ${item.name}:`, error);
-            missingElements.push(item.name);
-          }
-        }
-      } catch (error) {
-        console.warn(`Failed to resolve item ${item.name}:`, error);
-        missingElements.push(item.name);
-      }
+      resolved.sections.push({ name: item.name, elements: [] });
+      continue;
     }
+    const tags = resolved.sections.length > 0 ? [`act ${resolved.sections.length}`] : [];
+    const { version, createdPlaceholder } = await findOrCreatePlaceholderVersion(item.name, dryRun, tags);
+    if (!version) {
+      resolved.missingElements.push(item.name);
+      continue;
+    }
+    if (createdPlaceholder) resolved.createdPlaceholders.push(item.name);
+    const target = resolved.sections.at(-1)?.elements ?? resolved.elements;
+    target.push(version);
   }
-  await flushSection();
+  resolved.sections = resolved.sections.filter(section => section.elements.length > 0);
+  return resolved;
+};
 
-  return { elementIds, programIds, missingElements, createdPlaceholders };
+const createSection = async (name: string, versionIds: string[]): Promise<string> => {
+  const subprogram = await createProgram(name, IMPORT_USER, true, false, undefined, new Date());
+  await updateProgramElementIds(subprogram.id, versionIds, [], IMPORT_USER);
+  return subprogram.id;
+};
+
+const idsMatch = (a: string[], b: string[]) => a.length === b.length && a.every((id, index) => id === b[index]);
+
+// Update a song list to match upstream while keeping the version already chosen for songs it contains.
+// Placeholders are the exception: they give way to the real song once it exists.
+const mergeElements = async (currentVersionIds: string[], upstream: ResolvedElement[]): Promise<string[]> => {
+  const rows = await sql`select id, song_id as "songId", content from song_versions where id = any(${currentVersionIds}::uuid[])`;
+  const versionsById = new Map((rows as { id: string; songId: string; content: string | null }[]).map(row => [row.id, row]));
+  const reusable = currentVersionIds.flatMap(id => versionsById.get(id) ?? []).filter(version => !version.content?.includes(PLACEHOLDER_NOTE));
+  return upstream.map(element => {
+    const index = reusable.findIndex(version => version.songId === element.songId);
+    return index === -1 ? element.versionId : reusable.splice(index, 1)[0]!.id;
+  });
+};
+
+const isManagedByImport = (program: ProgramRecord) => program.createdBy === IMPORT_USER && !program.locked;
+
+const wasProgramImported = async (title: string): Promise<boolean> => {
+  const rows = await sql`
+    select 1 from program_versions
+    where LOWER(title) = LOWER(${title}) and created_by = ${IMPORT_USER} and is_subprogram = false
+    limit 1
+  `;
+  return rows.length > 0;
 };
 
 // Derive program title from filename and optional subtitle in { }
@@ -838,25 +773,29 @@ export const importProgramFile = async (
     return result;
   }
 
-  let elementIds: string[], programIds: string[], missingElements: string[], createdPlaceholders: string[];
+  let resolved: ResolvedProgram;
   try {
-    const resolved = await resolveProgramItems(parsed.items, dryRun, false);
-    elementIds = resolved.elementIds;
-    programIds = resolved.programIds;
-    missingElements = resolved.missingElements;
-    createdPlaceholders = resolved.createdPlaceholders;
+    // Someone renamed or archived this program on the site: don't bring it back
+    if (await wasProgramImported(programTitle)) {
+      const result = { title: programTitle, status: 'exists' };
+      onResult?.(result);
+      return result;
+    }
+    resolved = await resolveProgramItems(parsed.items, dryRun);
   } catch (error) {
     const result: ProgramImportResult = { title: programTitle, status: 'failed', error: `Failed to resolve program items: ${error instanceof Error ? error.message : 'unknown error'}` };
     onResult?.(result);
     return result;
   }
 
+  const { elements, sections, missingElements, createdPlaceholders } = resolved;
+  const elementCount = elements.length + sections.length;
   try {
     if (dryRun) {
       const result: ProgramImportResult = {
         title: programTitle,
         status: 'would-create',
-        elementCount: elementIds.length + programIds.length,
+        elementCount,
         missingElements: missingElements.length > 0 ? missingElements : undefined,
         createdPlaceholders: createdPlaceholders.length > 0 ? createdPlaceholders : undefined,
       };
@@ -881,7 +820,11 @@ export const importProgramFile = async (
       return result;
     }
     try {
-      await updateProgramElementIds(program.id, elementIds, programIds, IMPORT_USER);
+      const programIds: string[] = [];
+      for (const section of sections) {
+        programIds.push(await createSection(section.name, section.elements.map(element => element.versionId)));
+      }
+      await updateProgramElementIds(program.id, elements.map(element => element.versionId), programIds, IMPORT_USER);
     } catch (error) {
       const result: ProgramImportResult = { title: programTitle, status: 'failed', error: `Failed to update program elements: ${error instanceof Error ? error.message : 'unknown error'}` };
       onResult?.(result);
@@ -892,7 +835,7 @@ export const importProgramFile = async (
       title: programTitle,
       status: 'created',
       url,
-      elementCount: elementIds.length + programIds.length,
+      elementCount,
       missingElements: missingElements.length > 0 ? missingElements : undefined,
       createdPlaceholders: createdPlaceholders.length > 0 ? createdPlaceholders : undefined,
     };
@@ -905,115 +848,90 @@ export const importProgramFile = async (
   }
 };
 
-export type ProgramResyncResult = { title: string; status: string; url?: string; error?: string; addedElements?: number; createdPlaceholders?: string[] };
+export type ProgramResyncResult = { title: string; status: string; url?: string; error?: string; updatedSections?: string[]; createdPlaceholders?: string[] };
 
-// Resync existing programs from .list files to pick up newly-imported songs.
-// WARNING: This replaces the program's element list with the one from the .list file,
-// overwriting any manual changes made through the app UI.
+const resyncProgram = async (program: ProgramRecord, items: ParsedProgramItem[], dryRun: boolean): Promise<ProgramResyncResult | null> => {
+  if (!isManagedByImport(program)) return null;
+
+  // Section names like "Dawn" are reused by many programs, so only ever match within this program's own sections
+  const currentSections = await Promise.all(program.programIds.map(getProgramById));
+  const unclaimed = currentSections.filter((section): section is ProgramRecord => section !== null && !section.archived);
+  const hasArchivedSection = unclaimed.length < currentSections.length;
+  const claimSection = (name: string): ProgramRecord | null => {
+    const index = unclaimed.findIndex(section => section.title.toLowerCase() === name.toLowerCase());
+    return index === -1 ? null : unclaimed.splice(index, 1)[0]!;
+  };
+
+  const upstreamNames = new Set(items.filter(item => item.type === 'section').map(item => item.name.toLowerCase()));
+  const hasRenamedSection = unclaimed.some(section => !isManagedByImport(section) && !upstreamNames.has(section.title.toLowerCase()));
+  if (hasArchivedSection || hasRenamedSection) return null;
+
+  const { elements, sections, missingElements, createdPlaceholders } = await resolveProgramItems(items, dryRun);
+  const result = { title: program.title, url: `/programs/${program.id}`, createdPlaceholders: createdPlaceholders.length > 0 ? createdPlaceholders : undefined };
+  if (missingElements.length > 0 && !dryRun) {
+    return { ...result, status: 'failed', error: `Could not resolve: ${missingElements.join(', ')}` };
+  }
+
+  const updatedSections: string[] = [];
+  const programIds: string[] = [];
+  for (const { name, elements: sectionElements } of sections) {
+    const section = claimSection(name);
+    if (section && !isManagedByImport(section)) {
+      programIds.push(section.id);
+      continue;
+    }
+    const versionIds = await mergeElements(section?.elementIds ?? [], sectionElements);
+    if (section && idsMatch(section.elementIds, versionIds)) {
+      programIds.push(section.id);
+      continue;
+    }
+    updatedSections.push(name);
+    if (dryRun) {
+      programIds.push(section?.id ?? `subprogram:${name}`);
+    } else if (section) {
+      await updateProgramElementIds(section.id, versionIds, section.programIds, IMPORT_USER);
+      programIds.push(section.id);
+    } else {
+      programIds.push(await createSection(name, versionIds));
+    }
+  }
+
+  const elementIds = await mergeElements(program.elementIds, elements);
+  const programChanged = !idsMatch(program.elementIds, elementIds) || !idsMatch(program.programIds, programIds);
+  if (programChanged && !dryRun) await updateProgramElementIds(program.id, elementIds, programIds, IMPORT_USER);
+  if (!programChanged && updatedSections.length === 0) return null;
+  return { ...result, status: dryRun ? 'would-resync' : 'resynced', updatedSections };
+};
+
+// Bring existing programs in line with their .list files.
+// Programs and sections that a person last edited, or that are locked, are left as they are.
 export const resyncProgramsFromFiles = async (
   programsDirs: string[],
   dryRun: boolean,
   onResult?: (result: ProgramResyncResult) => void
 ): Promise<ProgramResyncResult[]> => {
   const results: ProgramResyncResult[] = [];
-
   for (const programsDir of programsDirs) {
-    let entries;
-    try {
-      entries = await fs.readdir(programsDir, { withFileTypes: true });
-    } catch (err) {
-      console.warn(`Failed to read programs directory ${programsDir}:`, err);
-      continue;
-    }
-
-    for (const entry of entries.filter(e => e.isFile())) {
-      const ext = path.extname(entry.name).toLowerCase();
-      if (ext !== '.list' && ext !== '.lst') continue;
-
-      let buffer;
+    const entries = await fs.readdir(programsDir, { withFileTypes: true });
+    for (const entry of entries) {
+      if (!entry.isFile() || !['.list', '.lst'].includes(path.extname(entry.name).toLowerCase())) continue;
+      let title = entry.name;
+      let result: ProgramResyncResult | null;
       try {
-        buffer = await fs.readFile(path.join(programsDir, entry.name));
-      } catch (err) {
-        continue;
-      }
-
-      const content = buffer.toString('utf-8').trim();
-      if (!content) continue;
-
-      const parsed = parseProgramFile(content);
-      const programTitle = getProgramTitleFromFile(entry.name, parsed.title);
-
-      // Check if program exists
-      let existingProgram;
-      try {
-        existingProgram = await getProgramByTitle(programTitle);
+        const content = (await fs.readFile(path.join(programsDir, entry.name))).toString('utf-8').trim();
+        if (!content) continue;
+        const parsed = parseProgramFile(content);
+        title = getProgramTitleFromFile(entry.name, parsed.title);
+        const program = await getProgramByTitle(title);
+        result = program && await resyncProgram(program, parsed.items, dryRun);
       } catch (error) {
-        console.warn(`Failed to check existing program ${programTitle}:`, error);
-        continue;
+        result = { title, status: 'failed', error: error instanceof Error ? error.message : 'unknown error' };
       }
-      if (!existingProgram) continue; // Only resync existing programs
-
-      // Rebuild the full element list from the .list file using shared helper
-      // reuseSubprograms=true so we update existing subprograms rather than creating new ones
-      let elementIds: string[], programIds: string[], createdPlaceholders: string[];
-      try {
-        const resolved = await resolveProgramItems(parsed.items, dryRun, true);
-        elementIds = resolved.elementIds;
-        programIds = resolved.programIds;
-        createdPlaceholders = resolved.createdPlaceholders;
-      } catch (error) {
-        const result: ProgramResyncResult = { title: programTitle, status: 'failed', error: `Failed to resolve program items: ${error instanceof Error ? error.message : 'unknown error'}` };
-        results.push(result);
-        onResult?.(result);
-        continue;
-      }
-
-      // Check if anything changed
-      const oldElementCount = existingProgram.elementIds.length + existingProgram.programIds.length;
-      const newElementCount = elementIds.length + programIds.length;
-      const addedElements = newElementCount - oldElementCount;
-
-      if (addedElements === 0 && createdPlaceholders.length === 0) {
-        continue; // Nothing to update
-      }
-
-      try {
-        if (dryRun) {
-          const result: ProgramResyncResult = {
-            title: programTitle,
-            status: 'would-resync',
-            url: `/programs/${existingProgram.id}`,
-            addedElements,
-            createdPlaceholders: createdPlaceholders.length > 0 ? createdPlaceholders : undefined,
-          };
-          results.push(result);
-          onResult?.(result);
-        } else {
-          try {
-            await updateProgramElementIds(existingProgram.id, elementIds, programIds, IMPORT_USER);
-            const result: ProgramResyncResult = {
-              title: programTitle,
-              status: 'resynced',
-              url: `/programs/${existingProgram.id}`,
-              addedElements,
-              createdPlaceholders: createdPlaceholders.length > 0 ? createdPlaceholders : undefined,
-            };
-            results.push(result);
-            onResult?.(result);
-          } catch (error) {
-            const result: ProgramResyncResult = { title: programTitle, status: 'failed', error: `Failed to update program: ${error instanceof Error ? error.message : 'unknown error'}` };
-            results.push(result);
-            onResult?.(result);
-          }
-        }
-      } catch (error) {
-        const result: ProgramResyncResult = { title: programTitle, status: 'failed', error: error instanceof Error ? error.message : 'unknown error' };
-        results.push(result);
-        onResult?.(result);
-      }
+      if (!result) continue;
+      results.push(result);
+      onResult?.(result);
     }
   }
-
   return results;
 };
 
@@ -1135,7 +1053,9 @@ export const importFromDirectories = async (
       (r) => onResult?.('resync', r)
     );
   } catch (error) {
-    console.warn('Failed to resync programs:', error);
+    const result: ProgramResyncResult = { title: 'All programs', status: 'failed', error: error instanceof Error ? error.message : 'unknown error' };
+    resyncResults.push(result);
+    onResult?.('resync', result);
   }
 
   return { songResults, speechResults, activityResults, programResults, resyncResults };

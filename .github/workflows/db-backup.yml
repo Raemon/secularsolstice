@@ -32,7 +32,8 @@ jobs:
           TIMESTAMP=$(date +%Y-%m-%d-%H%M%S)
           FILENAME="db-backup-${TIMESTAMP}.sql"
           echo "Creating backup: ${FILENAME}"
-          pg_dump "$DATABASE_URL" --no-owner --no-acl --no-comments > "${FILENAME}"
+          # Connect directly: pg_dump empties search_path, which Neon's pooler could pass on to the site.
+          pg_dump "${DATABASE_URL/-pooler./.}" --no-owner --no-acl --no-comments > "${FILENAME}"
           gzip "${FILENAME}"
           echo "BACKUP_FILE=${FILENAME}.gz" >> $GITHUB_ENV
 
@@ -59,3 +60,15 @@ jobs:
 
       - name: Cleanup
         run: rm -f *.sql.gz
+
+  keepalive:
+    # GitHub disables scheduled workflows after 60 days without commits. Re-enabling is widely used to
+    # reset that clock, but GitHub doesn't document that it does.
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - name: Keep this schedule enabled
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow enable db-backup.yml --repo "$GITHUB_REPOSITORY"

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getProgramById } from '@/lib/programsRepository';
+import { getProgramById, listPrograms } from '@/lib/programsRepository';
+import { byId, collectProgramIds, collectVersionIds } from '@/app/programs/programTree';
 import { listVotesForVersion, type PublicVoteRecord, type VoteRecord } from '@/lib/votesRepository';
 import sql from '@/lib/db';
 
@@ -11,19 +12,14 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
       return NextResponse.json({error: 'Program not found'}, {status: 404});
     }
 
-    // Fetch sub-programs
-    const subPrograms = [];
-    if (program.programIds && program.programIds.length > 0) {
-      const subProgramPromises = program.programIds.map((subId) => getProgramById(subId));
-      const results = await Promise.all(subProgramPromises);
-      subPrograms.push(...results.filter(p => p !== null));
-    }
+    // All nested sub-programs (archived included), depth-first in program order
+    const programMap = program.programIds.length > 0
+      ? { ...byId(await listPrograms({ includeArchived: true })), [program.id]: program }
+      : { [program.id]: program };
+    const subPrograms = collectProgramIds(program.id, programMap).slice(1).map((subId) => programMap[subId]);
 
-    // Get all element IDs from program and sub-programs
-    const allElementIds = [
-      ...(program.elementIds || []),
-      ...subPrograms.flatMap(sp => sp.elementIds || [])
-    ];
+    // Element IDs from program and sub-programs, each once (a version can appear in more than one)
+    const allElementIds = collectVersionIds(program.id, programMap);
 
     // Fetch only versions in the program (for metadata display)
     const versionsResult = allElementIds.length > 0 ? await sql`
@@ -43,7 +39,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
 
     // Fetch votes for all element IDs in a single query
     // For each version in the program, find all versions with the same label and aggregate votes
-    const votesData: Record<string, Array<PublicVoteRecord & {userId: string | null; isPerformer: boolean}>> = {};
+    const votesData: Record<string, Array<PublicVoteRecord & {isPerformer: boolean}>> = {};
     if (allElementIds.length > 0 && versions.length > 0) {
       // Get all matching version IDs in a single query (for vote aggregation)
       // We need ALL versions with the same song_id and label as any program version
@@ -121,15 +117,14 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
         // Aggregate votes for each element
         for (const versionId of allElementIds) {
           const matchingIds = versionToMatchingIds[versionId] || [];
-          const aggregatedVotes: Array<PublicVoteRecord & {userId: string | null; isPerformer: boolean}> = [];
+          const aggregatedVotes: Array<PublicVoteRecord & {isPerformer: boolean}> = [];
           
           for (const matchingId of matchingIds) {
             const votesForVersion = votesByVersionId[matchingId] || [];
-            votesForVersion.forEach(vote => {
+            votesForVersion.forEach(({ userId, ...vote }) => {
               aggregatedVotes.push({
                 ...vote,
-                userId: vote.userId,
-                isPerformer: vote.userId ? performerUserIds.has(vote.userId) : false
+                isPerformer: userId ? performerUserIds.has(userId) : false
               });
             });
           }
@@ -148,7 +143,7 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
     const commentsData: Record<string, any[]> = {};
     if (uniqueSongIds.length > 0) {
       const commentsResult = await sql`
-        SELECT c.id, c.version_id, c.content, c.user_id, c.created_at, sv.label as version_label
+        SELECT c.id, c.version_id, c.content, c.created_at, sv.label as version_label
         FROM comments c
         JOIN song_versions sv ON c.version_id = sv.id
         WHERE sv.song_id = ANY(${uniqueSongIds}) AND sv.archived = false

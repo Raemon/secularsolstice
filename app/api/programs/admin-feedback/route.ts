@@ -1,12 +1,12 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 import { requireAdmin } from '@/lib/adminAuth';
-import { latestProgramVersionCte } from '@/lib/programsRepository';
+import { latestProgramVersionCte, listPrograms } from '@/lib/programsRepository';
+import { byId, collectVersionIds } from '@/app/programs/programTree';
 
 export async function GET(request: NextRequest) {
   const searchParams = request.nextUrl.searchParams;
-  const requestingUserId = searchParams.get('requestingUserId');
-  const adminError = await requireAdmin(requestingUserId);
+  const adminError = await requireAdmin(request);
   if (adminError) return adminError;
 
   try {
@@ -29,29 +29,10 @@ export async function GET(request: NextRequest) {
     }
 
     const program = programResult[0];
-    let allVersionIds: string[] = [...(program.element_ids || [])];
-
-    // Fetch sub-programs and their element IDs in order
-    if (program.program_ids && program.program_ids.length > 0) {
-      const subProgramsResult = await sql`
-        with latest_versions as (${latestProgramVersionCte()})
-        SELECT p.id, lv.element_ids
-        FROM programs p
-        JOIN latest_versions lv ON lv.program_id = p.id
-        WHERE p.id = ANY(${program.program_ids}) AND lv.archived = false
-      `;
-      // Create a map for quick lookup
-      const subProgramMap: Record<string, string[]> = {};
-      subProgramsResult.forEach((sp: any) => {
-        subProgramMap[sp.id] = sp.element_ids || [];
-      });
-      // Add elements in the order of program_ids
-      program.program_ids.forEach((subId: string) => {
-        if (subProgramMap[subId]) {
-          allVersionIds = [...allVersionIds, ...subProgramMap[subId]];
-        }
-      });
-    }
+    // Elements of the program and all nested sub-programs, depth-first in program order, each once
+    const allVersionIds: string[] = program.program_ids?.length
+      ? collectVersionIds(program.id, byId(await listPrograms()))
+      : [...(program.element_ids || [])];
 
     if (allVersionIds.length === 0) {
       return NextResponse.json({ program: { id: program.id, title: program.title }, users: [] });

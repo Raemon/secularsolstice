@@ -5,7 +5,7 @@
 :root {
   --background: #000000;
   --foreground: #ffffff;
-  --font-monospace: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+  --font-monospace: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
 }
 
 :root {
@@ -14,8 +14,46 @@
   --link: rgb(120, 174, 255);
 }
 
+/* Type scale, used by the Tailwind text-* classes (see tailwind.config.ts).
+   Small sizes are larger on phones. "2xs" is for dates and other things you only glance at.
+   "chart" is monospaced lyrics/chords, whose
+   line height must match the line numbers in the chordmark editor. */
+:root {
+  --text-2xs: 0.75rem;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-base: 1.0625rem;
+  --text-lg: 1.25rem;
+  --text-xl: 1.375rem;
+  --text-chart: 0.875rem;
+  --chart-line-height: 1.25rem;
+}
+
+@media (min-width: 768px) {
+  :root {
+    --text-2xs: 0.71875rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
+  }
+}
+
+/* Paper keeps compact sizes so printed booklets and scripts don't grow extra pages. */
+@media print {
+  :root {
+    --text-2xs: 10px;
+    --text-xs: 12px;
+    --text-sm: 12px;
+    --text-base: 16px;
+    --text-lg: 18px;
+    --text-xl: 20px;
+    --text-chart: 12px;
+    --chart-line-height: 16px;
+  }
+}
+
 .monospace {
   font-family: var(--font-monospace);
+  font-size: var(--text-chart);
 }
 
 .text-primary {
@@ -79,7 +117,8 @@ input {
 body {
   color: var(--foreground);
   background: var(--background);
-  font-family: Arial, Helvetica, sans-serif;
+  font-family: var(--font-geist-sans), Arial, Helvetica, sans-serif;
+  font-size: var(--text-base);
   overflow-x: hidden;
   overflow-wrap: break-word;
 }
@@ -107,7 +146,8 @@ body {
 @media (max-width: 1023px) and (pointer: coarse) {
   input:not([type="checkbox"]):not([type="radio"]),
   textarea,
-  select {
+  select,
+  .input-sized-text {
     font-size: 16px !important;
   }
 }
@@ -119,6 +159,25 @@ body {
 
 .animate-shimmer {
   animation: shimmer 2s infinite;
+}
+
+/* Dark scrollbars everywhere: no white track behind the thumb. */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.25) transparent;
+}
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+  background: transparent;
+}
+::-webkit-scrollbar-track,
+::-webkit-scrollbar-corner {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background-color: rgba(255, 255, 255, 0.25);
+  border-radius: 4px;
 }
 
 .scrollbar-hide {
@@ -133,10 +192,6 @@ body {
   font-family: var(--font-eb-garamond), 'Georgia', serif;
 }
 
-.text-sm {
-  font-size: 12px;
-}
-
 .slideMeta {
   color: #999;
   font-style: italic;
@@ -147,10 +202,6 @@ body {
   line-height: 1.6;
   font-family: var(--font-eb-garamond), 'Georgia', serif;
   font-size: 20px;
-}
-.markdown-content.monospace {
-  font-family: var(--font-monospace);
-  font-size: 12px;
 }
 
 .markdown-content h1,
@@ -180,6 +231,18 @@ body {
   font-size: 18px;
 }
 
+/* Old WordPress posts carry inline dark-on-white colors and 12-13px sizes. */
+.markdown-content.preview :not(a)[style*="color"] {
+  color: inherit !important;
+}
+.markdown-content.preview a[style*="color"] {
+  color: var(--primary) !important;
+}
+.markdown-content.preview [style*="font-size"] {
+  font-size: inherit !important;
+  line-height: inherit !important;
+}
+
 .markdown-content.preview p {
   margin-top: 0.75em;
   margin-bottom: 0.75em;
@@ -202,7 +265,7 @@ body {
 
 .markdown-content table, .markdown-content td {
   font-family: var(--font-monospace);
-  font-size: 12px;
+  font-size: var(--text-sm);
 }
 
 .markdown-content li {
@@ -219,8 +282,13 @@ body {
 
 
 .markdown-content a {
-  color: var(--primary);
+  color: var(--link);
   /* text-decoration: underline; */
+}
+
+/* The homepage keeps yellow links. */
+.home-markdown a {
+  color: var(--primary);
 }
 
 .markdown-content a:hover {

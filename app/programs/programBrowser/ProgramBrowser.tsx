@@ -1,52 +1,57 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
-import { usePathname, useRouter } from 'next/navigation';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname } from 'next/navigation';
 import VersionDetailPanel from '../../songs/VersionDetailPanel';
+import BackToSongsButton from '../../songs/BackToSongsButton';
 import { useUser } from '../../contexts/UserContext';
-import type { Program, VersionOption } from '../types';
+import type { Program } from '../types';
 import type { SongVersion } from '../../songs/types';
 import ProgramSelector from './components/ProgramSelector';
 import ProgramStructurePanel from './ProgramStructurePanel';
-import ProgramViews from './ProgramViews';
+import EditMetadataButton from './components/EditMetadataButton';
+import ImportWithClaudeButton from './components/ImportWithClaudeButton';
+import useSignInPrompt from '../../components/useSignInPrompt';
 import ProgramEditPanel from './ProgramEditPanel';
 import useVersionPanelManager from '../../hooks/useVersionPanelManager';
 import Link from 'next/link';
 import AssistantPanel, { type AssistantSeed } from '../assistant/AssistantPanel';
-import ImportProgramModal from '../assistant/ImportProgramModal';
 import { takeSeed } from '../assistant/storage';
+import { useProgram, useProgramData } from '../ProgramDataProvider';
+import useProgramFullVersions from '../../hooks/useProgramFullVersions';
+import { sendJson } from '@/lib/fetchJson';
+import { parseProgramPath } from '../programPaths';
+import { collectProgramIds } from '../programTree';
 
 const ASSISTANT_WIDTH = 'min(440px, 42vw)';
 
-type PendingElementChanges = Record<string, string[]>;
-
-type ProgramStructure = Pick<Program, 'elementIds' | 'programIds'>;
-
-const sameIds = (a: string[], b: string[]) => a.length === b.length && a.every((id, i) => id === b[i]);
+// Set on <html> so the layout's view links, outside this component, also make room.
+const useReserveRoomForAssistant = (isOpen: boolean) => useEffect(() => {
+  document.documentElement.style.setProperty('--assistant-width', isOpen ? ASSISTANT_WIDTH : '0px');
+  return () => { document.documentElement.style.removeProperty('--assistant-width'); };
+}, [isOpen]);
 
 type ProgramBrowserProps = {
-  initialProgramId?: string;
-  initialVersionId?: string;
-  initialEditMode?: boolean;
+  initialProgramId: string;
 };
 
-const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }: ProgramBrowserProps) => {
+const ProgramBrowser = ({ initialProgramId }: ProgramBrowserProps) => {
   const pathname = usePathname();
-  const router = useRouter();
-  const { userName, canEdit, canUseClaude, isAdmin, userId, loading: isLoadingUser } = useUser();
-  const [programs, setPrograms] = useState<Program[]>([]);
-  const [versions, setVersions] = useState<VersionOption[]>([]);
-  const [isLoadingPrograms, setIsLoadingPrograms] = useState(true);
-  const [isLoadingVersions, setIsLoadingVersions] = useState(true);
-  const [dataError, setDataError] = useState<string | null>(null);
-  const [selectedProgramId, setSelectedProgramId] = useState<string | null>(initialProgramId ?? null);
-  const [isEditingProgram, setIsEditingProgram] = useState(false);
-  const [pendingElementChanges, setPendingElementChanges] = useState<PendingElementChanges>({});
-  const [isSavingChanges, setIsSavingChanges] = useState(false);
-  const hasHydratedInitialVersion = useRef(false);
-  const hasAppliedInitialEditMode = useRef(false);
-  const programsRef = useRef<Program[]>([]);
-  const structureSaveQueue = useRef<Record<string, Promise<unknown>>>({});
+  // The URL is the source of truth, so Back/Forward and links switch programs too.
+  const selectedProgramId = parseProgramPath(pathname).programId ?? initialProgramId;
+  const { userName, canEdit, canUseClaude, isAdmin } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+  const showsClaude = canUseClaude || needsSignIn;
+  const {
+    programs, versions, programMap, versionMap, versionsError,
+    refreshAll, refreshVersions, cacheProgram, saveProgramStructure, replaceVersionInPrograms,
+  } = useProgramData();
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [isDetailsOpen, setIsDetailsOpen] = useState(false);
+  const [loadingVersionId, setLoadingVersionId] = useState<string | null>(null);
+  const [openError, setOpenError] = useState<string | null>(null);
+  const openRequest = useRef(0);
+  const knownPathname = useRef<string | null>(null);
   const getBasePath = useCallback(
     () => (selectedProgramId ? `/programs/${selectedProgramId}` : '/programs'),
     [selectedProgramId],
@@ -58,47 +63,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     }),
     [],
   );
-  const loadPrograms = useCallback(async () => {
-    setIsLoadingPrograms(true);
-    try {
-      const response = await fetch('/api/programs');
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load programs');
-      }
-      const data = await response.json();
-      setPrograms(data.programs || []);
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to load programs:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to load programs');
-    } finally {
-      setIsLoadingPrograms(false);
-    }
-  }, []);
-
-  const loadVersionOptions = useCallback(async (quiet = false) => {
-    if (!quiet) setIsLoadingVersions(true);
-    try {
-      const response = await fetch('/api/song-versions', { cache: 'no-store' });
-      if (!response.ok) {
-        const errorData = await response.json().catch(() => ({}));
-        throw new Error(errorData.error || 'Failed to load song versions');
-      }
-      const data = await response.json();
-      setVersions(data.versions || []);
-      setDataError(null);
-    } catch (err) {
-      console.error('Failed to load song versions:', err);
-      if (!quiet) setDataError(err instanceof Error ? err.message : 'Failed to load song versions');
-    } finally {
-      if (!quiet) setIsLoadingVersions(false);
-    }
-  }, []);
-
   const [isAssistantOpen, setIsAssistantOpen] = useState(false);
+  useReserveRoomForAssistant(isAssistantOpen);
   const [assistantSeed, setAssistantSeed] = useState<AssistantSeed | null>(null);
-  const [isImportOpen, setIsImportOpen] = useState(false);
 
   const openAssistant = useCallback((message?: string) => {
     if (message) setAssistantSeed({ message, at: Date.now() });
@@ -111,113 +78,23 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     if (message) openAssistant(message);
   }, [selectedProgramId, openAssistant]);
 
-  const savesStarted = useRef(0);
-
-  // Claude has changed programs on the server. The user's own queued saves land first, a fetch that overlapped a save is
-  // fetched again, and an unsaved reorder in the editor keeps its order while taking in what Claude added or removed.
-  const refreshAfterAssistant = useCallback(async () => {
-    void loadVersionOptions(true);
-    for (let attempt = 0; attempt < 3; attempt++) {
-      await Promise.allSettled(Object.values(structureSaveQueue.current));
-      const before = savesStarted.current;
-      const response = await fetch('/api/programs', { cache: 'no-store' }).catch(() => null);
-      const data = response?.ok ? await response.json().catch(() => null) : null;
-      if (!data?.programs) return;
-      if (savesStarted.current !== before) continue;
-      const fresh: Program[] = data.programs;
-      setPrograms(fresh);
-      setPendingElementChanges((prev) => {
-        const next: PendingElementChanges = {};
-        Object.entries(prev).forEach(([programId, pending]) => {
-          const saved = fresh.find((p) => p.id === programId)?.elementIds;
-          if (!saved) return;
-          next[programId] = [...pending.filter((id) => saved.includes(id)), ...saved.filter((id) => !pending.includes(id))];
-        });
-        return next;
-      });
-      return;
-    }
-  }, [loadVersionOptions]);
-
-  useEffect(() => {
-    loadPrograms();
-  }, [loadPrograms]);
-
-  useEffect(() => {
-    programsRef.current = programs;
-  }, [programs]);
-
-  // PATCHes for a program are queued and computed from the latest saved copy,
-  // so rapid edits (e.g. two quick adds) don't overwrite each other.
-  const saveProgramStructure = useCallback((programId: string, update: (saved: Program) => ProgramStructure): Promise<Program> => {
-    savesStarted.current += 1;
-    const run = async (): Promise<Program> => {
-      const saved = programsRef.current.find((p) => p.id === programId);
-      if (!saved) throw new Error(`Program ${programId} not found`);
-      const { elementIds, programIds } = update(saved);
-      if (sameIds(elementIds, saved.elementIds) && sameIds(programIds, saved.programIds)) {
-        return saved;
-      }
-      const response = await fetch(`/api/programs/${programId}`, {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ elementIds, programIds, userId }),
-      });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) {
-        throw new Error(data.error || 'Failed to update program');
-      }
-      const updated: Program = data.program;
-      programsRef.current = programsRef.current.map((p) => (p.id === programId ? updated : p));
-      setPrograms((prev) => prev.map((p) => (p.id === programId ? updated : p)));
-      return updated;
-    };
-    const queued = (structureSaveQueue.current[programId] ?? Promise.resolve()).catch(() => undefined).then(run);
-    structureSaveQueue.current[programId] = queued;
-    return queued;
-  }, [userId]);
-
   const saveElementIds = useCallback(async (programId: string, update: (savedElementIds: string[]) => string[]) => {
     try {
       await saveProgramStructure(programId, (saved) => ({ elementIds: update(saved.elementIds), programIds: saved.programIds }));
-      setDataError(null);
+      setActionError(null);
     } catch (err) {
       console.error('Failed to update program:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to update program');
+      setActionError(err instanceof Error ? err.message : 'Failed to update program');
     }
   }, [saveProgramStructure]);
 
-  useEffect(() => {
-    loadVersionOptions();
-  }, [loadVersionOptions]);
-
-  const collectProgramHierarchy = useCallback((programId: string | null, visited: Set<string> = new Set()): Set<string> => {
-    if (!programId || visited.has(programId)) return visited;
-    const program = programs.find((p) => p.id === programId);
-    if (!program) return visited;
-    visited.add(programId);
-    program.programIds.forEach((subId) => collectProgramHierarchy(subId, visited));
-    return visited;
-  }, [programs]);
-
-  const replaceVersionInProgramHierarchy = useCallback(async (oldVersionId: string, newVersionId: string) => {
-    const hierarchyIds = collectProgramHierarchy(selectedProgramId);
-    const programsToUpdate = programs.filter((p) => hierarchyIds.has(p.id) && p.elementIds.includes(oldVersionId));
-    await Promise.all(programsToUpdate.map((program) =>
-      saveProgramStructure(program.id, (saved) => ({
-        elementIds: saved.elementIds.map((id) => id === oldVersionId ? newVersionId : id),
-        programIds: saved.programIds,
-      })).catch((err) => console.error(`Failed to update program ${program.id}:`, err))
-    ));
-  }, [programs, selectedProgramId, collectProgramHierarchy, saveProgramStructure]);
-
   const handleVersionCreated = useCallback(async (newVersion: SongVersion) => {
     const oldVersionId = newVersion.previousVersionId;
-    if (oldVersionId) {
-      await replaceVersionInProgramHierarchy(oldVersionId, newVersion.id);
+    if (oldVersionId && selectedProgramId) {
+      await replaceVersionInPrograms(selectedProgramId, oldVersionId, newVersion.id).catch((err) => console.error('Failed to point program at new version:', err));
     }
-    await loadVersionOptions();
-  }, [replaceVersionInProgramHierarchy, loadVersionOptions]);
+    await refreshVersions();
+  }, [selectedProgramId, replaceVersionInPrograms, refreshVersions]);
 
   const {
     selectedVersion,
@@ -226,9 +103,9 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     isCreatingVersion,
     newVersionForm,
     clearSelection,
+    selectVersionById,
     togglePreviousVersions,
     handleVersionClick,
-    handleClosePanel,
     handleCreateVersionClick,
     handleCancelCreateVersion,
     handleFormChange,
@@ -243,45 +120,13 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     getBasePath,
     resolveSongContext,
     onVersionCreated: handleVersionCreated,
-    onVersionArchived: () => loadVersionOptions(),
+    onVersionArchived: () => refreshVersions(),
   });
 
-  const loading = isLoadingPrograms || isLoadingVersions;
-
-  const programMap = useMemo(() => {
-    const map: Record<string, Program> = {};
-    programs.forEach((program) => {
-      map[program.id] = program;
-    });
-    return map;
-  }, [programs]);
-
-  const effectiveProgramMap = useMemo(() => {
-    if (!isEditingProgram || Object.keys(pendingElementChanges).length === 0) {
-      return programMap;
-    }
-    const map: Record<string, Program> = { ...programMap };
-    Object.entries(pendingElementChanges).forEach(([programId, elementIds]) => {
-      if (map[programId]) {
-        map[programId] = { ...map[programId], elementIds };
-      }
-    });
-    return map;
-  }, [programMap, pendingElementChanges, isEditingProgram]);
-
-  const hasPendingChanges = Object.entries(pendingElementChanges).some(
-    ([programId, elementIds]) => !programMap[programId] || !sameIds(elementIds, programMap[programId].elementIds),
-  );
-
-  const versionMap = useMemo(() => {
-    const map: Record<string, VersionOption> = {};
-    versions.forEach((version) => {
-      map[version.id] = version;
-    });
-    return map;
-  }, [versions]);
-
-  const selectedProgram = selectedProgramId ? effectiveProgramMap[selectedProgramId] ?? null : null;
+  // Prefetches every song, so opening one is instant; a song named in the URL arrives with the page.
+  const isSongInUrl = !!parseProgramPath(pathname).versionId;
+  const { fullVersions } = useProgramFullVersions(selectedProgramId, { waitForServer: isSongInUrl });
+  const selectedProgram = useProgram(selectedProgramId);
 
   const isProgramLocked = useCallback((programId: string): boolean => {
     const program = programMap[programId];
@@ -293,137 +138,83 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     return programs.find((p) => p.programIds.includes(selectedProgramId)) ?? null;
   }, [programs, selectedProgramId]);
 
-  useEffect(() => {
-    if (!selectedProgramId && programs.length > 0) {
-      setSelectedProgramId(programs[0].id);
-    }
-  }, [programs, selectedProgramId]);
+  // Paths pushed here are recorded so the pathname effect below only reacts to Back/Forward.
+  const navigate = useCallback((path: string) => {
+    knownPathname.current = path;
+    if (window.location.pathname !== path) window.history.pushState(null, '', path);
+  }, []);
 
-  const confirmDiscardPendingChanges = useCallback((): boolean => {
-    if (hasPendingChanges && !window.confirm('You have unsaved changes. Discard them?')) {
-      return false;
-    }
-    setPendingElementChanges({});
-    return true;
-  }, [hasPendingChanges]);
-
-  const handleProgramSelect = (programId: string | null) => {
-    if (selectedProgramId === programId) {
-      return;
-    }
-    if (!confirmDiscardPendingChanges()) return;
-    exitEditMode();
-    setSelectedProgramId(programId);
+  const showNothing = useCallback(() => {
+    openRequest.current++;
     clearSelection();
     resetPanelError();
-    window.history.pushState(null, '', programId ? `/programs/${programId}` : '/programs');
+    setOpenError(null);
+    setLoadingVersionId(null);
+    setIsDetailsOpen(false);
+  }, [clearSelection, resetPanelError]);
+
+  const handleProgramSelect = (programId: string | null) => {
+    if (!programId || selectedProgramId === programId) return;
+    showNothing();
+    navigate(`/programs/${programId}`);
   };
 
-  const enterEditMode = useCallback(() => {
-    clearSelection();
-    setIsEditingProgram(true);
-    const editPath = `/programs/${selectedProgramId}/edit`;
-    if (selectedProgramId && window.location.pathname !== editPath) {
-      window.history.replaceState(null, '', editPath);
-    }
-  }, [clearSelection, selectedProgramId]);
+  const showProgramDetails = useCallback(() => {
+    showNothing();
+    setIsDetailsOpen(true);
+  }, [showNothing]);
 
-  const exitEditMode = useCallback(() => {
-    setIsEditingProgram(false);
-    if (selectedProgramId && window.location.pathname === `/programs/${selectedProgramId}/edit`) {
-      window.history.replaceState(null, '', `/programs/${selectedProgramId}`);
-    }
-  }, [selectedProgramId]);
+  const openProgramDetails = useCallback(() => {
+    if (!selectedProgramId) return;
+    showProgramDetails();
+    navigate(`/programs/${selectedProgramId}/edit`);
+  }, [showProgramDetails, navigate, selectedProgramId]);
 
-  useEffect(() => {
-    if (!initialEditMode || hasAppliedInitialEditMode.current) return;
-    if (isLoadingUser || isLoadingPrograms || !selectedProgramId) return;
-    hasAppliedInitialEditMode.current = true;
-    if (canEdit && (!isProgramLocked(selectedProgramId) || isAdmin)) {
-      enterEditMode();
-    } else {
-      exitEditMode();
-    }
-  }, [initialEditMode, isLoadingUser, isLoadingPrograms, selectedProgramId, canEdit, isAdmin, isProgramLocked, enterEditMode, exitEditMode]);
+  const closeProgramDetails = useCallback(() => {
+    showNothing();
+    if (selectedProgramId) navigate(`/programs/${selectedProgramId}`);
+  }, [showNothing, navigate, selectedProgramId]);
 
-  const handleVersionClickWithEditClose = useCallback((versionId: string, options?: { skipUrlUpdate?: boolean }) => {
-    if (!confirmDiscardPendingChanges()) return;
-    exitEditMode();
-    return handleVersionClick(versionId, options);
-  }, [handleVersionClick, confirmDiscardPendingChanges, exitEditMode]);
+  const handleCloseSong = useCallback(() => {
+    showNothing();
+    if (selectedProgramId) navigate(`/programs/${selectedProgramId}`);
+  }, [showNothing, navigate, selectedProgramId]);
 
-  const handleCloseEditPanel = () => {
-    if (!confirmDiscardPendingChanges()) return;
-    exitEditMode();
-  };
-
-  const handleProgramUpdated = (updatedProgram: Program) => {
-    setPrograms((prev) => prev.map((p) => (p.id === updatedProgram.id ? updatedProgram : p)));
-  };
+  const openVersion = useCallback(async (versionId: string, options?: { skipUrlUpdate?: boolean }) => {
+    if (versionId === (loadingVersionId ?? selectedVersion?.id) && !isDetailsOpen) return;
+    const request = ++openRequest.current;
+    const programId = selectedProgramId;
+    // Versions already prefetched for this program show at once; the fetch below only adds their history.
+    const cached = fullVersions[versionId] ?? undefined;
+    const updateUrl = () => {
+      if (programId && !options?.skipUrlUpdate) navigate(`/programs/${programId}/${versionId}`);
+    };
+    setIsDetailsOpen(false);
+    setLoadingVersionId(cached ? null : versionId);
+    setOpenError(null);
+    resetPanelError();
+    if (cached) updateUrl();
+    const version = await selectVersionById(versionId, { initialVersion: cached, onError: (message) => setOpenError(message) });
+    if (request !== openRequest.current) return;
+    setLoadingVersionId(null);
+    if (version && !cached) updateUrl();
+  }, [loadingVersionId, selectedVersion?.id, isDetailsOpen, selectedProgramId, fullVersions, resetPanelError, selectVersionById, navigate]);
 
   const handleReorderElements = useCallback(async (programId: string, reorderedElementIds: string[]) => {
-    if (isEditingProgram) {
-      setPendingElementChanges((prev) => ({ ...prev, [programId]: reorderedElementIds }));
-      return;
-    }
     await saveElementIds(programId, () => reorderedElementIds);
-  }, [isEditingProgram, saveElementIds]);
+  }, [saveElementIds]);
 
   const handleChangeVersion = useCallback(async (programId: string, oldId: string, newId: string) => {
-    const swap = (ids: string[]) => ids.map((id) => id === oldId ? newId : id);
-    if (isEditingProgram) {
-      setPendingElementChanges((prev) => ({ ...prev, [programId]: swap(prev[programId] ?? programMap[programId]?.elementIds ?? []) }));
-      return;
-    }
-    await saveElementIds(programId, swap);
-  }, [isEditingProgram, programMap, saveElementIds]);
-
-  // Adds and removals are saved immediately, even in edit mode, and also applied
-  // to any pending (unsaved) reorder of the same program so Save doesn't undo them.
-  const applyElementChange = useCallback(async (programId: string, change: (elementIds: string[]) => string[]) => {
-    setPendingElementChanges((prev) => (prev[programId] ? { ...prev, [programId]: change(prev[programId]) } : prev));
-    await saveElementIds(programId, change);
+    await saveElementIds(programId, (ids) => ids.map((id) => id === oldId ? newId : id));
   }, [saveElementIds]);
 
   const handleAddElement = useCallback(async (programId: string, versionId: string) => {
-    if (effectiveProgramMap[programId]?.elementIds.includes(versionId)) {
-      return;
-    }
-    await applyElementChange(programId, (ids) => (ids.includes(versionId) ? ids : [...ids, versionId]));
-  }, [effectiveProgramMap, applyElementChange]);
+    await saveElementIds(programId, (ids) => (ids.includes(versionId) ? ids : [...ids, versionId]));
+  }, [saveElementIds]);
 
   const handleRemoveElement = useCallback(async (programId: string, elementId: string) => {
-    await applyElementChange(programId, (ids) => ids.filter((id) => id !== elementId));
-  }, [applyElementChange]);
-
-  const handleSavePendingChanges = useCallback(async () => {
-    const entries = Object.entries(pendingElementChanges);
-    setIsSavingChanges(true);
-    const results = await Promise.allSettled(
-      entries.map(([programId, elementIds]) => saveProgramStructure(programId, (saved) => ({ elementIds, programIds: saved.programIds }))),
-    );
-    const failedIds = entries.filter((_, index) => results[index].status === 'rejected').map(([programId]) => programId);
-    const errors = results.flatMap((result) => (result.status === 'rejected' ? [result.reason?.message || 'Unknown error'] : []));
-    if (failedIds.length > 0) {
-      setPendingElementChanges((prev) => {
-        const next: PendingElementChanges = {};
-        failedIds.forEach((id) => { if (prev[id]) next[id] = prev[id]; });
-        return next;
-      });
-      console.error('Failed to save some changes:', errors);
-      setDataError(`Failed to save: ${errors.join(', ')}`);
-    } else {
-      setPendingElementChanges({});
-      exitEditMode();
-      setDataError(null);
-    }
-    setIsSavingChanges(false);
-  }, [pendingElementChanges, saveProgramStructure, exitEditMode]);
-
-  // Leaving edit mode here would replaceState the URL, which makes Next.js discard this pending navigation.
-  const handleCancelPendingChanges = useCallback(() => {
-    router.push(`/programs/${selectedProgramId}/script`);
-  }, [router, selectedProgramId]);
+    await saveElementIds(programId, (ids) => ids.filter((id) => id !== elementId));
+  }, [saveElementIds]);
 
   const handleCreateSubprogram = useCallback(async (programId: string) => {
     if (!programId || !userName) {
@@ -439,100 +230,42 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
       return;
     }
     try {
-      const createResponse = await fetch('/api/programs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ title: trimmedTitle, createdBy: userName, isSubprogram: true }),
-      });
-      const createData = await createResponse.json().catch(() => ({}));
-      if (!createResponse.ok) {
-        throw new Error(createData.error || 'Failed to create subprogram');
-      }
-      const newProgram: Program = createData.program;
-      setPrograms((prev) => prev.some((p) => p.id === newProgram.id) ? prev : [...prev, newProgram]);
+      const { program: newProgram } = await sendJson<{ program: Program }>('/api/programs', 'POST', { title: trimmedTitle, createdBy: userName, isSubprogram: true });
+      cacheProgram(newProgram);
       await saveProgramStructure(parentProgram.id, (saved) => ({
         elementIds: saved.elementIds,
         programIds: saved.programIds.includes(newProgram.id) ? saved.programIds : [...saved.programIds, newProgram.id],
       }));
-      setDataError(null);
+      setActionError(null);
     } catch (err) {
       console.error('Failed to create subprogram:', err);
-      setDataError(err instanceof Error ? err.message : 'Failed to create subprogram');
+      setActionError(err instanceof Error ? err.message : 'Failed to create subprogram');
     }
-  }, [programMap, userName, saveProgramStructure]);
+  }, [programMap, userName, cacheProgram, saveProgramStructure]);
 
-  const containsVersion = useCallback(
-    (program: Program | null, targetVersionId: string, visited: Set<string>): boolean => {
-      if (!program || visited.has(program.id)) {
-        return false;
-      }
-      if (program.elementIds.includes(targetVersionId)) {
-        return true;
-      }
-      visited.add(program.id);
-      const found = program.programIds.some((childId) =>
-        containsVersion(programMap[childId] ?? null, targetVersionId, visited),
-      );
-      visited.delete(program.id);
-      return found;
-    },
-    [programMap],
-  );
+  const handleRemoveSubprogram = useCallback(async (programId: string, subprogramId: string) => {
+    try {
+      await saveProgramStructure(programId, (saved) => ({
+        elementIds: saved.elementIds,
+        programIds: saved.programIds.filter((id) => id !== subprogramId),
+      }));
+      setActionError(null);
+    } catch (err) {
+      console.error('Failed to remove section:', err);
+      setActionError(err instanceof Error ? err.message : 'Failed to remove section');
+    }
+  }, [saveProgramStructure]);
 
+  // The URL decides what's open, including on mount (Back can restore /programs/X/<song> into a fresh page).
   useEffect(() => {
-    if (!initialVersionId || hasHydratedInitialVersion.current) return;
-    if (!programs.length) return;
-
-    hasHydratedInitialVersion.current = true;
-
-    if (!selectedProgramId && initialProgramId && programMap[initialProgramId]) {
-      setSelectedProgramId(initialProgramId);
-    } else if (!selectedProgramId) {
-      const programWithVersion = programs.find((program) =>
-        containsVersion(program, initialVersionId, new Set()),
-      );
-      if (programWithVersion) {
-        setSelectedProgramId(programWithVersion.id);
-      }
-    }
-
-    handleVersionClick(initialVersionId, { skipUrlUpdate: true });
-  }, [
-    containsVersion,
-    handleVersionClick,
-    initialProgramId,
-    initialVersionId,
-    programMap,
-    programs,
-    selectedProgramId,
-  ]);
-
-  useEffect(() => {
-    const segments = pathname.split('/').filter(Boolean);
-    if (segments[0] === 'programs' && segments.length <= 2) {
-      clearSelection();
-    }
-  }, [pathname, clearSelection]);
-
-  if (loading) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-gray-400">Loading programs...</p>
-        </div>
-      </div>
-    );
-  }
-
-  if (dataError) {
-    return (
-      <div className="min-h-screen p-4">
-        <div className="max-w-5xl mx-auto">
-          <p className="text-red-600">Error: {dataError}</p>
-        </div>
-      </div>
-    );
-  }
+    if (knownPathname.current === pathname) return;
+    knownPathname.current = pathname;
+    const { programId, isEdit, versionId } = parseProgramPath(pathname);
+    if (!programId) return;
+    if (versionId) void openVersion(versionId, { skipUrlUpdate: true });
+    else if (isEdit) showProgramDetails();
+    else showNothing();
+  }, [pathname, showNothing, showProgramDetails, openVersion]);
 
   if (!programs.length) {
     return (
@@ -544,56 +277,69 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
     );
   }
 
+  const elementCount = collectProgramIds(selectedProgramId, programMap).reduce((count, id) => count + programMap[id].elementIds.length, 0);
+  const canEditProgram = canEdit && !!selectedProgramId && (!isProgramLocked(selectedProgramId) || isAdmin);
+  const isPanelOpen = !!loadingVersionId || !!selectedVersion || (isDetailsOpen && canEditProgram);
+  const loadingSongTitle = loadingVersionId ? versionMap[loadingVersionId]?.songTitle ?? '' : '';
+
   const activeSongTitle =
     (selectedVersion && versionMap[selectedVersion.id]?.songTitle) || selectedVersion?.label || '';
 
   const assistantContext = { programId: selectedProgramId, programTitle: selectedProgram?.title ?? null };
-  const layoutStyle: CSSProperties & { '--assistant-width': string } = { '--assistant-width': isAssistantOpen ? ASSISTANT_WIDTH : '0px' };
 
   return (
-    <div style={layoutStyle}>
-    <div className="px-2 py-1 sm:p-4 sm:mr-[var(--assistant-width)]">
+    <div>
+    <div className="px-4 pt-2 pb-16 sm:pt-4 sm:mr-[var(--assistant-width)]">
       <div className="flex flex-col gap-4">
-        <div className={`flex ${selectedVersion || isEditingProgram ? '' : 'mx-auto'} gap-4 overflow-x-scroll scrollbar-hide w-full sm:w-auto sm:overflow-x-visible`}>
-          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${selectedVersion || isEditingProgram ? 'hidden xl:block' : ''} w-full sm:w-auto`}>
+        <div className="flex gap-4 overflow-x-scroll scrollbar-hide w-full sm:overflow-x-visible">
+          <div className={`overflow-x-scroll scrollbar-hide sm:overflow-x-visible ${isPanelOpen ? 'hidden xl:block' : ''} w-full xl:w-[640px] xl:shrink-0`}>
             {parentProgram && (
-              <div className="text-sm text-gray-400 mb-4">
+              <div className="text-xs text-gray-400 mb-3">
                 Part of <Link href={`/programs/${parentProgram.id}`} className="text-white hover:underline">{parentProgram.title}</Link>
               </div>
             )}
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between mb-8">
               <ProgramSelector
                 programs={programs}
                 selectedProgramId={selectedProgramId}
                 onSelect={handleProgramSelect}
-                onProgramCreated={(program) => {
-                  programsRef.current = programsRef.current.some((p) => p.id === program.id) ? programsRef.current : [...programsRef.current, program];
-                  setPrograms((prev) => prev.some((p) => p.id === program.id) ? prev : [...prev, program]);
-                }}
+                onProgramCreated={cacheProgram}
               />
             </div>
-            <div className="mt-4 ml-1 mb-8">
-              <ProgramViews programId={selectedProgramId ?? ''} currentView="overview" canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isEditing={isEditingProgram} hasPendingChanges={hasPendingChanges} isSaving={isSavingChanges} onEditClick={enterEditMode} onSaveClick={handleSavePendingChanges} onCancelClick={handleCancelPendingChanges} onAssistantClick={canUseClaude || !canEdit ? () => setIsAssistantOpen((open) => !open) : undefined} onImportClick={canUseClaude || !canEdit ? () => setIsImportOpen(true) : undefined} />
-            </div>
+            {(actionError || openError || versionsError) && <p className="text-sm text-red-400 mb-4">{actionError || openError || versionsError}</p>}
             <ProgramStructurePanel
               program={selectedProgram}
-              programMap={effectiveProgramMap}
-              versions={versions}
+              programMap={programMap}
+              versions={versions ?? []}
               versionMap={versionMap}
-              selectedVersionId={selectedVersion?.id}
-              onVersionClick={handleVersionClickWithEditClose}
+              selectedVersionId={loadingVersionId ?? selectedVersion?.id}
+              onVersionClick={(versionId) => openVersion(versionId)}
               onReorderElements={handleReorderElements}
-              onChangeVersion={handleChangeVersion}
+              onChangeVersion={(programId, oldId, newId) => requireSignIn(() => void handleChangeVersion(programId, oldId, newId))}
               onAddElement={handleAddElement}
               onRemoveElement={handleRemoveElement}
-              canEdit={canEdit}
-              isEditing={isEditingProgram}
-              onSongCreated={() => loadVersionOptions()}
+              canEdit={canEdit || needsSignIn}
+              isEditing={canEdit}
+              onSongCreated={() => refreshVersions()}
               onCreateSubprogram={handleCreateSubprogram}
+              onRemoveSubprogram={handleRemoveSubprogram}
               isProgramLocked={isProgramLocked}
+              editMetadataButton={<EditMetadataButton canEdit={canEdit} isLocked={isProgramLocked(selectedProgramId ?? '')} isDetailsOpen={isDetailsOpen} onEditClick={openProgramDetails} />}
             />
+            {showsClaude && selectedProgram && (
+              <ImportWithClaudeButton program={selectedProgram} canEdit={canEdit} isLocked={isProgramLocked(selectedProgram.id)} compact={elementCount >= 2} onStart={openAssistant} />
+            )}
           </div>  
-          {selectedVersion ? (
+          {loadingVersionId ? (
+            <div className="flex-3 flex-grow min-w-0">
+              <div className="md:pl-4 w-full min-w-0 lg:p-20 relative xl:max-w-4xl mx-auto overflow-x-hidden">
+                <h2 className="font-georgia sm:-ml-8 text-[2.8125rem] sm:text-[3.375rem] leading-tight mt-2 mb-6 sm:my-8 sm:mt-0 flex items-center gap-1 sm:gap-3 text-balance break-words">
+                  <BackToSongsButton onClick={handleCloseSong} disabled />
+                  <span className="text-gray-400 animate-pulse">{loadingSongTitle.replace(/_/g, ' ') || 'Loading…'}</span>
+                </h2>
+              </div>
+            </div>
+          ) : selectedVersion ? (
             <div className="flex-3 flex-grow min-w-0">
               <VersionDetailPanel
                 songTitle={activeSongTitle.replace(/_/g, ' ')}
@@ -603,12 +349,11 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 isCreatingVersion={isCreatingVersion}
                 newVersionForm={newVersionForm}
                 isSubmitting={isSubmitting}
-                hidePastUsage={true}
                 isArchiving={isArchiving}
                 error={panelError}
                 tags={versionMap[selectedVersion.id]?.tags || []}
                 songId={selectedVersion.songId}
-                onClose={handleClosePanel}
+                onClose={handleCloseSong}
                 onTogglePreviousVersions={togglePreviousVersions}
                 onVersionClick={(version: SongVersion) => handleVersionClick(version.id)}
                 onCreateVersionClick={handleCreateVersionClick}
@@ -618,28 +363,31 @@ const ProgramBrowser = ({ initialProgramId, initialVersionId, initialEditMode }:
                 onArchiveVersion={handleArchiveVersion}
               />
             </div>
-          ) : isEditingProgram && selectedProgramId ? (
+          ) : isDetailsOpen && canEditProgram ? (
             <div className="flex-3 flex-grow min-w-0">
-              <ProgramEditPanel
-                programId={selectedProgramId}
-                onClose={handleCloseEditPanel}
-                onProgramUpdated={handleProgramUpdated}
-              />
+              <ProgramEditPanel programId={selectedProgramId} onClose={closeProgramDetails} />
             </div>
-          ) : null}
+          ) : (
+            <div className="hidden xl:block flex-3 flex-grow min-w-0">
+              <div className="md:pl-4 w-full lg:p-20 xl:max-w-4xl mx-auto text-gray-400">
+                {!openError && (
+                  <p>
+                    Select a song or speech{canEditProgram && (
+                      <>, or <button type="button" onClick={openProgramDetails} className="underline hover:text-white">edit the program&apos;s metadata</button></>
+                    )}.
+                  </p>
+                )}
+              </div>
+            </div>
+          )}
         </div>
       </div>
     </div>
+      {signInModal}
       {isAssistantOpen && (
         <aside className="fixed bottom-0 right-0 top-0 lg:top-[45px] z-[110] lg:z-[90] w-full sm:w-[var(--assistant-width)]">
-          <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={() => void refreshAfterAssistant()} onClose={() => setIsAssistantOpen(false)} />
+          <AssistantPanel context={assistantContext} seed={assistantSeed} onChanged={refreshAll} onClose={() => setIsAssistantOpen(false)} />
         </aside>
-      )}
-      {isImportOpen && selectedProgram && (
-        <ImportProgramModal
-          onClose={() => setIsImportOpen(false)}
-          into={{ id: selectedProgram.id, title: selectedProgram.title, onStart: openAssistant }}
-        />
       )}
     </div>
   );

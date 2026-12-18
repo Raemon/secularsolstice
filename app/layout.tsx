@@ -1,25 +1,29 @@
 import type { Metadata } from "next";
-import { Geist, Geist_Mono, EB_Garamond } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import ConditionalHeader from "./ConditionalHeader";
 import { UserProvider } from "./contexts/UserContext";
 import LocalDbIndicator from "./components/LocalDbIndicator";
+import MobileBottomNav from "./components/MobileBottomNav";
 import WebGPUPolyfill from "./WebGPUPolyfill";
 
-const geistSans = Geist({
+// Fonts are self-hosted: next/font/google broke on Vercel (Turbopack) when Google's font URLs gained a second query param.
+const geistSans = localFont({
+  src: "./fonts/Geist-Variable.woff2",
   variable: "--font-geist-sans",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
-const geistMono = Geist_Mono({
+const geistMono = localFont({
+  src: "./fonts/GeistMono-Variable.woff2",
   variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: "100 900",
 });
 
-const ebGaramond = EB_Garamond({
+const ebGaramond = localFont({
+  src: "./fonts/EBGaramond-Variable.woff2",
   variable: "--font-eb-garamond",
-  subsets: ["latin"],
-  weight: ["400", "600", "700"],
+  weight: "400 800",
 });
 
 export const metadata: Metadata = {
@@ -27,6 +31,8 @@ export const metadata: Metadata = {
   icons: {
     icon: "/favicon.jpg",
   },
+  // Points AI agents at their instructions
+  alternates: { types: { 'text/plain': '/llms.txt' } },
 };
 
 export default function RootLayout({
@@ -35,14 +41,14 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en">
-      <body
-        className={`${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable} antialiased bg-[#11101b] text-gray-100`}
-      >
+    // Font variables on <html>, so globals.css can build --font-monospace from them at :root
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${ebGaramond.variable}`}>
+      <body className="antialiased bg-[#11101b] text-gray-100">
         <WebGPUPolyfill />
         <UserProvider>
           <ConditionalHeader />
           {children}
+          <MobileBottomNav />
           <LocalDbIndicator />
         </UserProvider>
       </body>

@@ -3,6 +3,7 @@
 import { useCallback, useState } from 'react';
 import camelCase from 'lodash/camelCase';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
+import { defaultExtension } from '@/lib/fileExtensions';
 
 type UseCreateSongOptions = {
   createdBy: string | null;
@@ -10,6 +11,7 @@ type UseCreateSongOptions = {
   onError?: (error: string) => void;
   defaultTags?: string[];
   versionLabel?: string;
+  initialTitle?: string;
 };
 
 export type NewVersionFields = {
@@ -34,13 +36,24 @@ export const buildReadmeContent = ({ readmeAuthor, readmeTagline, readmeNotes }:
 };
 
 const fallbackVersionLabel = (title: string, defaultTags?: string[]) => {
-  const extension = defaultTags?.includes('speech') ? 'md' : 'cho';
+  const extension = defaultExtension(defaultTags?.includes('speech') ? 'speech' : 'song');
   return `${camelCase(title) || 'untitled'}.${extension}`;
 };
 
-const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, versionLabel }: UseCreateSongOptions) => {
+export const postNewSong = async (body: { title: string; createdBy: string | null; tags?: string[]; readme?: string | null; versionLabel?: string; content?: string | null; slideCredits?: string | null; programCredits?: string | null }): Promise<{ song: SongRecord; version?: SongVersionRecord }> => {
+  const response = await fetch('/api/songs', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  const data = await response.json().catch(() => null);
+  if (!response.ok) throw new Error(data?.details || data?.error || `Failed to create song: ${response.status} ${response.statusText}`);
+  return data;
+};
+
+const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, versionLabel, initialTitle = '' }: UseCreateSongOptions) => {
   const [isCreatingSong, setIsCreatingSong] = useState(false);
-  const [newSongTitle, setNewSongTitle] = useState('');
+  const [newSongTitle, setNewSongTitle] = useState(initialTitle);
   const [versionFields, setVersionFieldsState] = useState<NewVersionFields>(() => emptyVersionFields(versionLabel));
   const [isSubmittingSong, setIsSubmittingSong] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -77,35 +90,18 @@ const useCreateSong = ({ createdBy, onSongCreated, onError, defaultTags, version
     setError(null);
 
     try {
-      const response = await fetch('/api/songs', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          title,
-          createdBy,
-          tags: defaultTags,
-          readme: readme || null,
-          ...(wantsVersion && {
-            versionLabel: label,
-            content: content || null,
-            slideCredits: slideCredits || null,
-            programCredits: programCredits || null,
-          }),
+      const data = await postNewSong({
+        title,
+        createdBy,
+        tags: defaultTags,
+        readme: readme || null,
+        ...(wantsVersion && {
+          versionLabel: label,
+          content: content || null,
+          slideCredits: slideCredits || null,
+          programCredits: programCredits || null,
         }),
       });
-
-      if (!response.ok) {
-        let errorData;
-        try {
-          errorData = await response.json();
-        } catch {
-          throw new Error(`Failed to create song: ${response.status} ${response.statusText}`);
-        }
-        const errorMessage = errorData.details || errorData.error || 'Failed to create song';
-        throw new Error(errorMessage);
-      }
-
-      const data = await response.json();
       setIsCreatingSong(false);
       resetForm();
       await onSongCreated?.(data);

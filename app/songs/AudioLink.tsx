@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import Tooltip from '../components/Tooltip';
-import { ALL_SUPPORTED_EXTENSIONS } from './types';
+import { ALL_SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 
 const DOWNLOADABLE_EXTENSIONS = new Set([...ALL_SUPPORTED_EXTENSIONS, 'zip']);
 
@@ -34,8 +34,8 @@ const downloadIcon = (
 );
 
 // Link to a version's audio when it can't be played inline: a download icon for files, a link icon for pages.
-// Icon-only for a toolbar; with showLabel it stands on its own as a text link.
-const AudioLink = ({url, showLabel = false}: {url: string; showLabel?: boolean}) => {
+// Icon-only for a toolbar; with showLabel it stands on its own as a text link, optionally with a shorter labelText.
+const AudioLink = ({url, showLabel = false, labelText}: {url: string; showLabel?: boolean; labelText?: string}) => {
   const isDownload = isDownloadableFileUrl(url);
   const label = isDownload ? 'Download audio file' : 'Open audio link';
   const icon = isDownload ? downloadIcon : linkIcon;
@@ -43,9 +43,9 @@ const AudioLink = ({url, showLabel = false}: {url: string; showLabel?: boolean})
 
   if (showLabel) {
     return (
-      <a {...linkProps} className="inline-flex items-center gap-1.5 text-xs text-blue-400 hover:text-blue-300 print:hidden">
+      <a {...linkProps} aria-label={labelText ? label : undefined} className="inline-flex items-center gap-1.5 font-sans text-xs text-link hover:underline print:hidden">
         {icon}
-        {label}
+        {labelText ?? label}
       </a>
     );
   }

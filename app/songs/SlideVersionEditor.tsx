@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import ChordmarkEditor from '../chordmark-converter/ChordmarkEditor';
 import { useUser } from '../contexts/UserContext';
 import RequiresLogin from '../components/RequiresLogin';
@@ -9,6 +9,7 @@ import { getSlideEditorKind } from './slideEditing';
 import { postNewVersion, validateNewVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
 import type { SongVersion } from './types';
+import { primaryButtonClass, secondaryButtonClass } from '../components/toolbarButtonClass';
 
 type SlideVersionEditorProps = {
   version: SongVersion;
@@ -58,28 +59,32 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
     }
   };
 
+  // Read through a ref so a save that waited on sign-in sees the signed-in userName.
+  const saveAfterSignIn = useRef(handleSave);
+  saveAfterSignIn.current = handleSave;
+
   return (
     <div className="fixed inset-0 z-[60] overflow-y-auto bg-black text-white" onKeyDown={(e) => e.stopPropagation()}>
       <div className="sticky top-0 z-20 flex items-center gap-2 px-4 py-2 bg-black/90 border-b border-gray-800">
         <div className="flex-1 truncate text-sm text-gray-300 font-georgia">
           Editing {version.label}
         </div>
-        {error && <div className="text-red-500 text-xs">{error}</div>}
+        {error && <div className="text-red-400 text-xs">{error}</div>}
         <button
           type="button"
           onClick={handleCancel}
           disabled={isSaving}
-          className="text-xs px-3 py-1 border border-gray-500 text-gray-300 disabled:opacity-50"
+          className={secondaryButtonClass}
         >
           Cancel
         </button>
-        <RequiresLogin>
-          {(gate) => (
+        <RequiresLogin tooltip="Log in to save">
+          {(requireSignIn) => (
             <button
               type="button"
-              onClick={gate(handleSave)}
+              onClick={() => requireSignIn(() => void saveAfterSignIn.current())}
               disabled={isSaving || !isDirty || isBlank}
-              className="text-xs px-3 py-1 bg-blue-600 text-white disabled:opacity-50"
+              className={primaryButtonClass}
             >
               {isSaving ? 'Saving...' : 'Save'}
             </button>

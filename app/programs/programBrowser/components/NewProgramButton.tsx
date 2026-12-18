@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useUser } from '@/app/contexts/UserContext';
 import type { Program } from '../../types';
-import RequiresLogin from '@/app/components/RequiresLogin';
+import useSignInPrompt from '@/app/components/useSignInPrompt';
 import CreateModal, { modalTitleInputClass } from '@/app/components/CreateModal';
 
 const postProgram = async (title: string, createdBy: string): Promise<Program> => {
@@ -44,6 +44,7 @@ const defaultButtonClass = 'text-sm text-nowrap border border-gray-500 rounded-s
 
 const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'}: {onProgramCreated?: (program: Program) => void, className?: string, buttonText?: string}) => {
   const { userName, loading } = useUser();
+  const { requireSignIn, signInModal } = useSignInPrompt();
   const router = useRouter();
   const [isOpen, setIsOpen] = useState(false);
   const [title, setTitle] = useState('');
@@ -78,15 +79,12 @@ const NewProgramButton = ({onProgramCreated, className, buttonText = '+ Program'
 
   return (
     <>
-      <RequiresLogin>
-        {(gate) => (
-          <button
-            className={`${className ?? defaultButtonClass} disabled:opacity-50`}
-            disabled={loading}
-            onClick={gate(() => setIsOpen(true))}
-          >{buttonText}</button>
-        )}
-      </RequiresLogin>
+      <button
+        className={`${className ?? defaultButtonClass} disabled:opacity-50`}
+        disabled={loading}
+        onClick={() => requireSignIn(() => setIsOpen(true))}
+      >{buttonText}</button>
+      {signInModal}
       {isOpen && (
         <CreateModal
           heading="New Program"

@@ -12,12 +12,12 @@ import AudioLink from './AudioLink';
 import DeferredRender from '../components/DeferredRender';
 import { AUDIO_EXTENSIONS } from '../../lib/audioExtensions';
 import { detectFileType } from '../../lib/lyricsExtractor';
-import { SUPPORTED_EXTENSIONS } from './types';
+import { SUPPORTED_EXTENSIONS } from '@/lib/fileExtensions';
 import { createFallbackSongVersion } from './types';
 import DOMPurify from 'isomorphic-dompurify';
 
-// Audio that can't be played inline is linked instead. Chordmark puts the link in its player bar;
-// everything without a player bar gets this labelled link above the content.
+// Audio that can't be played inline is linked instead. Chordmark puts the link in its player bar
+// (or, in print mode, next to transpose); everything else gets this labelled link above the content.
 const StandaloneAudioLink = ({url}: {url: string | null}) => {
   if (!url) return null;
   return <div className="print:hidden"><AudioLink url={url} showLabel /></div>;
@@ -47,7 +47,7 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
         print={print}
         renderedContent={renderedContent}
         playerTrailingControls={audioLinkUrl && <AudioLink url={audioLinkUrl} />}
-        withoutPlayer={standaloneAudioLink}
+        withoutPlayer={print ? audioLinkUrl && <AudioLink url={audioLinkUrl} showLabel labelText="Audio" /> : standaloneAudioLink}
       />
     );
   }
@@ -56,13 +56,13 @@ const VersionTextContent = ({versionId, label, content, renderedContent, bpm, tr
     <>
       {standaloneAudioLink}
       {fileType === 'lilypond' && (
-        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} />
+        <LilypondViewer lilypondContent={content} versionId={versionId} renderedContent={renderedContent} print={print} />
       )}
       {fileType === 'html' && (
         <div className="markdown-content text-sm" dangerouslySetInnerHTML={{ __html: DOMPurify.sanitize(content) }} />
       )}
-      {(fileType === 'text' || fileType === 'unknown') && (
-        <div className="text-content text-xs overflow-x-auto max-w-full">{content}</div>
+      {(fileType === 'text' || fileType === 'chordpro' || fileType === 'unknown') && (
+        <div className="text-content text-chart overflow-x-auto max-w-full">{content}</div>
       )}
       {fileType === 'markdown' && (
         <MarkdownRenderer content={content} smallText={smallMarkdown} />
@@ -116,21 +116,29 @@ const LazyVersionContentLoader = ({versionId, label, bpm, transpose, print, hasB
     return () => { cancelled = true; };
   }, [versionId]);
 
-  if (loading) return <div className="text-gray-500 text-xs">Loading content...</div>;
+  if (loading) return <div className="text-gray-400 text-xs">Loading content...</div>;
   if (error) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-red-400 text-xs">Error: {error}</div></>;
-  if (!content && !hasBlob) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-gray-500 text-xs">No content available.</div></>;
+  if (!content && !hasBlob) return <><StandaloneAudioLink url={audioLinkUrl} /><div className="text-gray-400 text-xs">No content available.</div></>;
 
   return (
     <>
       <VersionTextContent versionId={versionId} label={label} content={content || ''} renderedContent={renderedContent} bpm={bpm} transpose={transpose} print={print} audioLinkUrl={audioLinkUrl} />
       {hasBlob && blobUrl && (
-        <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} version={{
+        <BlobAttachment blobUrl={blobUrl} defaultExpanded={!content} print={print} version={{
           ...createFallbackSongVersion({ id: versionId, songId: '', label, createdAt: '' }),
           content, renderedContent, bpm, transpose, blobUrl,
         }} />
       )}
     </>
   );
+};
+
+// A version's audio that can't be played inline (a page, or a file type the audio element can't play) is linked instead
+const getAudioLinkUrl = (version: SongVersion): string | null => {
+  const audioUrl = version.audioUrl || '';
+  const normalizedAudioUrl = audioUrl.toLowerCase();
+  const isAudioFile = AUDIO_EXTENSIONS.some(ext => normalizedAudioUrl.endsWith(ext));
+  return audioUrl && !isAudioFile ? audioUrl : null;
 };
 
 const VersionContent = ({version, print}: {
@@ -149,13 +157,13 @@ const VersionContent = ({version, print}: {
   const movieUrl = version.slidesMovieUrl || '';
   const normalizedMovieUrl = movieUrl.toLowerCase();
   const isVideoFile = normalizedMovieUrl ? SUPPORTED_EXTENSIONS.video.some(ext => normalizedMovieUrl.endsWith(`.${ext}`)) : false;
-  const audioLinkUrl = hasAudio && !isAudioFile ? audioUrl : null;
+  const audioLinkUrl = getAudioLinkUrl(version);
 
   if (!hasAudio && !hasSlidesMovie && !hasBlob && !hasContent && !needsLazyLoad) {
-    return <p className="text-gray-500 text-xs">No stored content for this version.</p>;
+    return <p className="text-gray-400 text-xs">No stored content for this version.</p>;
   }
 
-  const loadingFallback = <div className="text-gray-500 text-xs">Loading content...</div>;
+  const loadingFallback = <div className="text-gray-400 text-xs">Loading content...</div>;
 
   return (
     <div className="space-y-2 lg:max-w-4xl">
@@ -184,7 +192,7 @@ const VersionContent = ({version, print}: {
           </DeferredRender>
           {hasBlob && (
             <DeferredRender fallback={loadingFallback}>
-              <BlobAttachment blobUrl={version.blobUrl!} defaultExpanded={!hasContent} version={version} />
+              <BlobAttachment blobUrl={version.blobUrl!} defaultExpanded={!hasContent} version={version} print={print} />
             </DeferredRender>
           )}
         </>
@@ -195,7 +203,7 @@ const VersionContent = ({version, print}: {
             Your browser does not support the video element.
           </video>
         ) : (
-          <a href={version.slidesMovieUrl || undefined} target="_blank" rel="noreferrer" className="text-blue-400 underline text-xs">
+          <a href={version.slidesMovieUrl || undefined} target="_blank" rel="noreferrer" className="text-link hover:underline text-xs">
             Open slides movie
           </a>
         )

@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '../../contexts/UserContext';
 import type { Program } from '../types';
 import { leaveSeed } from './storage';
+import { primaryButtonClass } from '../../components/toolbarButtonClass';
 
 /** What Claude is first told about an import. */
 export const importMessage = (programTitle: string, programId: string, link: string, text: string) => [
@@ -81,16 +82,16 @@ const ImportProgramModal = ({ onClose, into, onProgramCreated, onOpen }: ImportP
           <span className="mb-1 block text-gray-300">Public link</span>
           <input value={link} onChange={e => setLink(e.target.value)} className={INPUT} placeholder="https://docs.google.com/document/d/…" autoFocus={!!into} />
           {!linkValid && <span className="text-xs text-red-400">Give a full http(s) link.</span>}
-          <span className="mt-1 block text-xs text-gray-500">A Google Doc must be shared as “Anyone with the link”.</span>
+          <span className="mt-1 block text-xs text-gray-400">A Google Doc must be shared as “Anyone with the link”.</span>
         </label>
         <label className="block text-sm">
           <span className="mb-1 block text-gray-300">…and/or paste the document</span>
-          <textarea value={text} onChange={e => setText(e.target.value)} rows={10} className={`${INPUT} font-mono text-xs`} placeholder="Paste the program’s text, e.g. copied from a Google Doc" />
+          <textarea value={text} onChange={e => setText(e.target.value)} rows={10} className={`${INPUT} font-mono`} placeholder="Paste the program’s text, e.g. copied from a Google Doc" />
         </label>
         {error && <div className="text-sm text-red-400">{error}</div>}
         <div className="flex justify-end gap-2">
           <button type="button" onClick={onClose} className="px-3 py-1 text-sm text-gray-400 hover:text-white">Cancel</button>
-          <button type="button" onClick={() => void start()} disabled={!ready} className="bg-blue-600 px-3 py-1 text-sm text-white hover:bg-blue-700 disabled:opacity-40">
+          <button type="button" onClick={() => void start()} disabled={!ready} className={primaryButtonClass}>
             {working ? 'Creating…' : into ? 'Import with Claude' : 'Create & import with Claude'}
           </button>
         </div>

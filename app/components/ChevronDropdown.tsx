@@ -1,74 +1,50 @@
 'use client';
 
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import CaretDown from './CaretDown';
+import { menuItemClass } from './menuClasses';
+import MenuPanel from './MenuPanel';
+import { useMenu } from './useMenu';
 
 type ChevronDropdownOption = {
   value: string;
   label: string;
 };
 
-const ChevronDropdown = ({value, options, onChange, placeholder, footer}: {value: string | null, options: ChevronDropdownOption[], onChange: (value: string | null) => void, placeholder?: string, footer?: ReactNode}) => {
-  const [isOpen, setIsOpen] = useState(false);
-  const dropdownRef = useRef<HTMLDivElement>(null);
-  
-  useEffect(() => {
-    if (!isOpen) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (dropdownRef.current && !dropdownRef.current.contains(event.target as Node)) {
-        setIsOpen(false);
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [isOpen]);
+const ChevronDropdown = ({value, options, onChange, placeholder}: {value: string | null, options: ChevronDropdownOption[], onChange: (value: string | null) => void, placeholder?: string}) => {
+  const menu = useMenu();
 
+  const choices = placeholder ? [{ value: null, label: placeholder }, ...options] : options;
+  const choose = (chosen: string | null) => {
+    onChange(chosen);
+    menu.close();
+  };
 
   return (
-    <div className="relative flex items-center gap-1" ref={dropdownRef}>
-      <button type="button" onClick={() => setIsOpen(!isOpen)} className="text-gray-400 hover:text-gray-100 text-xs">
-        ▼
+    <div className="relative flex items-center gap-1" ref={menu.rootRef} onKeyDown={menu.onKeyDown}>
+      <button type="button" onClick={menu.toggle} aria-label="Show options" aria-haspopup="menu" aria-expanded={menu.open} className="flex items-center justify-center h-7 w-7 text-gray-400 hover:text-white">
+        <CaretDown className={menu.open ? 'rotate-180' : ''} />
       </button>
-      {isOpen && (
-        <div className="absolute bg-black z-10 mt-1 border border-gray-300 shadow-lg min-w-[200px] top-full left-0">
-          <div className="max-h-[300px] overflow-y-auto">
-            {placeholder && (
+      {menu.open && (
+        <MenuPanel className="absolute mt-1 min-w-[220px] top-full left-0 max-h-[300px] overflow-y-auto">
+          {choices.map(choice => {
+            const selected = choice.value === null ? !value : choice.value === value;
+            return (
               <button
+                key={choice.value ?? '\0placeholder'}
                 type="button"
-                onClick={() => {
-                  onChange(null);
-                  setIsOpen(false);
-                }}
-                className={`w-full text-left px-2 py-1 text-sm hover:bg-black/80 ${!value ? 'text-primary font-semibold' : ''}`}
+                role="menuitemradio"
+                aria-checked={selected}
+                onClick={() => choose(choice.value)}
+                className={`${menuItemClass} ${selected ? 'text-primary font-semibold' : ''}`}
               >
-                {placeholder}
+                {choice.label}
               </button>
-            )}
-            {options.map(option => (
-              <button
-                key={option.value}
-                type="button"
-                onClick={() => {
-                  onChange(option.value);
-                  setIsOpen(false);
-                }}
-                className={`w-full text-left px-2 py-1 text-sm hover:bg-black/80 ${option.value === value ? 'text-primary font-semibold' : ''}`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-          {footer && (
-            <div className="border-t border-gray-300 w-full text-left px-2 py-1 text-sm text-blue-400 hover:bg-blue-50 cursor-pointer">
-              {footer}
-            </div>
-          )}
-        </div>
+            );
+          })}
+        </MenuPanel>
       )}
     </div>
   );
 };
 
 export default ChevronDropdown;
-

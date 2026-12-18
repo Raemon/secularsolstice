@@ -2,10 +2,14 @@ import { NextResponse } from 'next/server';
 import AdmZip from 'adm-zip';
 import { promises as fs } from 'fs';
 import path from 'path';
-import { exec } from 'child_process';
+import { execFile } from 'child_process';
 import { promisify } from 'util';
 
-const execAsync = promisify(exec);
+const execFileAsync = promisify(execFile);
+
+// MuseScore CLI binary; defaults to `mscore` on PATH. Set MUSESCORE_PATH for e.g.
+// '/Applications/MuseScore 4.app/Contents/MacOS/mscore' on macOS.
+const MUSESCORE_PATH = process.env.MUSESCORE_PATH || 'mscore';
 
 export async function POST(request: Request) {
   const tempDir = path.join(process.cwd(), 'tmp');
@@ -52,9 +56,8 @@ export async function POST(request: Request) {
     await fs.writeFile(mscxPath, mscxEntry.getData());
 
     // Convert MSCX to MusicXML using MuseScore
-    const musescorePath = '/Applications/MuseScore 4.app/Contents/MacOS/mscore';
     try {
-      await execAsync(`"${musescorePath}" "${mscxPath}" -o "${musicxmlPath}"`);
+      await execFileAsync(MUSESCORE_PATH, [mscxPath, '-o', musicxmlPath]);
     } catch (execError) {
       console.error('MuseScore conversion error:', execError);
       // MuseScore might output warnings to stderr but still succeed, check if file was created

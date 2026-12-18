@@ -110,7 +110,7 @@ const SongSlidesPage = () => {
   if (error) {
     return (
       <div className="min-h-screen flex items-center justify-center">
-        <div className="text-red-600">Error: {error}</div>
+        <div className="text-red-400">Error: {error}</div>
       </div>
     );
   }
@@ -141,7 +141,7 @@ const SongSlidesPage = () => {
           onSaved={(newVersionId) => router.push(`/songs/${version.songId}/${newVersionId}/slides`)}
         />
       )}
-      <SlideViewer keyboardEnabled={!isEditing} slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
+      <SlideViewer backHref={`/songs/${params.songId}/${versionId}`} keyboardEnabled={!isEditing} slides={slideData.slides} title={slideData.songTitle} backgroundMovieUrl={backgroundMovieUrl} playMovieAudio={slideData.playMovieAudio} hasAudioContent={slideData.playMovieAudio} programTitleSlideIndices={programTitleSlideIndices} showControls={true} onSlideChange={handleSlideChange} extraControls={editControl} />
     </>
   );
 };

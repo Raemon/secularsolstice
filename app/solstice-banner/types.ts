@@ -1,4 +1,4 @@
-import type { CSSProperties, MouseEventHandler } from 'react';
+import type { MouseEventHandler } from 'react';
 
 export type SolsticeEvent = {
   _id: string;
@@ -9,15 +9,6 @@ export type SolsticeEvent = {
   url?: string;
   lat?: number;
   lng?: number;
-  googleLocation?: {
-    geometry?: {
-      location?: {
-        lat: number;
-        lng: number;
-      };
-    };
-    formatted_address?: string;
-  };
 };
 
 export type SolsticeGlobePoint = {
@@ -27,6 +18,8 @@ export type SolsticeGlobePoint = {
   color?: string;
   eventId?: string;
   event?: SolsticeEvent | unknown; // Can be SolsticeEvent or LocationGroup
+  altitudeOffset?: number;
+  dimmed?: boolean;
 };
 
 export type PointOfView = {
@@ -40,21 +33,16 @@ export type PointHoverCallback = (point: SolsticeGlobePoint | null, screenCoords
 
 export type MarkerStyle = 'pins' | 'beams';
 
+export type CanvasSize = { width: number; height: number };
+
 export type SolsticeGlobe3DProps = {
   pointsData: Array<SolsticeGlobePoint>;
   defaultPointOfView: PointOfView;
+  canvasSize: CanvasSize;
   onPointClick?: PointClickCallback;
   onPointHover?: PointHoverCallback;
-  onReady?: () => void;
-  onFullyLoaded?: () => void;
-  onFpsChange?: (fps: number) => void;
-  className?: string;
-  style?: CSSProperties;
+  onFadedIn?: () => void;
   onClick?: MouseEventHandler<HTMLDivElement>;
-  dayImageUrl?: string;
-  nightImageUrl?: string;
-  luminosityImageUrl?: string;
-  altitudeScale?: number;
-  initialAltitudeMultiplier?: number;
   markerStyle?: MarkerStyle;
+  lockTilt?: boolean;
 }

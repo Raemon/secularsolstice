@@ -59,7 +59,8 @@ const run = async () => {
       if (type === 'program' || type === 'resync') {
         // @ts-ignore - ProgramImportResult is compatible
         const pr = result as ProgramImportResult;
-        const extra = pr.missingElements?.length ? ` (missing: ${pr.missingElements.join(', ')})` : '';
+        const updatedSections = 'updatedSections' in result && result.updatedSections?.length ? ` (updated sections: ${result.updatedSections.join(', ')})` : '';
+        const extra = (pr.missingElements?.length ? ` (missing: ${pr.missingElements.join(', ')})` : '') + updatedSections;
         console.log(`  ${statusIcon} [${type}] ${pr.title} - ${pr.status}${pr.elementCount ? ` (${pr.elementCount} elements)` : ''}${extra}${pr.error ? ` (${pr.error})` : ''}`);
       } else {
         console.log(`  ${statusIcon} [${type}] ${result.title} / ${'label' in result ? result.label : ''} - ${result.status}${result.error ? ` (${result.error})` : ''}`);
@@ -87,6 +88,13 @@ const run = async () => {
   console.log(`Resynced: ${resyncResults.length} programs`);
   console.log(`  Resynced: ${resyncResults.filter(r => r.status === 'resynced').length}`);
   console.log(`  Failed: ${resyncResults.filter(r => r.status === 'failed').length}`);
+
+  const failedCount = [...songResults, ...speechResults, ...activityResults, ...programResults, ...resyncResults].filter(r => r.status === 'failed').length;
+  const emptyImport = [songResults, speechResults, programResults].some(results => results.length === 0);
+  if (failedCount > 0 || emptyImport) {
+    console.error(emptyImport ? '\nA whole category had nothing to import.' : `\n${failedCount} items failed.`);
+    process.exitCode = 1;
+  }
 
   console.log('\nCleaning up temporary files...');
   await repo.cleanup();

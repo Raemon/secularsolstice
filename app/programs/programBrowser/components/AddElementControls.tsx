@@ -1,26 +1,40 @@
 'use client';
 
-import { useState, useEffect, useRef, useMemo, type KeyboardEvent } from 'react';
+import { useState, useEffect, useRef, useMemo, type FocusEvent, type KeyboardEvent } from 'react';
 import camelCase from 'lodash/camelCase';
 import type { VersionOption } from '../../types';
 import { formatRelativeTimestamp } from '@/lib/dateUtils';
-import CreateSongButton from '../../../components/CreateSongButton';
+import CreateSongModal from '../../../components/CreateSongModal';
+import useSignInPrompt from '../../../components/useSignInPrompt';
 import type { SongRecord, SongVersionRecord } from '@/lib/songsRepository';
+import { defaultExtension } from '@/lib/fileExtensions';
+import ProgramActionButton from './ProgramActionButton';
+
+type CreateKind = 'song' | 'speech';
+
+const createOptions: { kind: CreateKind; label: string }[] = [
+  { kind: 'song', label: 'New Song' },
+  { kind: 'speech', label: 'New Speech' },
+];
 
 export type AddElementControlsProps = {
   programId: string;
   versions: VersionOption[];
   onAddElement: (programId: string, versionId: string) => void | Promise<void>;
   onSongCreated?: (data?: { song?: SongRecord; version?: SongVersionRecord }) => Promise<void> | void;
-  onCreateSubprogram?: (programId: string) => void | Promise<void>;
   topLevelProgramTitle?: string;
   disabled?: boolean;
 };
 
-const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, onCreateSubprogram, topLevelProgramTitle, disabled }: AddElementControlsProps) => {
+const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, topLevelProgramTitle, disabled }: AddElementControlsProps) => {
+  const [isOpen, setIsOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedIndex, setSelectedIndex] = useState<number>(-1);
+  const [creatingKind, setCreatingKind] = useState<CreateKind | null>(null);
+  const [newItemTitle, setNewItemTitle] = useState('');
   const containerRef = useRef<HTMLDivElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const { requireSignIn, signInModal } = useSignInPrompt();
 
   const filteredVersions = useMemo(() => {
     const normalizedSearch = searchTerm.trim().toLowerCase();
@@ -42,19 +56,6 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     setSelectedIndex(-1);
   }, [searchTerm, filteredVersions]);
 
-  useEffect(() => {
-    if (!searchTerm) return;
-    const handleClickOutside = (event: MouseEvent) => {
-      if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
-        setSearchTerm('');
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [searchTerm]);
-
   if (disabled) {
     return null;
   }
@@ -66,77 +67,125 @@ const AddElementControls = ({ programId, versions, onAddElement, onSongCreated, 
     await onSongCreated?.(data);
   };
 
+  const close = () => {
+    setIsOpen(false);
+    setSearchTerm('');
+  };
+
+  const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
+    if (!containerRef.current?.contains(event.relatedTarget as Node | null)) {
+      close();
+    }
+  };
+
+  const startCreating = (kind: CreateKind) => {
+    const title = searchTerm.trim();
+    close();
+    requireSignIn(() => {
+      setNewItemTitle(title);
+      setCreatingKind(kind);
+    });
+  };
+
+  const optionCount = searchTerm.trim() ? filteredVersions.length + createOptions.length : 0;
+
+  const chooseOption = (index: number) => {
+    if (index < filteredVersions.length) {
+      void onAddElement(programId, filteredVersions[index].id);
+      setSearchTerm('');
+      inputRef.current?.focus();
+    } else {
+      startCreating(createOptions[index - filteredVersions.length].kind);
+    }
+  };
+
   const handleKeyDown = (event: KeyboardEvent<HTMLInputElement>) => {
-    if (!filteredVersions.length) {
+    if (event.key === 'Escape') {
+      close();
+      return;
+    }
+    if (!optionCount) {
       return;
     }
 
     if (event.key === 'ArrowDown') {
       event.preventDefault();
-      setSelectedIndex(prev => prev < filteredVersions.length - 1 ? prev + 1 : prev);
+      setSelectedIndex(prev => prev < optionCount - 1 ? prev + 1 : prev);
     } else if (event.key === 'ArrowUp') {
       event.preventDefault();
       setSelectedIndex(prev => prev > 0 ? prev - 1 : -1);
     } else if (event.key === 'Enter' && selectedIndex >= 0) {
       event.preventDefault();
-      void onAddElement(programId, filteredVersions[selectedIndex].id);
-      setSearchTerm('');
+      chooseOption(selectedIndex);
     }
   };
 
+  const optionClass = (index: number) => `flex justify-between items-center gap-3 text-left text-sm px-3 py-1.5 hover:bg-white/10 ${index === selectedIndex ? 'bg-white/10' : ''}`;
+
   return (
-    <div className="flex flex-wrap items-center gap-2">
-      <CreateSongButton
-        versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.cho` : undefined}
-        onSongCreated={handleNewVersionCreated}
-      />
-      <CreateSongButton
-        defaultTags={['speech']}
-        buttonText="+ Speech"
-        versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.md` : undefined}
-        onSongCreated={handleNewVersionCreated}
-      />
-      {onCreateSubprogram && (
-        <button
-          type="button"
-          onClick={() => { void onCreateSubprogram(programId); }}
-          className="text-xs px-2 py-1 border border-gray-500 rounded-md text-white whitespace-nowrap"
-        >
-          + Subprogram
-        </button>
+    <div ref={containerRef} onBlur={handleBlur} className="relative mt-1">
+      {isOpen ? (
+        <input
+          ref={inputRef}
+          autoFocus
+          value={searchTerm}
+          onChange={(event) => setSearchTerm(event.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder="Search songs/speeches..."
+          aria-label="Add songs or speeches"
+          className="w-full max-w-xs text-sm italic py-1 bg-transparent border-0 border-b border-white/25 focus:border-white/60 transition-colors outline-none placeholder:text-gray-500"
+        />
+      ) : (
+        <ProgramActionButton onClick={() => setIsOpen(true)}>
+          Add song/speech
+        </ProgramActionButton>
       )}
-      <div ref={containerRef} className="flex flex-col gap-1 relative">
-        <div className="relative flex items-center">
-          <svg className="absolute left-1 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
-          </svg>
-          <input
-            value={searchTerm}
-            onChange={(event) => setSearchTerm(event.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Search"
-            className="text-sm pl-6 pr-2 py-1 outline-none border-none bg-transparent"
-          />
-        </div>
-        {searchTerm && filteredVersions.length > 0 && (
-          <div className="flex flex-col border border-gray-300 absolute top-full left-0 w-[calc(100vw-2rem)] sm:w-[400px] max-w-[400px] bg-black z-10">
-            {filteredVersions.map((version, index) => (
-              <button
-                type="button"
-                key={version.id}
-                onClick={() => {
-                  void onAddElement(programId, version.id);
-                  setSearchTerm('');
-                }}
-                className={`flex justify-between items-center text-left text-sm px-2 py-1 hover:bg-white/20 ${index === selectedIndex ? 'bg-blue-100' : ''}`}
-              >
-                <span><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
-                <span className="text-gray-400 ml-2">{formatRelativeTimestamp(version.createdAt)}</span>
-              </button>
-            ))}
+      {optionCount > 0 && (
+        <div className="absolute top-full left-0 mt-1 z-20 flex flex-col w-[min(400px,calc(100vw-2rem))] rounded-md border border-white/20 bg-[#11101b] shadow-lg shadow-black/60 overflow-hidden">
+          {filteredVersions.length > 0 && (
+            <div className="flex flex-col max-h-72 overflow-y-auto py-1">
+              {filteredVersions.map((version, index) => (
+                <button
+                  type="button"
+                  key={version.id}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseOption(index)}
+                  className={optionClass(index)}
+                >
+                  <span className="min-w-0 truncate"><span className="font-semibold">{version.songTitle}</span> <span className="text-gray-400">{version.label}</span></span>
+                  <span className="text-2xs text-gray-400 shrink-0">{formatRelativeTimestamp(version.createdAt)}</span>
+                </button>
+              ))}
+            </div>
+          )}
+          <div className={`flex flex-col py-1 ${filteredVersions.length > 0 ? 'border-t border-white/10' : ''}`}>
+            {createOptions.map((option, offset) => {
+              const index = filteredVersions.length + offset;
+              return (
+                <button
+                  type="button"
+                  key={option.kind}
+                  onMouseDown={(event) => event.preventDefault()}
+                  onClick={() => chooseOption(index)}
+                  className={optionClass(index)}
+                >
+                  <span className="min-w-0 truncate text-gray-300">+ {option.label} <span className="text-gray-400">&ldquo;{searchTerm.trim()}&rdquo;</span></span>
+                </button>
+              );
+            })}
           </div>
-        )}
-      </div>
+        </div>
+      )}
+      {signInModal}
+      {creatingKind && (
+        <CreateSongModal
+          onClose={() => setCreatingKind(null)}
+          onSongCreated={handleNewVersionCreated}
+          defaultTags={creatingKind === 'speech' ? ['speech'] : undefined}
+          versionLabel={topLevelProgramTitle ? `${camelCase(topLevelProgramTitle)}.${defaultExtension(creatingKind)}` : undefined}
+          initialTitle={newItemTitle}
+        />
+      )}
     </div>
   );
 };

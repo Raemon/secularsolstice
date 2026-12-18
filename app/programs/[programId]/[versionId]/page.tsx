@@ -8,8 +8,8 @@ type ProgramVersionPageProps = {
 };
 
 const ProgramVersionPage = async ({ params }: ProgramVersionPageProps) => {
-  const { programId, versionId } = await params;
-  return <ProgramBrowser initialProgramId={programId} initialVersionId={versionId} />;
+  const { programId } = await params;
+  return <ProgramBrowser initialProgramId={programId} />;
 };
 
 export default ProgramVersionPage;

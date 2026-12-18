@@ -2,6 +2,7 @@
 
 import { useCallback, useMemo } from 'react';
 import { useProgressiveLoad } from './useProgressiveLoad';
+import { fetchList } from '@/lib/fetchJson';
 
 const INITIAL_BATCH_SIZE = 20;
 const FULL_BATCH_SIZE = 500;
@@ -39,10 +40,7 @@ const useChangelogProgressiveLoad = ({ songId, filename }: ChangelogParams = {})
     if (filename) params.set('filename', filename);
     if (limit > 0) params.set('limit', String(limit));
     if (offset > 0) params.set('offset', String(offset));
-    const response = await fetch(`/api/changelog?${params.toString()}`, { signal });
-    if (!response.ok) throw new Error(`Failed to fetch changelog: ${response.status}`);
-    const data = await response.json();
-    return data.versions;
+    return fetchList<ChangelogVersion>(`/api/changelog?${params.toString()}`, 'versions', { signal, cache: 'default' });
   }, [songId, filename]);
 
   const getId = useMemo(() => (v: ChangelogVersion) => v.id, []);

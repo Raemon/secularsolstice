@@ -1,13 +1,16 @@
 'use client';
 
-import { useState, useEffect, useRef } from 'react';
+import { menuPanelClass } from '../components/menuClasses';
+import { useState, useRef } from 'react';
 import { useUser } from '../contexts/UserContext';
-import RequiresLogin from '../components/RequiresLogin';
+import useSignInPrompt from '../components/useSignInPrompt';
+import Tooltip from '../components/Tooltip';
 
 export const SUGGESTED_TAGS = ['song', 'speech', 'activity', 'act 1', 'act 2', 'act 3', 'act 4'];
 
 const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: string[]}) => {
-  const { canEdit, loading } = useUser();
+  const { loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [tags, setTags] = useState<string[]>(initialTags);
   const [newTag, setNewTag] = useState('');
   const [isUpdatingTags, setIsUpdatingTags] = useState(false);
@@ -16,9 +19,14 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
   const inputRef = useRef<HTMLInputElement>(null);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
+  // Reset from the prop only when its contents change: parents pass a fresh array
+  // (often a `tags = []` default) on every render, which would wipe a just-added tag.
+  const initialTagsKey = initialTags.join('\n');
+  const [syncedTagsKey, setSyncedTagsKey] = useState(initialTagsKey);
+  if (initialTagsKey !== syncedTagsKey) {
+    setSyncedTagsKey(initialTagsKey);
     setTags(initialTags);
-  }, [initialTags]);
+  }
 
   const filteredSuggestions = SUGGESTED_TAGS.filter(tag => 
     !tags.includes(tag) && tag.toLowerCase().includes(newTag.toLowerCase())
@@ -77,63 +85,81 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
     return null;
   }
 
+  const removeButton = (tag: string) => (
+    <button
+      onClick={() => requireSignIn(() => handleRemoveTag(tag))}
+      disabled={isUpdatingTags}
+      aria-label={`Remove tag ${tag}`}
+      className="text-gray-400 hover:text-white disabled:opacity-50"
+    >
+      ×
+    </button>
+  );
+
+  const tagInput = (
+    <input
+      ref={inputRef}
+      type="text"
+      value={newTag}
+      onChange={(e) => { setNewTag(e.target.value); setShowDropdown(true); setHighlightedIndex(-1); }}
+      onFocus={() => { if (!needsSignIn) setShowDropdown(true); }}
+      onPointerDown={(e) => {
+        if (!needsSignIn) return;
+        e.preventDefault();
+        requireSignIn(() => inputRef.current?.focus());
+      }}
+      readOnly={needsSignIn}
+      onBlur={(e) => { if (!dropdownRef.current?.contains(e.relatedTarget as Node)) setShowDropdown(false); }}
+      onKeyDown={(e) => {
+        if (needsSignIn) {
+          if (e.key !== 'Tab' && e.key !== 'Shift') { e.preventDefault(); requireSignIn(() => inputRef.current?.focus()); }
+          return;
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          if (highlightedIndex >= 0 && filteredSuggestions[highlightedIndex]) {
+            handleAddTag(filteredSuggestions[highlightedIndex]);
+            setShowDropdown(false);
+            setHighlightedIndex(-1);
+          } else {
+            handleAddTag();
+          }
+        } else if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          setHighlightedIndex(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          setHighlightedIndex(prev => Math.max(prev - 1, -1));
+        } else if (e.key === 'Escape') {
+          setShowDropdown(false);
+          setHighlightedIndex(-1);
+        }
+      }}
+      placeholder="Add tag"
+      disabled={isUpdatingTags}
+      className="input-sized-text w-24 text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
+    />
+  );
+
   return (
-    <div className="flex items-center gap-2 mb-4">
-      <div className="flex flex-wrap gap-2">
-        {tags.map(tag => (
-          <span key={tag} className="text-xs px-2 py-1 bg-black text-gray-200 border border-gray-700 flex items-center gap-1">
-            {tag}
-            {canEdit && (<button
-              onClick={() => handleRemoveTag(tag)}
-              disabled={isUpdatingTags || !canEdit}
-              className="text-gray-500 hover:text-gray-700 disabled:opacity-50"
-            >
-              ×
-            </button>)}
-          </span>
-        ))}
-      </div>
-      {canEdit && (
-        <div className="flex gap-2 relative">
+    <div className="flex flex-wrap items-center gap-2">
+      {tags.map(tag => (
+        <span key={tag} className="text-sm lg:text-xs px-2 py-0.5 rounded-md bg-white/5 text-gray-300 border border-white/10 flex items-center gap-1">
+          {tag}
+          {!loading && (needsSignIn ? (
+            <Tooltip content="Log in to remove tags" placement="bottom">{removeButton(tag)}</Tooltip>
+          ) : removeButton(tag))}
+        </span>
+      ))}
+      {!loading && (
         <div className="relative">
-          <input
-            ref={inputRef}
-            type="text"
-            value={newTag}
-            onChange={(e) => { setNewTag(e.target.value); setShowDropdown(true); setHighlightedIndex(-1); }}
-            onFocus={() => setShowDropdown(true)}
-            onBlur={(e) => { if (!dropdownRef.current?.contains(e.relatedTarget as Node)) setShowDropdown(false); }}
-            onKeyDown={(e) => {
-              if (e.key === 'Enter') {
-                e.preventDefault();
-                if (highlightedIndex >= 0 && filteredSuggestions[highlightedIndex]) {
-                  handleAddTag(filteredSuggestions[highlightedIndex]);
-                  setShowDropdown(false);
-                  setHighlightedIndex(-1);
-                } else {
-                  handleAddTag();
-                }
-              } else if (e.key === 'ArrowDown') {
-                e.preventDefault();
-                setHighlightedIndex(prev => Math.min(prev + 1, filteredSuggestions.length - 1));
-              } else if (e.key === 'ArrowUp') {
-                e.preventDefault();
-                setHighlightedIndex(prev => Math.max(prev - 1, -1));
-              } else if (e.key === 'Escape') {
-                setShowDropdown(false);
-                setHighlightedIndex(-1);
-              }
-            }}
-            placeholder="Add tag"
-            disabled={isUpdatingTags}
-            className="text-xs px-2 py-1 border-none bg-transparent outline-none disabled:opacity-50"
-          />
+          {needsSignIn ? <Tooltip content="Log in to add tags" placement="bottom">{tagInput}</Tooltip> : tagInput}
           {showDropdown && filteredSuggestions.length > 0 && (
-            <div ref={dropdownRef} className="absolute top-full left-0 mt-1 bg-black border border-gray-500 shadow-sm z-10 min-w-[120px]">
+            <div ref={dropdownRef} className={`absolute top-full left-0 mt-1 min-w-full ${menuPanelClass}`}>
               {filteredSuggestions.map((tag, index) => (
                 <div
                   key={tag}
-                  className={`text-xs px-2 py-1 bg-black/90 text-white hover:text-primary cursor-pointer ${index === highlightedIndex ? 'text-primary' : 'hover:bg-gray-100'}`}
+                  className={`input-sized-text text-xs px-3 py-1.5 text-white hover:text-primary cursor-pointer ${index === highlightedIndex ? 'text-primary' : 'hover:bg-white/10'}`}
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => { handleAddTag(tag); setShowDropdown(false); setHighlightedIndex(-1); }}
                   onMouseEnter={() => setHighlightedIndex(index)}
@@ -144,18 +170,17 @@ const SongTags = ({songId, initialTags = []}: {songId?: string; initialTags?: st
             </div>
           )}
         </div>
-      </div>)}
-      {!canEdit && !loading && (
-        <RequiresLogin>
-          {(gate) => (
-            <button onClick={gate(() => inputRef.current?.focus())} className="text-xs px-2 py-1 text-gray-500 hover:text-gray-300">
-              Add tag
-            </button>
-          )}
-        </RequiresLogin>
       )}
+      {signInModal}
     </div>
   );
 };
+
+// The Tags section on a song page, above its comments.
+export const SongTagsSection = ({songId, tags}: {songId: string; tags: string[]}) => (
+  <div className="mt-16">
+    <SongTags songId={songId} initialTags={tags} />
+  </div>
+);
 
 export default SongTags;

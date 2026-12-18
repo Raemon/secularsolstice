@@ -1,25 +1,29 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
-import RequiresLogin from '../components/RequiresLogin';
+import useSignInPrompt from '../components/useSignInPrompt';
+import Tooltip from '../components/Tooltip';
+import type { SongComment } from '@/lib/commentTypes';
+import { primaryButtonClass } from '../components/toolbarButtonClass';
 
 interface CommentBoxProps {
   currentVersionId: string;
-  onCommentPosted: (comment: {
-    id: string;
-    version_id: string;
-    content: string;
-    user_id: string | null;
-    created_at: string;
-  }) => void;
+  programId?: string;
+  placeholder?: string;
+  autoFocus?: boolean;
+  className?: string;
+  onCancel?: () => void;
+  onCommentPosted: (comment: SongComment) => void;
 }
 
-const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
+const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment...', autoFocus, className, onCancel, onCommentPosted }: CommentBoxProps) => {
   const [newComment, setNewComment] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { userName, userId, loading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -36,8 +40,8 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
         },
         body: JSON.stringify({
           versionId: currentVersionId,
+          programId,
           content: newComment.trim(),
-          userId: userId,
         }),
       });
 
@@ -56,38 +60,53 @@ const CommentBox = ({ currentVersionId, onCommentPosted }: CommentBoxProps) => {
 
   if (loading) return null;
 
-  if (!userName) {
-    return (
-      <RequiresLogin tooltip="Log in to comment">
-        {(gate) => (
-          <button onClick={gate(() => {})} className="text-gray-400 hover:text-gray-200 text-sm mb-4 italic">
-            Log in to post comments
-          </button>
-        )}
-      </RequiresLogin>
-    );
-  }
+  const textarea = (
+    <textarea
+      ref={textareaRef}
+      value={newComment}
+      onChange={(e) => setNewComment(e.target.value)}
+      onPointerDown={(e) => {
+        if (!needsSignIn) return;
+        e.preventDefault();
+        requireSignIn(() => textareaRef.current?.focus());
+      }}
+      onKeyDown={(e) => {
+        if (!needsSignIn || e.key === 'Tab' || e.key === 'Shift') return;
+        e.preventDefault();
+        requireSignIn(() => textareaRef.current?.focus());
+      }}
+      readOnly={needsSignIn}
+      autoFocus={autoFocus}
+      placeholder={placeholder}
+      className="w-full bg-white/5 px-3 py-2 text-sm placeholder:text-gray-400 border border-white/20 rounded-md focus:outline-none focus:border-white/50 resize-none"
+      rows={3}
+      disabled={isSubmitting}
+    />
+  );
 
   return (
-    <form onSubmit={handleSubmit} className="mb-4">
-      <textarea
-        value={newComment}
-        onChange={(e) => setNewComment(e.target.value)}
-        placeholder="Add a comment..."
-        className="w-full bg-gray-600 px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
-        rows={3}
-        disabled={isSubmitting}
-      />
-      <div className="flex justify-end mt-2">
+    <form onSubmit={handleSubmit} className={className}>
+      {needsSignIn ? <Tooltip content="Log in to comment" placement="top-start" wrapperClassName="block w-full">{textarea}</Tooltip> : textarea}
+      <div className="flex justify-end gap-2 mt-2">
+        {onCancel && (
+          <button
+            type="button"
+            onClick={onCancel}
+            className="px-3 py-1.5 text-xs leading-tight text-gray-300 rounded-md hover:bg-white/10"
+          >
+            Cancel
+          </button>
+        )}
         <button
           type="submit"
           disabled={!newComment.trim() || isSubmitting}
-          className="px-4 py-1 text-sm bg-blue-500 text-white rounded-md hover:bg-blue-600 disabled:opacity-50 disabled:cursor-not-allowed"
+          className={primaryButtonClass}
         >
           {isSubmitting ? 'Posting...' : 'Post Comment'}
         </button>
       </div>
-      {error && <p className="text-red-500 text-xs mt-2">{error}</p>}
+      {error && <p className="text-red-400 text-xs mt-2">{error}</p>}
+      {signInModal}
     </form>
   );
 };

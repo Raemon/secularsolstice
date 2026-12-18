@@ -1,58 +1,54 @@
 'use client';
 
-import { useRef, useState } from 'react';
-import { createPortal } from 'react-dom';
+import { useEffect, useRef, useState } from 'react';
 import { useUser } from '../contexts/UserContext';
 import SignInModal from '../feedback/components/SignInModal';
 import type { User } from '../user/types';
 
-const useSignInPrompt = () => {
-  const { canEdit, loading, user, setUserFromAuth } = useUser();
+// Logged-out visitors see the same controls as signed-in users; using one opens
+// the sign-in modal and, once signed in, carries on with what they clicked.
+// The action runs after the re-render, so refs it reads hold the signed-in state.
+const useSignInPrompt = ({ needsPassword = false }: { needsPassword?: boolean } = {}) => {
+  const { canEdit, canUseClaude, loading, setUserFromAuth } = useUser();
+  const isAllowed = needsPassword ? canUseClaude : canEdit;
   const [isOpen, setIsOpen] = useState(false);
+  const [completedSignIns, setCompletedSignIns] = useState(0);
   const pendingAction = useRef<(() => void) | null>(null);
-  const justSignedIn = useRef(false);
+  const actionAfterSignIn = useRef<(() => void) | null>(null);
 
-  const needsLogin = !loading && !canEdit;
+  useEffect(() => {
+    const action = actionAfterSignIn.current;
+    actionAfterSignIn.current = null;
+    if (action && isAllowed) action();
+  }, [completedSignIns, isAllowed]);
 
   const requireSignIn = (action: () => void) => {
-    if (canEdit) {
+    if (isAllowed) {
       action();
       return;
     }
+    if (loading) return;
     pendingAction.current = action;
     setIsOpen(true);
   };
 
-  // Lets callers swap in a fresher closure (one that sees the signed-in user) before the pending action runs.
-  const updatePendingAction = (action: () => void) => {
-    if (pendingAction.current) pendingAction.current = action;
-  };
-
   const handleSuccess = (signedInUser: User) => {
-    justSignedIn.current = true;
+    actionAfterSignIn.current = pendingAction.current;
+    pendingAction.current = null;
     setUserFromAuth(signedInUser);
     setIsOpen(false);
-    // Deferred so the re-render with the signed-in user (and its fresher gated closure) lands first.
-    setTimeout(() => {
-      justSignedIn.current = false;
-      pendingAction.current?.();
-      pendingAction.current = null;
-    }, 0);
+    setCompletedSignIns((count) => count + 1);
   };
 
-  const signInModal = isOpen && typeof document !== 'undefined' ? createPortal(
-    <div onKeyDown={(e) => e.stopPropagation()}>
-      <SignInModal
-        visible
-        onClose={() => { setIsOpen(false); if (!justSignedIn.current) pendingAction.current = null; }}
-        onSuccess={handleSuccess}
-        currentUserId={user?.id || null}
-      />
-    </div>,
-    document.body,
-  ) : null;
+  const signInModal = (
+    <SignInModal
+      visible={isOpen}
+      onClose={() => { setIsOpen(false); pendingAction.current = null; }}
+      onSuccess={handleSuccess}
+    />
+  );
 
-  return { needsLogin, requireSignIn, updatePendingAction, signInModal };
+  return { requireSignIn, signInModal, needsSignIn: !loading && !isAllowed };
 };
 
 export default useSignInPrompt;

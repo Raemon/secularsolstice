@@ -4,6 +4,7 @@ import { listPrograms } from '@/lib/programsRepository';
 import { generateFullExportBuffer } from '@/lib/exportUtils';
 import { requireAdmin } from '@/lib/adminAuth';
 import { validateBearerSecret } from '@/lib/authUtils';
+import { serverError } from '@/lib/apiErrors';
 
 // Increase timeout for backup operation (fetches all songs + downloads blobs)
 export const maxDuration = 300; // 5 minutes
@@ -13,9 +14,7 @@ export async function POST(request: NextRequest) {
     // Check for backup secret (for GitHub Actions) or admin auth
     const hasValidSecret = validateBearerSecret(request, process.env.BACKUP_SECRET);
     if (!hasValidSecret) {
-      const { searchParams } = new URL(request.url);
-      const requestingUserId = searchParams.get('requestingUserId');
-      const adminError = await requireAdmin(requestingUserId);
+      const adminError = await requireAdmin(request);
       if (adminError) return adminError;
     }
 
@@ -43,11 +42,6 @@ export async function POST(request: NextRequest) {
       },
     });
   } catch (error) {
-    console.error('Backup failed:', error);
-    const errorMessage = error instanceof Error ? error.message : String(error);
-    return NextResponse.json(
-      { error: 'Backup failed', details: process.env.NODE_ENV === 'development' ? errorMessage : undefined },
-      { status: 500 },
-    );
+    return serverError('Backup failed', error);
   }
 }

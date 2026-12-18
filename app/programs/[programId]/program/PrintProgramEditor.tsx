@@ -4,11 +4,14 @@ import { useState } from 'react';
 import type { Program, VersionOption } from '../../types';
 import { useUser } from '@/app/contexts/UserContext';
 import TiptapEditor from './TiptapEditor';
+import type { SongVersion } from '@/app/songs/types';
+import { fetchJson, sendJson } from '@/lib/fetchJson';
+import { useProgramData } from '../../ProgramDataProvider';
+import { ProgramViewActions, ProgramViewActionButton } from '../ProgramViews';
+import { walkPrograms } from '../../programTree';
 
 type ProgramEditorProps = {
   program: Program | null;
-  level?: number;
-  visited?: Set<string>;
   versionMap: Record<string, VersionOption>;
   programMap: Record<string, Program>;
   editedProgram: Program;
@@ -17,149 +20,84 @@ type ProgramEditorProps = {
   setEditedVersions: (versions: Record<string, string>) => void;
 };
 
-const PrintProgramEditor = ({program, level = 0, visited = new Set(), versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions}: ProgramEditorProps): React.ReactElement[] => {
-  if (!program || visited.has(program.id)) {
-    return [];
-  }
-  visited.add(program.id);
-  
-  const programTitle = level > 0 ? [
-    <h2 key={`program-${program.id}`} className="font-georgia mb-4 font-semibold text-[18px]">
-      {program.title}
-    </h2>
-  ] : [];
-  
-  const versionElements = program.elementIds.map((versionId) => {
-    const version = versionMap[versionId];
-    if (!version) return null;
-    
-    const creditsValue = editedVersions[versionId] ?? '';
-    return (
-      <div key={`version-${versionId}`} className="mb-1">
-        <div style={{fontFamily: 'Georgia, serif', fontSize: '14px'}}>{version.songTitle}</div>
-        <input
-          type="text"
-          value={creditsValue}
-          onChange={(e) => setEditedVersions({...editedVersions, [versionId]: e.target.value})}
-          placeholder="Program credits"
-          className="bg-transparent text-black w-full border border-gray-300 px-1 py-0.5"
-          style={{fontSize: '12px'}}
-        />
-      </div>
-    );
-  }).filter((el): el is React.ReactElement => el !== null);
-  
-  const childProgramElements = program.programIds.flatMap((childProgramId) => {
-    const childProgram = programMap[childProgramId] || null;
-    return PrintProgramEditor({program: childProgram, level: level + 1, visited, versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
+// 'path': a subprogram shared by two siblings appears under each.
+const PrintProgramEditor = ({program: root, versionMap, programMap, editedVersions, setEditedVersions}: ProgramEditorProps): React.ReactElement[] =>
+  Array.from(walkPrograms(root, programMap, 'path')).flatMap(({program, depth}) => {
+    const programTitle = depth > 0 ? [
+      <h2 key={`program-${program.id}`} className="font-georgia mb-4 font-semibold text-[18px]">
+        {program.title}
+      </h2>
+    ] : [];
+
+    const versionElements = program.elementIds.map((versionId) => {
+      const version = versionMap[versionId];
+      if (!version) return null;
+
+      const creditsValue = editedVersions[versionId] ?? version.programCredits ?? '';
+      return (
+        <div key={`version-${versionId}`} className="mb-1">
+          <div className="font-georgia text-[15px] font-semibold">{version.songTitle}</div>
+          <input
+            type="text"
+            value={creditsValue}
+            onChange={(e) => setEditedVersions({...editedVersions, [versionId]: e.target.value})}
+            placeholder="Program credits"
+            className="bg-transparent text-black w-full border border-gray-300 px-1 py-0.5"
+            style={{fontSize: '12px'}}
+          />
+        </div>
+      );
+    }).filter((el): el is React.ReactElement => el !== null);
+
+    return [...programTitle, ...versionElements];
   });
-  
-  visited.delete(program.id);
-  return [...programTitle, ...versionElements, ...childProgramElements];
-};
 
 type PrintProgramEditorWrapperProps = {
   programId: string;
   selectedProgram: Program;
-  programs: Program[];
-  setPrograms: (programs: Program[]) => void;
-  versions: VersionOption[];
-  setVersions: (versions: VersionOption[]) => void;
-  versionMap: Record<string, VersionOption>;
-  programMap: Record<string, Program>;
   onExitEditMode: () => void;
-  setError: (error: string | null) => void;
 };
 
-export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs, setPrograms, versions, setVersions, versionMap, programMap, onExitEditMode, setError}: PrintProgramEditorWrapperProps) => {
-  const { userName, userId } = useUser();
+type PrintText = Pick<Program, 'printProgramForeword' | 'printProgramEpitaph'>;
+
+const changedPrintText = (edited: Program, saved: Program): PrintText => Object.fromEntries(
+  (['printProgramForeword', 'printProgramEpitaph'] as const).filter((key) => edited[key] !== saved[key]).map((key) => [key, edited[key]]),
+);
+
+export const PrintProgramEditorWrapper = ({programId, selectedProgram, onExitEditMode}: PrintProgramEditorWrapperProps) => {
+  const { userName } = useUser();
+  const { versionMap, programMap, patchProgram, addVersions, replaceVersionInPrograms } = useProgramData();
   const [editedProgram, setEditedProgram] = useState<Program>({...selectedProgram});
-  const [editedVersions, setEditedVersions] = useState<Record<string, string>>(() => {
-    const versionCreditsMap: Record<string, string> = {};
-    versions.forEach((v) => {
-      versionCreditsMap[v.id] = v.programCredits || '';
-    });
-    return versionCreditsMap;
-  });
+  // Only credits the user has typed, so songs whose data arrives later are never "changed" by accident.
+  const [editedVersions, setEditedVersions] = useState<Record<string, string>>({});
   const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  // Credits live on song versions, so changing them creates a new version.
+  const createVersionWithCredits = async (oldVersionId: string, credits: string): Promise<VersionOption> => {
+    const { version } = await fetchJson<{ version: SongVersion }>(`/api/songs/versions/${oldVersionId}?includeContent=true`);
+    // eslint-disable-next-line @typescript-eslint/no-unused-vars
+    const { id, nextVersionId, originalVersionId, archived, createdAt, previousVersionId, createdBy, programCredits, ...versionFields } = version;
+    const body = { ...versionFields, previousVersionId: oldVersionId, createdBy: userName, programCredits: credits || null };
+    const { version: created } = await sendJson<{ version: VersionOption }>('/api/songs/versions', 'POST', body);
+    return { ...created, songTitle: versionMap[oldVersionId].songTitle, tags: versionMap[oldVersionId].tags };
+  };
+
+  const saveCredits = async () => {
+    const changed = Object.entries(editedVersions).filter(([id, credits]) => versionMap[id] && credits !== (versionMap[id].programCredits || ''));
+    const created = await Promise.all(changed.map(([id, credits]) => createVersionWithCredits(id, credits)));
+    addVersions(created);
+    await Promise.all(created.map((version, i) => replaceVersionInPrograms(programId, changed[i][0], version.id)));
+  };
 
   const handleSave = async () => {
-    if (!editedProgram || !selectedProgram || !userName) return;
+    if (!userName) return;
     setSaving(true);
     try {
-      // Update program foreword/epitaph if changed
-      const programUpdates: {printProgramForeword?: string | null; printProgramEpitaph?: string | null} = {};
-      if (editedProgram.printProgramForeword !== selectedProgram.printProgramForeword) {
-        programUpdates.printProgramForeword = editedProgram.printProgramForeword;
-      }
-      if (editedProgram.printProgramEpitaph !== selectedProgram.printProgramEpitaph) {
-        programUpdates.printProgramEpitaph = editedProgram.printProgramEpitaph;
-      }
-
-      // Find versions with changed programCredits
-      const versionUpdates = Object.keys(editedVersions).filter(
-        versionId => editedVersions[versionId] !== (versionMap[versionId]?.programCredits || '')
-      );
-
-      // Create new versions for changed credits
-      const versionIdMap: Record<string, string> = {};
-      const newVersionsData: VersionOption[] = [];
-      if (versionUpdates.length > 0) {
-        await Promise.all(versionUpdates.map(async (oldVersionId) => {
-          const versionResponse = await fetch(`/api/songs/versions/${oldVersionId}?includeContent=true`);
-          if (!versionResponse.ok) throw new Error(`Failed to fetch version ${oldVersionId}`);
-          const { version } = await versionResponse.json();
-          // eslint-disable-next-line @typescript-eslint/no-unused-vars
-          const { id, nextVersionId, originalVersionId, archived, createdAt, songTitle, previousVersionId, createdBy, programCredits, ...versionFields } = version;
-          const createResponse = await fetch('/api/songs/versions', {
-            method: 'POST',
-            headers: {'Content-Type': 'application/json'},
-            body: JSON.stringify({
-              ...versionFields,
-              previousVersionId: oldVersionId,
-              createdBy: userName,
-              programCredits: editedVersions[oldVersionId] || null,
-            }),
-          });
-          if (!createResponse.ok) throw new Error(`Failed to create new version for ${oldVersionId}`);
-          const { version: newVersion } = await createResponse.json();
-          versionIdMap[oldVersionId] = newVersion.id;
-          const oldVersion = versionMap[oldVersionId];
-          newVersionsData.push({
-            ...newVersion,
-            songTitle: oldVersion.songTitle,
-            tags: oldVersion.tags,
-          });
-        }));
-      }
-
-      // Update program with all changes at once
-      const allProgramUpdates: {printProgramForeword?: string | null; printProgramEpitaph?: string | null; elementIds?: string[]; programIds?: string[]} = {...programUpdates};
-      if (Object.keys(versionIdMap).length > 0) {
-        // Replace old version IDs with new version IDs in the program's elementIds
-        allProgramUpdates.elementIds = selectedProgram.elementIds.map(id => versionIdMap[id] || id);
-        allProgramUpdates.programIds = selectedProgram.programIds;
-      }
-
-      if (Object.keys(allProgramUpdates).length > 0) {
-        const response = await fetch(`/api/programs/${programId}`, {
-          method: 'PATCH',
-          headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({...allProgramUpdates, userId}),
-        });
-        if (!response.ok) throw new Error('Failed to update program');
-        const data = await response.json();
-        const updatedPrograms = programs.map(p => p.id === programId ? data.program : p);
-        setPrograms(updatedPrograms);
-      }
-
-      // Update local versions state with new versions
-      if (newVersionsData.length > 0) {
-        setVersions([...versions, ...newVersionsData]);
-      }
-
+      const printText = changedPrintText(editedProgram, selectedProgram);
+      if (Object.keys(printText).length) await patchProgram(programId, printText);
+      await saveCredits();
       onExitEditMode();
-      setError(null);
     } catch (err) {
       console.error('Failed to save:', err);
       setError(err instanceof Error ? err.message : 'Failed to save changes');
@@ -168,22 +106,19 @@ export const PrintProgramEditorWrapper = ({programId, selectedProgram, programs,
     }
   };
 
-  const handleCancel = () => {
-    onExitEditMode();
-  };
-
-  const allElements = PrintProgramEditor({program: editedProgram, level: 0, visited: new Set(), versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
+  const allElements = PrintProgramEditor({program: editedProgram, versionMap, programMap, editedProgram, setEditedProgram, editedVersions, setEditedVersions});
 
   return (
     <>
-      <div className="print:hidden fixed top-4 right-4 z-50 flex gap-2">
-        <button onClick={handleSave} disabled={saving} className="px-4 py-2 bg-black text-white hover:bg-gray-800 disabled:opacity-50">
+      <ProgramViewActions>
+        <ProgramViewActionButton onClick={handleSave} disabled={saving} className="text-white">
           {saving ? 'Saving...' : 'Save'}
-        </button>
-        <button onClick={handleCancel} className="px-4 py-2 bg-gray-500 text-white hover:bg-gray-600">
+        </ProgramViewActionButton>
+        <ProgramViewActionButton onClick={onExitEditMode}>
           Cancel
-        </button>
-      </div>
+        </ProgramViewActionButton>
+        {error && <span className="text-xs sm:text-sm text-red-400 truncate max-w-xs">{error}</span>}
+      </ProgramViewActions>
       
       {/* Sheet 1: Page 4 (left) | Page 1 (right) */}
       <div className="mb-5 w-[11in] h-[8.5in] flex flex-row my-5 mx-auto shadow-[0_0_10px_rgba(0,0,0,0.1)] bg-white print:shadow-none print:my-0 print:mx-0 print:mb-0 print:break-after-page print:w-full print:h-full">

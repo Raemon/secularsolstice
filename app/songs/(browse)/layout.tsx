@@ -9,7 +9,7 @@ export const dynamic = 'force-dynamic';
 // SongsProvider and stays mounted; only the detail slot re-renders on
 // navigation. print/slides live outside (browse) to avoid this shell.
 export default async function SongsBrowseLayout({ children }: { children: React.ReactNode }) {
-  const { songs } = await listSongsWithVersionsPaginated({ limit: 50 });
+  const { songs } = await listSongsWithVersionsPaginated({ limit: 50, includeArchived: true });
   return (
     <SongsProvider initialSongs={songs}>
       <SongsBrowserShell>{children}</SongsBrowserShell>

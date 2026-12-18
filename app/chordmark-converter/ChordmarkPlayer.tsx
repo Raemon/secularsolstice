@@ -2,6 +2,7 @@
 
 import { useMemo, useEffect, useState, type ReactNode } from 'react';
 import type { ParsedSong } from 'chord-mark';
+import PlayerBar from '../components/PlayerBar';
 import { extractChordEvents } from './chordUtils';
 import { useChordPlayback, type MetronomeMode } from './useChordPlayback';
 
@@ -16,6 +17,8 @@ interface ChordmarkPlayerProps {
   onAutoPlayComplete?: () => void;
   onPlay?: () => void;
   transposeSteps?: number;
+  /** Shown after the playback controls, before the trailing controls. */
+  extraControls?: ReactNode;
   /** Shown at the end of the player bar. */
   trailingControls?: ReactNode;
   /** Shown instead of the player bar when the song has no chords to play. */
@@ -25,26 +28,10 @@ interface ChordmarkPlayerProps {
 const MIN_BPM = 1;
 const MAX_BPM = 500;
 
-const PlayIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3.5 w-3.5 translate-x-px" aria-hidden="true">
-    <path d="M4 2.6v10.8a.6.6 0 0 0 .92.5l8.3-5.4a.6.6 0 0 0 0-1L4.92 2.1A.6.6 0 0 0 4 2.6z" />
-  </svg>
-);
-
-const StopIcon = () => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16" fill="currentColor" className="h-3 w-3" aria-hidden="true">
-    <rect x="3" y="3" width="10" height="10" rx="1.5" />
-  </svg>
-);
-
-const LoadingSpinner = () => (
-  <span className="h-3 w-3 rounded-full border-2 border-white/40 border-t-white animate-spin" aria-hidden="true" />
-);
-
 const inlineFieldClasses = 'rounded-sm border-0 bg-white/5 py-0.5 text-gray-100 outline-none hover:bg-white/10 focus-visible:bg-white/10 focus-visible:ring-1 focus-visible:ring-white/40';
 
 const ToolbarField = ({label, children}: {label: string; children: ReactNode}) => (
-  <label className="flex items-center gap-1.5 text-gray-500">
+  <label className="flex items-center gap-1.5 text-gray-400">
     {label}
     {children}
   </label>
@@ -92,6 +79,7 @@ const ChordmarkPlayer = ({
   onAutoPlayComplete,
   onPlay,
   transposeSteps = 0,
+  extraControls,
   trailingControls,
   withoutChords = null,
 }: ChordmarkPlayerProps) => {
@@ -127,8 +115,7 @@ const ChordmarkPlayer = ({
     loadError,
     handlePlay,
     handleStop,
-    setMetronomeMode: setPlaybackMetronomeMode,
-  } = useChordPlayback(filteredChordEvents, bpm);
+  } = useChordPlayback(filteredChordEvents, bpm, metronomeMode);
   
   // Notify parent of line changes
   useEffect(() => {
@@ -136,10 +123,6 @@ const ChordmarkPlayer = ({
       onLineChange(currentLineIndex);
     }
   }, [currentLineIndex, onLineChange]);
-  
-  useEffect(() => {
-    setPlaybackMetronomeMode(metronomeMode);
-  }, [metronomeMode, setPlaybackMetronomeMode]);
   
   useEffect(() => {
     if (!autoPlay || isLoading) return;
@@ -166,15 +149,7 @@ const ChordmarkPlayer = ({
   if (!hasChords) return withoutChords;
   
   return (
-    <div className="flex items-center gap-x-4 gap-y-2 flex-wrap text-xs border border-gray-500 rounded-sm p-1.5 mb-4">
-      <button
-        onClick={togglePlayback}
-        disabled={isLoading}
-        aria-label={isPlaying ? 'Stop' : 'Play'}
-        className="flex h-9 w-9 sm:h-7 sm:w-7 shrink-0 items-center justify-center rounded-full bg-blue-600 text-white hover:bg-blue-500 disabled:bg-gray-600"
-      >
-        {isLoading ? <LoadingSpinner /> : isPlaying ? <StopIcon /> : <PlayIcon />}
-      </button>
+    <PlayerBar isPlaying={isPlaying} isLoading={isLoading} onToggle={togglePlayback} trailingControls={trailingControls}>
       <ToolbarField label="BPM">
         {onBpmChange ? <BpmInput bpm={bpm} onBpmChange={onBpmChange} /> : <span className="py-0.5 text-gray-100 tabular-nums">{bpm}</span>}
       </ToolbarField>
@@ -193,10 +168,10 @@ const ChordmarkPlayer = ({
           <option value="triplet">Triplet</option>
         </select>
       </ToolbarField>
+      {extraControls}
       {currentChord && <span className="text-blue-400 font-medium">{currentChord}</span>}
-      {loadError && <span className="text-red-600">{loadError}</span>}
-      {trailingControls && <div className="ml-auto flex items-center gap-2">{trailingControls}</div>}
-    </div>
+      {loadError && <span className="text-red-400">{loadError}</span>}
+    </PlayerBar>
   );
 };
 

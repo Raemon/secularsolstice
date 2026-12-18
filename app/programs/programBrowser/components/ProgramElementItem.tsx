@@ -34,15 +34,15 @@ const ProgramElementItem = ({id, version, allVersions, onRemove, onChangeVersion
   const isSpeech = version?.tags?.includes('speech');
 
   return (
-    <div className={`text-sm ${isEditing ? 'pl-[8px]' : ''} flex items-center gap-4 hover:bg-black cursor-pointer group  ${selectedVersionId === id && 'text-primary'}`}>
-      <span className={`font-georgia text-base flex-1 min-w-0 py-2.5 lg:py-1 truncate hover:text-blue-400 ${isSpeech ? 'italic' : ''} w-[100px] truncate overflow-hidden text-ellipsis sm:w-auto`} onClick={() => onClick?.(id)}>
+    <div className={`text-sm ${isEditing ? 'pl-[8px]' : ''} flex items-center gap-4 -mx-2 px-2 rounded-md hover:bg-white/5 cursor-pointer group  ${selectedVersionId === id && 'text-primary'}`}>
+      <span className={`font-georgia text-lg leading-[1.4] flex-1 min-w-0 py-2.5 lg:py-1 truncate hover:text-white ${isSpeech ? 'italic' : ''}`} onClick={() => onClick?.(id)}>
         {version?.songTitle}
       </span>
-      <div className={`text-gray-400 flex items-center gap-2 shrink-0 text-xs ${!isLatestVersion && 'opacity-50'}`}>
-        <span className={`${selectedVersionId === id ? 'text-primary' : 'text-gray-400'} truncate w-[50px] sm:w-[200px] py-2.5 lg:py-1 `} onClick={() => onClick?.(id)}>
+      <div className={`text-gray-400 flex items-center gap-2 shrink-0 text-xs ${!isLatestVersion && 'opacity-75'}`}>
+        <span className={`${selectedVersionId === id ? 'text-primary' : 'text-gray-400'} font-mono truncate w-[92px] sm:w-[200px] py-2.5 lg:py-1`} onClick={() => onClick?.(id)}>
           {version?.label ?? id}
         </span>
-        <span className="text-gray-400 w-[40px] text-right">{formatRelativeTimestamp(version?.createdAt ?? '')}</span>
+        <span className="text-2xs tabular-nums text-gray-400 w-[34px] text-right">{formatRelativeTimestamp(version?.createdAt ?? '')}</span>
         {canEdit && <ChevronDropdown
             value={id}
             options={dropdownOptions}
@@ -55,7 +55,7 @@ const ProgramElementItem = ({id, version, allVersions, onRemove, onChangeVersion
         }
       </div>
       {canEdit && isEditing && (
-        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(id); }} draggable={false} className="text-xs px-2 py-0.5 text-red-600 hover:text-red-800 opacity-0 group-hover:opacity-100 z-[1]">X</button>
+        <button type="button" onClick={(e) => { e.stopPropagation(); onRemove(id); }} draggable={false} className="text-xs px-2 py-0.5 text-red-400 hover:text-red-300 opacity-0 group-hover:opacity-100 z-[1]">X</button>
       )}
     </div>
   );

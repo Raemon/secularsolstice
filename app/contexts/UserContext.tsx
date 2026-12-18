@@ -1,9 +1,10 @@
 'use client';
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
 import { User } from '@/app/user/types';
 import { generateUsername } from '@/lib/usernameGenerator';
+import { stored, store } from '@/lib/storage';
 
 type UserContextType = {
   user: User | null;
@@ -34,33 +35,68 @@ const UserContext = createContext<UserContextType>({
   togglePerformedProgram: async () => {},
 });
 
+/** Where browsers kept the user's id before there were session cookies; only guests still need it, once. */
+const LEGACY_USER_ID_KEY = 'userId';
+
+let guestCreation: Promise<User | null> | null = null;
+
+const createGuestUser = async (): Promise<User | null> => {
+  try {
+    const existingUsername = stored('userName');
+    let usernameToUse = existingUsername || generateUsername();
+    let response = await fetch('/api/users', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username: usernameToUse }),
+    });
+    if (response.status === 409) {
+      usernameToUse = generateUsername();
+      response = await fetch('/api/users', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: usernameToUse }),
+      });
+    }
+    return response.ok ? await response.json() : null;
+  } catch (error) {
+    console.error('Error creating guest user:', error);
+    return null;
+  }
+};
+
 export const UserProvider = ({ children }: { children: ReactNode }) => {
   const [user, setUser] = useState<User | null>(null);
   const [userName, setUserNameState] = useState('');
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
   const pathname = usePathname();
+  const userRef = useRef<User | null>(null);
+  const toggleQueue = useRef<Promise<void>>(Promise.resolve());
+
+  useEffect(() => {
+    userRef.current = user;
+  }, [user]);
 
   // Initial user fetch - runs once on mount
   useEffect(() => {
     const fetchExistingUser = async () => {
       try {
-        const userId = localStorage.getItem('userId');
-        if (userId) {
-          const response = await fetch(`/api/users?userId=${userId}`);
-          if (response.ok) {
-            const userData = await response.json();
-            setUser(userData);
-            setUserNameState(userData.username || '');
-          } else {
-            localStorage.removeItem('userId');
-          }
+        const response = await fetch('/api/users/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ legacyGuestId: stored(LEGACY_USER_ID_KEY) }),
+        });
+        if (response.ok) {
+          const { user: userData } = await response.json();
+          store(LEGACY_USER_ID_KEY, null);
+          setUser(userData);
+          setUserNameState(userData?.username || '');
+          setInitialized(true);
         }
       } catch (error) {
         console.error('Error fetching user:', error);
       } finally {
         setLoading(false);
-        setInitialized(true);
       }
     };
     fetchExistingUser();
@@ -72,37 +108,16 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
     const isFeedbackPage = pathname?.startsWith('/feedback') || /^\/programs\/[^/]+\/feedback/.test(pathname ?? '');
     if (!isFeedbackPage) return;
 
-    const createGuestUser = async () => {
-      try {
-        const existingUsername = localStorage.getItem('userName');
-        let usernameToUse = existingUsername || generateUsername();
-        let response = await fetch('/api/users', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ username: usernameToUse }),
-        });
-        if (response.status === 409) {
-          usernameToUse = generateUsername();
-          response = await fetch('/api/users', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ username: usernameToUse }),
-          });
-        }
-        if (response.ok) {
-          const newUser = await response.json();
-          setUser(newUser);
-          localStorage.setItem('userId', newUser.id);
-          setUserNameState(newUser.username || '');
-          if (newUser.username) {
-            localStorage.setItem('userName', newUser.username);
-          }
-        }
-      } catch (error) {
-        console.error('Error creating guest user:', error);
+    // Navigating re-runs this effect while the POST is still out; share the one request.
+    guestCreation ??= createGuestUser().finally(() => { guestCreation = null; });
+    guestCreation.then((newUser) => {
+      if (!newUser) return;
+      setUser(newUser);
+      setUserNameState(newUser.username || '');
+      if (newUser.username) {
+        store('userName', newUser.username);
       }
-    };
-    createGuestUser();
+    });
   }, [initialized, user, loading, pathname]);
 
   const canVoteAndComment = !!user;
@@ -113,42 +128,51 @@ export const UserProvider = ({ children }: { children: ReactNode }) => {
   const setUserFromAuth = (newUser: User) => {
     setUser(newUser);
     setUserNameState(newUser.username || '');
-    localStorage.setItem('userId', newUser.id);
     if (newUser.username) {
-      localStorage.setItem('userName', newUser.username);
+      store('userName', newUser.username);
     }
   };
 
-  const logout = () => {
-    localStorage.removeItem('userId');
-    localStorage.removeItem('userName');
+  const logout = async () => {
+    const response = await fetch('/api/users/session', { method: 'DELETE' });
+    if (!response.ok) return;
+    store('userName', null);
     setUser(null);
     setUserNameState('');
     window.location.reload();
   };
 
-  const togglePerformedProgram = async (programId: string) => {
-    if (!user) return;
-    
-    const currentIds = user.performed_program_ids || [];
-    const newIds = currentIds.includes(programId)
-      ? currentIds.filter(id => id !== programId)
-      : [...currentIds, programId];
-    
-    try {
-      const response = await fetch('/api/users', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ userId: user.id, performedProgramIds: newIds }),
-      });
+  // Toggles run one at a time and read the latest user, so a quick second toggle
+  // builds on the first's result instead of the list from before it.
+  const togglePerformedProgram = (programId: string) => {
+    const run = async () => {
+      const current = userRef.current;
+      if (!current) return;
 
-      if (response.ok) {
-        const updatedUser = await response.json();
-        setUser(updatedUser);
+      const currentIds = current.performed_program_ids || [];
+      const newIds = currentIds.includes(programId)
+        ? currentIds.filter(id => id !== programId)
+        : [...currentIds, programId];
+
+      try {
+        const response = await fetch('/api/users', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ performedProgramIds: newIds }),
+        });
+
+        if (response.ok) {
+          const updatedUser = await response.json();
+          userRef.current = updatedUser;
+          setUser(updatedUser);
+        }
+      } catch (error) {
+        console.error('Error updating performed programs:', error);
       }
-    } catch (error) {
-      console.error('Error updating performed programs:', error);
-    }
+    };
+    const queued = toggleQueue.current.then(run);
+    toggleQueue.current = queued;
+    return queued;
   };
 
   return (

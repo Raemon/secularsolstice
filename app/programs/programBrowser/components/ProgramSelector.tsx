@@ -11,53 +11,48 @@ const IMPORT_PROGRAM_VALUE = '__import_program__';
 
 const ProgramSelector = ({programs, selectedProgramId, onSelect, onProgramCreated}: {programs: Array<Program & { isSubprogram: boolean }>, selectedProgramId: string | null, onSelect: (id: string | null) => void, onProgramCreated?: (program: Program) => void}) => {
   const selectedProgram = programs.find(p => p.id === selectedProgramId);
-  const availablePrograms = programs.filter((p) => !p.isSubprogram || p.id === selectedProgramId);
+  const availablePrograms = programs.filter((p) => (!p.isSubprogram && !p.archived) || p.id === selectedProgramId);
   const options = availablePrograms.map(p => ({value: p.id, label: p.title}));
   
-  const { userName, canEdit, canUseClaude, loading } = useUser();
-  const { needsLogin, requireSignIn, signInModal } = useSignInPrompt();
+  const { userName, canEdit, canUseClaude } = useUser();
+  const createPrompt = useSignInPrompt();
+  const importPrompt = useSignInPrompt({ needsPassword: true });
+  const { needsSignIn } = createPrompt;
+  const userNameAfterSignIn = useRef(userName);
+  userNameAfterSignIn.current = userName;
   const [isImportOpen, setIsImportOpen] = useState(false);
-  if (!loading && (canEdit || needsLogin)) {
+  if ((userName && canEdit) || needsSignIn) {
     options.push({value: CREATE_PROGRAM_VALUE, label: 'Create program...'});
   }
-  if (!loading && (canUseClaude || needsLogin)) {
+  if ((userName && canUseClaude) || needsSignIn) {
     options.push({value: IMPORT_PROGRAM_VALUE, label: 'Import program...'});
   }
-
-  const handleChoice = async (id: string) => {
-    if (id === IMPORT_PROGRAM_VALUE) {
-      if (canUseClaude) setIsImportOpen(true);
-      return;
-    }
-    if (id === CREATE_PROGRAM_VALUE) {
-      await handleCreateProgram(userName, onProgramCreated, onSelect);
-      return;
-    }
-    onSelect(id);
-  };
-  const latestHandleChoice = useRef(handleChoice);
-  latestHandleChoice.current = handleChoice;
-
+  
   return (
     <div className="flex items-center gap-1">
       {selectedProgram && (
-        <div className="text-4xl mb-1" style={{fontFamily: 'Georgia, serif'}}>
+        <div className="text-3xl sm:text-4xl leading-tight font-georgia text-balance">
           {selectedProgram.title}
         </div>
       )}
       <ChevronDropdown
         value={selectedProgramId}
         options={options}
-        onChange={(id) => {
-          if (id === IMPORT_PROGRAM_VALUE || id === CREATE_PROGRAM_VALUE) {
-            requireSignIn(() => { void latestHandleChoice.current(id); });
+        onChange={async (id) => {
+          if (id === IMPORT_PROGRAM_VALUE) {
+            importPrompt.requireSignIn(() => setIsImportOpen(true));
+            return;
+          }
+          if (id === CREATE_PROGRAM_VALUE) {
+            createPrompt.requireSignIn(() => void handleCreateProgram(userNameAfterSignIn.current, onProgramCreated, onSelect));
             return;
           }
           onSelect(id);
         }}
         placeholder="Select a program"
       />
-      {signInModal}
+      {createPrompt.signInModal}
+      {importPrompt.signInModal}
       {isImportOpen && (
         <ImportProgramModal
           onClose={() => setIsImportOpen(false)}

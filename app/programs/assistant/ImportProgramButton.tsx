@@ -2,21 +2,22 @@
 
 import { useState } from 'react';
 import { useUser } from '../../contexts/UserContext';
-import RequiresLogin from '../../components/RequiresLogin';
+import { toolbarButtonClass } from '../../components/toolbarButtonClass';
 import ImportProgramModal from './ImportProgramModal';
+import RequiresLogin from '../../components/RequiresLogin';
 
 const ImportProgramButton = () => {
-  const { canUseClaude, canEdit, loading } = useUser();
+  const { loading } = useUser();
   const [open, setOpen] = useState(false);
-  if (loading || (canEdit && !canUseClaude)) return null;
+  if (loading) return null;
   return (
     <>
-      <RequiresLogin>
-        {(gate) => (
+      <RequiresLogin needsPassword tooltip="Log in to import a program">
+        {(requireSignIn) => (
           <button
             type="button"
-            onClick={gate(() => setOpen(true))}
-            className="text-sm text-nowrap border border-gray-500 rounded-sm px-2 py-1 text-gray-200"
+            onClick={() => requireSignIn(() => setOpen(true))}
+            className={toolbarButtonClass}
           >Import program</button>
         )}
       </RequiresLogin>

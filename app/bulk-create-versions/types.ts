@@ -10,6 +10,7 @@ export type Section = {
 export type ProcessResult = {
   title: string;
   matched: boolean;
+  created?: boolean;
   songId?: string;
   error?: string;
 };

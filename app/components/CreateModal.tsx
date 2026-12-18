@@ -2,8 +2,8 @@
 
 import { useEffect, type ReactNode } from 'react';
 
-export const modalFieldClass = 'text-base sm:text-xs px-2.5 py-2 sm:px-2 sm:py-1.5 w-full rounded bg-black/40 border border-white/10 focus:border-white/30 text-gray-200 outline-none placeholder:text-gray-600';
-export const modalTitleInputClass = 'w-full bg-transparent text-2xl sm:text-xl font-georgia text-white border-0 border-b border-white/15 focus:border-white/50 outline-none pb-1 placeholder:text-gray-600';
+export const modalFieldClass = 'text-base sm:text-xs px-2.5 py-2 sm:px-2 sm:py-1.5 w-full rounded bg-black/40 border border-white/10 focus:border-white/30 text-gray-200 outline-none placeholder:text-gray-400';
+export const modalTitleInputClass = 'w-full bg-transparent text-2xl sm:text-xl font-georgia text-white border-0 border-b border-white/15 focus:border-white/50 outline-none pb-1 placeholder:text-gray-400';
 
 type CreateModalProps = {
   heading: string;
@@ -55,7 +55,7 @@ const CreateModal = ({ heading, onDismiss, onCancel, onSubmit, isSubmitting, err
             type="button"
             onClick={onSubmit}
             disabled={isSubmitting}
-            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50 max-sm:flex-1"
+            className="text-base sm:text-sm px-6 py-2.5 sm:px-4 sm:py-1 rounded-md bg-white text-black font-medium hover:bg-gray-200 disabled:opacity-50 max-sm:flex-1"
           >
             {isSubmitting ? 'Creating…' : 'Create'}
           </button>

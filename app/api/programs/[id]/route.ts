@@ -1,6 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
-import sql from '@/lib/db';
+import { getSessionUser } from '@/lib/session';
+import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
+import { canLogIn, canModifyLocked, isOwnerOrAdmin } from '@/lib/programAuth';
+import { isValidProgramDate } from '@/lib/programDate';
 
 export async function GET(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
@@ -16,37 +19,16 @@ export async function GET(request: NextRequest, {params}: {params: Promise<{id: 
   }
 }
 
-type VerifiedUser = { username: string; isAdmin: boolean } | null;
-
-const getVerifiedUser = async (userId?: string): Promise<VerifiedUser> => {
-  if (!userId) return null;
-  const rows = await sql`SELECT username, is_admin FROM users WHERE id = ${userId}`;
-  if (rows.length === 0) return null;
-  return { username: rows[0].username, isAdmin: rows[0].is_admin };
-};
-
-const checkUserCanModifyLocked = (program: { locked: boolean; createdBy: string | null }, user: VerifiedUser): boolean => {
-  if (!program.locked) return true;
-  if (user?.isAdmin) return true;
-  if (user?.username && program.createdBy === user.username) return true;
-  return false;
-};
-
 export async function PATCH(request: NextRequest, {params}: {params: Promise<{id: string}>}) {
   try {
     const {id} = await params;
     const body = await request.json();
-    const { userId } = body;
 
-    // Verify user from database - never trust client-sent isAdmin/userName
-    const verifiedUser = await getVerifiedUser(userId);
+    // From the session - never trust client-sent userId/isAdmin/userName
+    const verifiedUser = await getSessionUser(request);
     
     // Handle element/program ID updates (reordering)
     if ('elementIds' in body || 'programIds' in body) {
-      if (!verifiedUser) {
-        return NextResponse.json({error: 'Must be logged in to change version'}, {status: 401});
-      }
-
       const existingProgram = await getProgramById(id);
       if (!existingProgram) {
         return NextResponse.json({error: 'Program not found'}, {status: 404});
@@ -59,7 +41,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       if (!Array.isArray(elementIds) || !Array.isArray(programIds)) {
         return NextResponse.json({error: 'elementIds and programIds must be arrays'}, {status: 400});
       }
-      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser.username);
+      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
       return NextResponse.json({program});
     }
 
@@ -69,20 +51,29 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     }
 
     // Handle other field updates
-    const canModify = checkUserCanModifyLocked(existingProgram, verifiedUser);
+    const canModify = canModifyLocked(existingProgram, verifiedUser);
     
     // If program is locked and user can't modify it, reject all changes
     if (existingProgram.locked && !canModify) {
       return NextResponse.json({error: 'Program is locked'}, {status: 403});
     }
 
-    // If program is locked and user CAN modify it, only allow changing the locked field
+    // If program is locked and user CAN modify it, only allow changing the locked and archived fields
     if (existingProgram.locked && canModify) {
-      const allowedKeys = ['locked', 'userId'];
+      const allowedKeys = ['locked', 'archived', 'userId'];
       const hasDisallowedKeys = Object.keys(body).some(key => !allowedKeys.includes(key));
       if (hasDisallowedKeys) {
-        return NextResponse.json({error: 'Can only change locked status on a locked program'}, {status: 403});
+        return NextResponse.json({error: 'Can only change locked or archived status on a locked program'}, {status: 403});
       }
+    }
+
+    // Locking makes the locker the owner, so it takes a real account: anyone can get a guest session
+    if (body.locked === true && !existingProgram.locked && !canLogIn(verifiedUser)) {
+      return NextResponse.json({error: 'Sign in with a password or Google to lock a program'}, {status: 401});
+    }
+
+    if ('archived' in body && !isOwnerOrAdmin(existingProgram, verifiedUser)) {
+      return NextResponse.json({error: 'Only the creator or an admin can archive a program'}, {status: 403});
     }
 
     // Only admins can change createdBy
@@ -90,15 +81,21 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       return NextResponse.json({error: 'Only admins can change createdBy'}, {status: 403});
     }
   
-    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; createdBy?: string | null} = {};
+    if ('programDate' in body && body.programDate !== null && !(typeof body.programDate === 'string' && isValidProgramDate(body.programDate))) {
+      return NextResponse.json({error: 'programDate must be a year (YYYY) or a date (YYYY-MM-DD)'}, {status: 400});
+    }
+
+    const updates: {title?: string; printProgramForeword?: string | null; printProgramEpitaph?: string | null; programDate?: string | null; videoUrl?: string | null; isSubprogram?: boolean; locked?: boolean; archived?: boolean; createdBy?: string | null} = {};
     if ('title' in body) updates.title = body.title;
     if ('printProgramForeword' in body) updates.printProgramForeword = body.printProgramForeword;
     if ('printProgramEpitaph' in body) updates.printProgramEpitaph = body.printProgramEpitaph;
+    if ('programDate' in body) updates.programDate = body.programDate;
     if ('videoUrl' in body) updates.videoUrl = body.videoUrl;
     if ('isSubprogram' in body) updates.isSubprogram = body.isSubprogram === true;
     if ('locked' in body) updates.locked = body.locked === true;
+    if ('archived' in body) updates.archived = body.archived === true;
     if ('createdBy' in body) updates.createdBy = body.createdBy;
-    const program = await updateProgram(id, updates, verifiedUser?.username);
+    const program = await updateProgram(id, updates, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
     return NextResponse.json({program});
   } catch (error) {
     console.error('Failed to update program:', error);

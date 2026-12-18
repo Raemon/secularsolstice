@@ -4,17 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import { useUser } from '@/app/contexts/UserContext';
 import type { BackupInfo } from '@/lib/r2';
 import type { StatsResponse } from '@/app/api/admin/stats/route';
-
-const formatFileSize = (bytes: number) => {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-};
-
-const formatDate = (dateStr: string | Date) => {
-  const date = typeof dateStr === 'string' ? new Date(dateStr) : dateStr;
-  return date.toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
-};
+import PageTitle from '../components/PageTitle';
+import { formatDateTime, formatFileSize } from '@/lib/formatUtils';
 
 const formatShortDate = (dateStr: string | null) => {
   if (!dateStr) return '—';
@@ -36,7 +27,7 @@ const DbBackupsPage = () => {
   const fetchBackups = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await fetch(`/api/db-backup?requestingUserId=${userId}`);
+      const response = await fetch(`/api/db-backup`);
       const data = await response.json();
       if (!response.ok) throw new Error(data.details || data.error || 'Failed to fetch backups');
       setBackups(data.backups);
@@ -51,7 +42,7 @@ const DbBackupsPage = () => {
   const fetchStats = useCallback(async () => {
     if (!userId) return;
     try {
-      const response = await fetch(`/api/admin/stats?requestingUserId=${userId}`);
+      const response = await fetch(`/api/admin/stats`);
       if (!response.ok) throw new Error('Failed to fetch stats');
       const data = await response.json();
       setStats(data);
@@ -71,7 +62,7 @@ const DbBackupsPage = () => {
     if (!userId) return;
     setDownloadingFile(filename);
     try {
-      const response = await fetch(`/api/db-backup/${encodeURIComponent(filename)}?requestingUserId=${userId}`);
+      const response = await fetch(`/api/db-backup/${encodeURIComponent(filename)}`);
       if (!response.ok) throw new Error('Failed to download backup');
       const blob = await response.blob();
       const downloadUrl = URL.createObjectURL(blob);
@@ -97,7 +88,7 @@ const DbBackupsPage = () => {
     setRestoringFile(filename);
     setStatus(null);
     try {
-      const response = await fetch(`/api/trigger-restore?requestingUserId=${userId}`, {
+      const response = await fetch(`/api/trigger-restore`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ filename }),
@@ -122,8 +113,8 @@ const DbBackupsPage = () => {
   }
 
   return (
-    <div className="p-8 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold mb-4">Database Backups</h1>
+    <div className="px-8 pb-8 max-w-4xl mx-auto">
+      <PageTitle>Database Backups</PageTitle>
 
       {stats && (
         <div className="text-sm text-gray-400 mb-4">
@@ -147,7 +138,7 @@ const DbBackupsPage = () => {
         </p>
         <p className="text-gray-400 text-sm">
           Click Restore to trigger a{' '}
-          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-blue-400 hover:underline">
+          <a href={GITHUB_ACTIONS_RESTORE_URL} target="_blank" rel="noopener noreferrer" className="text-link hover:underline">
             GitHub Action
           </a>{' '}
           that restores the database (creates a safety backup first).
@@ -159,7 +150,7 @@ const DbBackupsPage = () => {
         {isLoading ? (
           <div className="text-gray-400">Loading backups...</div>
         ) : backups.length === 0 ? (
-          <div className="text-gray-500">No backups found. Run the GitHub Action to create your first backup.</div>
+          <div className="text-gray-400">No backups found. Run the GitHub Action to create your first backup.</div>
         ) : (
           <div className="space-y-2">
             {backups.map((backup) => (
@@ -167,8 +158,8 @@ const DbBackupsPage = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex-1">
                     <span className="text-gray-200">{backup.filename}</span>
-                    <span className="text-gray-500 text-sm ml-3">{formatFileSize(backup.size)}</span>
-                    <span className="text-gray-500 text-sm ml-3">{formatDate(backup.lastModified)}</span>
+                    <span className="text-gray-400 text-sm ml-3">{formatFileSize(backup.size)}</span>
+                    <span className="text-gray-400 text-2xs ml-3">{formatDateTime(backup.lastModified)}</span>
                   </div>
                   <div className="flex gap-2">
                     <button
