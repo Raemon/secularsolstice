@@ -2,8 +2,7 @@
 
 import { useState } from 'react';
 import useCombinedChangelogProgressiveLoad from '@/app/hooks/useCombinedChangelogProgressiveLoad';
-import SongChangelogItem from './SongChangelogItem';
-import ProgramChangelogItem from './ProgramChangelogItem';
+import CombinedChangelogList from './CombinedChangelogList';
 import PageTitle from '../components/PageTitle';
 
 const ChangelogPage = () => {
@@ -22,19 +21,7 @@ const ChangelogPage = () => {
         <input type="checkbox" checked={hideImport} onChange={(e) => setHideImport(e.target.checked)} className="accent-gray-500" />
         Hide secularsolstice-import
       </label>
-      <div className="max-w-full">
-        {items.map((item) => {
-          if (item.type === 'song') {
-            return <SongChangelogItem key={`s-${item.data.id}`} version={item.data} showType />;
-          } else {
-            return <ProgramChangelogItem key={`p-${item.data.id}`} version={item.data} showType />;
-          }
-        })}
-        {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
-        {hasMore && !loadingMore && (
-          <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2 py-2">load more...</button>
-        )}
-      </div>
+      <CombinedChangelogList items={items} loadingMore={loadingMore} hasMore={hasMore} loadMore={loadMore} />
     </div>
   );
 };

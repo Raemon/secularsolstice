@@ -1,8 +1,7 @@
 'use client';
 
 import useCombinedChangelogProgressiveLoad from '@/app/hooks/useCombinedChangelogProgressiveLoad';
-import SongChangelogItem from '@/app/changelog/SongChangelogItem';
-import ProgramChangelogItem from '@/app/changelog/ProgramChangelogItem';
+import CombinedChangelogList from '@/app/changelog/CombinedChangelogList';
 
 const UserChangelog = ({username}: {username: string}) => {
   const { items, loading, loadingMore, error, hasMore, loadMore } = useCombinedChangelogProgressiveLoad({ username });
@@ -16,15 +15,7 @@ const UserChangelog = ({username}: {username: string}) => {
       {items.length === 0 ? (
         <div className="text-gray-400">No changes found for this user.</div>
       ) : (
-        <div className="max-w-full">
-          {items.map((item) => item.type === 'song'
-            ? <SongChangelogItem key={`s-${item.data.id}`} version={item.data} showType />
-            : <ProgramChangelogItem key={`p-${item.data.id}`} version={item.data} showType />)}
-          {loadingMore && <span className="text-xs text-gray-400">loading...</span>}
-          {hasMore && !loadingMore && (
-            <button onClick={loadMore} className="text-xs text-gray-400 hover:text-white mt-2 py-2">load more...</button>
-          )}
-        </div>
+        <CombinedChangelogList items={items} loadingMore={loadingMore} hasMore={hasMore} loadMore={loadMore} />
       )}
     </div>
   );
