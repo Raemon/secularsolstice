@@ -78,7 +78,7 @@ const SlideVersionEditor = ({ version, onCancel, onSaved, notice }: SlideVersion
         >
           Cancel
         </button>
-        <RequiresLogin tooltip="Log in to save">
+        <RequiresLogin tooltip="Log in to save" placement="bottom-end">
           {(requireSignIn) => (
             <button
               type="button"

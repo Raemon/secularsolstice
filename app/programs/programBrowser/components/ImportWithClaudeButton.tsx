@@ -1,5 +1,6 @@
 import { useState } from "react";
-import RequiresLogin from "@/app/components/RequiresLogin";
+import useSignInPrompt from "@/app/components/useSignInPrompt";
+import Tooltip from "@/app/components/Tooltip";
 import { ClaudeSpark } from "@/app/programs/assistant/AssistantPanel";
 import ImportProgramModal from "@/app/programs/assistant/ImportProgramModal";
 import { useShowsEditControls } from "./useShowsEditControls";
@@ -15,6 +16,7 @@ type ImportWithClaudeButtonProps = {
 };
 
 const ImportWithClaudeButton = ({ program, canEdit, isLocked, compact, onStart }: ImportWithClaudeButtonProps) => {
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt({ needsPassword: true });
   const showEditControls = useShowsEditControls(canEdit, isLocked);
   const [isOpen, setIsOpen] = useState(false);
 
@@ -22,7 +24,8 @@ const ImportWithClaudeButton = ({ program, canEdit, isLocked, compact, onStart }
     return null;
   }
 
-  const button = (openImport: () => void) => compact ? (
+  const openImport = () => requireSignIn(() => setIsOpen(true));
+  const button = compact ? (
     <button
       type="button"
       onClick={openImport}
@@ -47,9 +50,8 @@ const ImportWithClaudeButton = ({ program, canEdit, isLocked, compact, onStart }
 
   return (
     <>
-      <RequiresLogin needsPassword tooltip="Log in to use Claude" placement="top">
-        {(requireSignIn) => button(() => requireSignIn(() => setIsOpen(true)))}
-      </RequiresLogin>
+      {needsSignIn ? <Tooltip content="Log in to use Claude" placement="top">{button}</Tooltip> : button}
+      {signInModal}
       {isOpen && <ImportProgramModal into={{ ...program, onStart }} onClose={() => setIsOpen(false)} />}
     </>
   );
