@@ -19,7 +19,9 @@ type UseVersionPanelManagerOptions = {
   userName: string | null;
   getBasePath: () => string;
   resolveSongContext: ResolveSongContext;
-  onVersionCreated?: (version: SongVersion) => Promise<void> | void;
+  // replacedVersionId is the version that was open in the editor. The new version's own previousVersionId can
+  // differ from it, since a save continues the file's newest version.
+  onVersionCreated?: (version: SongVersion, replacedVersionId: string | null) => Promise<void> | void;
   onVersionArchived?: (version: SongVersion) => Promise<void> | void;
 };
 
@@ -130,7 +132,7 @@ const useVersionPanelManager = ({
       const version = await postNewVersion({ songId, form: newVersionForm, previousVersionId: previousVersionId || null, userName });
 
       cancelEditing();
-      await onVersionCreated?.(version);
+      await onVersionCreated?.(version, previousVersionId || null);
       await selectVersionById(version.id, { initialVersion: version });
       pushHistory(`${getBasePath()}/${version.id}`);
     } catch (err) {

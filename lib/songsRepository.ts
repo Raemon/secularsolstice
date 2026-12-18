@@ -1,5 +1,6 @@
 import groupBy from 'lodash/groupBy';
 import sql from './db';
+import type { CurrentVersionSummary } from '@/app/songs/types';
 
 export type RenderedContent = {
   htmlFull?: string;
@@ -230,6 +231,19 @@ export const latestVersionPerLabelCte = () => sql`
   where archived = false
   order by song_id, label, created_at desc
 `;
+
+// The newest version of the file (a song's label) that the given version belongs to.
+export const getCurrentVersionOfFile = async (versionId: string): Promise<CurrentVersionSummary | null> => {
+  const rows = await sql`
+    select cur.id, cur.label, cur.created_at as "createdAt", cur.created_by as "createdBy", cur.list_archived as "listArchived"
+    from song_versions v
+    join song_versions cur on cur.song_id = v.song_id and cur.label = v.label and cur.archived = false
+    where v.id = ${versionId} and v.archived = false
+    order by cur.created_at desc
+    limit 1
+  `;
+  return (rows[0] as CurrentVersionSummary | undefined) ?? null;
+};
 
 // Get the ID of the most recently created version for a song (from among latest-per-label versions)
 export const getLatestVersionIdForSong = async (songId: string): Promise<string | null> => {
@@ -543,6 +557,35 @@ export const createVersionWithLineage = async (params: { songId: string; label: 
     return (rows as SongVersionResult[])[0];
   }
   return newVersion;
+};
+
+// Copies an old version forward as the newest version of its file; nothing is overwritten.
+export const restoreVersion = async (versionId: string, createdBy: string): Promise<SongVersionRecord> => {
+  const [old, current] = await Promise.all([getVersionById(versionId), getCurrentVersionOfFile(versionId)]);
+  if (!old || !current) throw new Error(`Version ${versionId} not found`);
+  if (current.id === old.id) throw new Error('This is already the current version');
+  const restored = await createVersionWithLineage({
+    songId: old.songId,
+    label: old.label,
+    content: old.content,
+    audioUrl: old.audioUrl,
+    slidesMovieUrl: old.slidesMovieUrl,
+    slideMovieStart: old.slideMovieStart,
+    playMovieAudio: old.playMovieAudio,
+    // Whether the file is listed is a separate setting from its contents, so it stays as it is now.
+    listArchived: current.listArchived,
+    bpm: old.bpm,
+    transpose: old.transpose,
+    previousVersionId: current.id,
+    createdBy,
+    slideCredits: old.slideCredits,
+    programCredits: old.programCredits,
+    blobUrl: old.blobUrl,
+  });
+  if (old.renderedContent && Object.keys(old.renderedContent).length > 0) {
+    return mergeVersionRenderedContent(restored.id, old.renderedContent);
+  }
+  return restored;
 };
 
 export const updateVersion = async (versionId: string, updates: { label?: string; content?: string | null; audioUrl?: string | null; slidesMovieUrl?: string | null; slideMovieStart?: number | null; playMovieAudio?: boolean; bpm?: number | null; transpose?: number | null; previousVersionId?: string | null; nextVersionId?: string | null; slideCredits?: string | null; programCredits?: string | null; blobUrl?: string | null; }): Promise<SongVersionRecord> => {

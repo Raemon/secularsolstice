@@ -6,19 +6,25 @@ import { VersionDetailBody } from './VersionDetailPanel';
 import SongPageLayout from './SongPageLayout';
 import SongVersionsNav from './SongVersionsNav';
 import { useUser } from '../contexts/UserContext';
-import type { SongVersion } from './types';
+import type { SongVersion, CurrentVersionSummary } from './types';
 import { useSongs } from './SongsContext';
 import { useCreateVersion } from './useCreateVersion';
 import { versionToForm } from './versionForm';
+import OlderVersionBanner, { olderVersionNoticeClass } from './OlderVersionBanner';
+import { fetchJson } from '@/lib/fetchJson';
+import useSignInPrompt from '../components/useSignInPrompt';
 
 // A song's page with one version selected. `?edit=1` opens it in the editor.
-const VersionDetail = ({ version, previousVersions }: { version: SongVersion; previousVersions: SongVersion[] }) => {
+const VersionDetail = ({ version, previousVersions, currentVersion = null }: { version: SongVersion; previousVersions: SongVersion[]; currentVersion?: CurrentVersionSummary | null }) => {
   const router = useRouter();
   const pathname = usePathname();
   const wantsEdit = useSearchParams().get('edit') !== null;
   const { songs, refetch } = useSongs();
   const { canEdit, loading: userLoading } = useUser();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
   const [isArchiving, setIsArchiving] = useState(false);
+  const [isRestoring, setIsRestoring] = useState(false);
+  const isOlderVersion = !!currentVersion && currentVersion.id !== version.id;
 
   // Resolve the owning song from the persistent list for tags. Title and id
   // fall back to the server-fetched version so an off-seed song still works.
@@ -62,6 +68,20 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
   const handleEditFromNav = (v: SongVersion) => {
     if (v.id === version.id) handleCreateVersionClick();
     else router.push(`/songs/${songId}/${v.id}?edit=1`);
+  };
+
+  const restoreThisVersion = async () => {
+    setIsRestoring(true);
+    creation.setError(null);
+    try {
+      const { version: restored } = await fetchJson<{ version: SongVersion }>(`/api/songs/versions/${version.id}/restore`, { method: 'POST' });
+      await refetch();
+      router.push(`/songs/${songId}/${restored.id}`);
+    } catch (err) {
+      console.error('Error restoring version:', err);
+      creation.setError(err instanceof Error ? err.message : 'Failed to restore version');
+      setIsRestoring(false);
+    }
   };
 
   const handleArchiveVersion = async () => {
@@ -109,7 +129,23 @@ const VersionDetail = ({ version, previousVersions }: { version: SongVersion; pr
         onFormChange={creation.updateForm}
         onSubmitVersion={() => creation.submit(version.id || null)}
         onArchiveVersion={handleArchiveVersion}
+        editNotice={isOlderVersion && (
+          <div role="status" className={`mb-4 ${olderVersionNoticeClass}`}>
+            You&apos;re editing an older version. Saving makes this text the current <span className="font-mono">{version.label}</span>; the current version stays in History.
+          </div>
+        )}
+        notice={isOlderVersion && (
+          <OlderVersionBanner
+            version={version}
+            currentVersion={currentVersion}
+            songId={songId}
+            isRestoring={isRestoring}
+            needsSignIn={needsSignIn}
+            onRestore={() => requireSignIn(restoreThisVersion)}
+          />
+        )}
       />
+      {signInModal}
     </SongPageLayout>
   );
 };

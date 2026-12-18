@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation';
-import { getVersionById, getPreviousVersionsChain } from '@/lib/songsRepository';
+import { getVersionById, getPreviousVersionsChain, getCurrentVersionOfFile } from '@/lib/songsRepository';
 import VersionDetail from '@/app/songs/VersionDetail';
 
 type VersionPageProps = {
@@ -8,14 +8,16 @@ type VersionPageProps = {
 
 const VersionPage = async ({ params }: VersionPageProps) => {
   const { versionId } = await params;
-  // Fetch the version with content (renders inline, no loading flash) plus
-  // its history chain. The list is not re-queried; it lives in the layout.
-  const [version, previousVersions] = await Promise.all([
+  // Fetch the version with content (renders inline, no loading flash), its
+  // history chain, and which version of its file is current. The list is not
+  // re-queried; it lives in the layout.
+  const [version, previousVersions, currentVersion] = await Promise.all([
     getVersionById(versionId),
     getPreviousVersionsChain(versionId),
+    getCurrentVersionOfFile(versionId),
   ]);
   if (!version) notFound();
-  return <VersionDetail version={version} previousVersions={previousVersions} />;
+  return <VersionDetail version={version} previousVersions={previousVersions} currentVersion={currentVersion} />;
 };
 
 export default VersionPage;

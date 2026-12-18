@@ -7,6 +7,9 @@ export const latestProgramVersionCte = () => sql`
   order by program_id, created_at desc
 `;
 
+const programVersionInsertColumns = sql`program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, created_by`;
+const programReturningColumns = sql`program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked`;
+
 export type ProgramRow = {
   id: string;
   title: string;
@@ -135,12 +138,12 @@ export const updateProgramElementIds = async (programId: string, elementIds: str
   // Single INSERT...SELECT to copy latest version with updated element_ids and program_ids
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, created_by)
+    insert into program_versions (${programVersionInsertColumns})
     select lv.program_id, lv.title, ${elementIds}::uuid[], ${programIds}::uuid[], lv.archived, lv.is_subprogram, lv.video_url, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, ${createdBy ?? null}::text
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
-    returning program_id as id, title, ${elementIds}::uuid[] as element_ids, ${programIds}::uuid[] as program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked
+    returning ${programReturningColumns}
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found`);
@@ -152,15 +155,33 @@ export const updateProgramVideoUrl = async (programId: string, videoUrl: string,
   // Single INSERT...SELECT to copy latest version with updated video_url
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, created_by)
+    insert into program_versions (${programVersionInsertColumns})
     select lv.program_id, lv.title, lv.element_ids, lv.program_ids, lv.archived, lv.is_subprogram, ${videoUrl}, lv.print_program_foreword, lv.print_program_epitaph, lv.program_date, lv.locked, ${createdBy ?? null}::text
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
-    returning program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, ${videoUrl} as video_url, print_program_foreword, print_program_epitaph, program_date, locked
+    returning ${programReturningColumns}
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found`);
+  }
+  return mapProgramRow((rows as ProgramRow[])[0]);
+};
+
+// Copies an old version's contents forward as the newest version; nothing is overwritten.
+// Lock and archive status stay as they are now: those are separate, owner-only toggles.
+export const restoreProgramVersion = async (programId: string, programVersionId: string, createdBy?: string | null): Promise<ProgramRecord> => {
+  const rows = await sql`
+    with latest_versions as (${latestProgramVersionCte()})
+    insert into program_versions (${programVersionInsertColumns})
+    select old.program_id, old.title, old.element_ids, old.program_ids, lv.archived, old.is_subprogram, old.video_url, old.print_program_foreword, old.print_program_epitaph, old.program_date, lv.locked, ${createdBy ?? null}::text
+    from program_versions old
+    join latest_versions lv on lv.program_id = old.program_id
+    where old.id = ${programVersionId} and old.program_id = ${programId}
+    returning ${programReturningColumns}
+  `;
+  if ((rows as ProgramRow[]).length === 0) {
+    throw new Error(`Program version ${programVersionId} not found for program ${programId}`);
   }
   return mapProgramRow((rows as ProgramRow[])[0]);
 };
@@ -208,7 +229,7 @@ export const updateProgram = async (programId: string, updates: {title?: string;
   // Single INSERT...SELECT with conditional updates
   const rows = await sql`
     with latest_versions as (${latestProgramVersionCte()})
-    insert into program_versions (program_id, title, element_ids, program_ids, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked, created_by)
+    insert into program_versions (${programVersionInsertColumns})
     select lv.program_id,
       case when ${hasTitle} then ${updates.title ?? ''} else lv.title end,
       lv.element_ids, lv.program_ids,
@@ -223,7 +244,7 @@ export const updateProgram = async (programId: string, updates: {title?: string;
     from programs p
     join latest_versions lv on lv.program_id = p.id
     where p.id = ${programId}
-    returning program_id as id, title, element_ids, program_ids, created_by, created_at, archived, is_subprogram, video_url, print_program_foreword, print_program_epitaph, program_date, locked
+    returning ${programReturningColumns}
   `;
   if ((rows as ProgramRow[]).length === 0) {
     throw new Error(`Program ${programId} not found`);
