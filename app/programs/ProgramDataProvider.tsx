@@ -2,7 +2,7 @@
 
 import { createContext, use, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { usePathname } from 'next/navigation';
-import { fetchList, sendJson } from '@/lib/fetchJson';
+import { canFetchOwnApi, fetchList, sendJson } from '@/lib/fetchJson';
 import type { Program, VersionOption } from './types';
 import type { SongVersion } from '../songs/types';
 import { byId, collectProgramIds } from './programTree';
@@ -187,7 +187,9 @@ const useProgramDataValue = (initialPrograms: Program[]) => {
   const { programs, refreshPrograms } = programsState;
   const { versions, refreshVersions } = versionsState;
 
+  // The page is server-rendered, so a sandboxed embed still shows the program; a doomed fetch would only show "Failed to fetch".
   const refreshAll = useCallback(() => {
+    if (!canFetchOwnApi()) return;
     void refreshPrograms();
     void refreshVersions();
   }, [refreshPrograms, refreshVersions]);

@@ -16,3 +16,7 @@ export const requireArray = <T,>(value: unknown): T[] => {
 
 export const fetchList = async <T,>(url: string, key: string, init?: RequestInit): Promise<T[]> =>
   requireArray<T>((await fetchJson<Record<string, unknown>>(url, init))[key]);
+
+// In an iframe sandboxed without allow-same-origin (LessWrong embeds), the page's origin is "null",
+// so CORS blocks every request to our own API. Background refreshes are skipped there: they can't succeed.
+export const canFetchOwnApi = () => typeof window === 'undefined' || window.origin !== 'null';
