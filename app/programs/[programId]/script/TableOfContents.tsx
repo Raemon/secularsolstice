@@ -33,7 +33,8 @@ export const TableOfContents = ({ entries, onNavigate, variant = 'default' }: Ta
     }
   };
 
-  const headingSize = variant === 'sidebar' ? 'text-2xl' : 'text-2xl lg:text-3xl print:text-3xl';
+  // The sidebar scales type and heading spacing together, so its rhythm matches the full-size TOC.
+  const headingSize = variant === 'sidebar' ? 'pt-3 mt-3 text-2xl' : 'pt-4 mt-4 text-2xl lg:text-3xl print:text-3xl';
   const songSize = variant === 'sidebar' ? 'text-[0.9rem]' : 'text-lg';
 
   return (
@@ -45,7 +46,7 @@ export const TableOfContents = ({ entries, onNavigate, variant = 'default' }: Ta
               <a 
                 href={`#program-${entry.program.id}`}
                 onClick={(e) => handleClick(e, entry.program.id, 'program')}
-                className={`block pt-4 mt-4 mb-1 leading-tight ${headingSize} ${variant === 'centered' ? 'text-center' : ''} hover:underline cursor-pointer`}
+                className={`block mb-1 leading-tight ${headingSize} ${variant === 'centered' ? 'text-center' : ''} hover:underline cursor-pointer`}
               >
                 {entry.program.title}
               </a>
