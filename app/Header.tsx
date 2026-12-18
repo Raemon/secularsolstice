@@ -11,7 +11,7 @@ import UsernameInput from './feedback/components/UsernameInput';
 import DownloadAllSongsButton from './songs/DownloadAllSongsButton';
 import MobileAccountButton from './components/MobileAccountButton';
 import { POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from './navLinks';
-import { useMainLinks } from './useMainLinks';
+import { useMainLinks } from './hooks/useMainLinks';
 
 const DesktopDropdown = ({label, isActive, children}: {label: string; isActive: boolean; children: (close: () => void) => React.ReactNode}) => {
   const menu = useMenu();

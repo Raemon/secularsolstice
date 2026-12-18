@@ -7,7 +7,7 @@ import { useUser } from '../contexts/UserContext';
 import DownloadAllSongsButton from '../songs/DownloadAllSongsButton';
 import { useCloseOnOutsideClick } from './useCloseOnOutsideClick';
 import { POWER_USER_LINKS, ADMIN_LINKS, isNavHidden } from '../navLinks';
-import { useMainLinks } from '../useMainLinks';
+import { useMainLinks } from '../hooks/useMainLinks';
 
 const iconProps = {
   width: 22, height: 22, viewBox: '0 0 24 24', fill: 'none', stroke: 'currentColor',

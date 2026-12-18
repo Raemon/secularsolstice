@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { Program } from '../types';
 import VideoFrameUploader from '../components/VideoFrameUploader';
 import ProgramDateInput from '../components/ProgramDateInput';
+import { isValidProgramDate } from '@/lib/programDate';
 import { useUser } from '../../contexts/UserContext';
 import ProgramChangelogList from './ProgramChangelogList';
 import ChevronLeftIcon from '../../components/ChevronLeftIcon';
@@ -47,6 +48,10 @@ const ProgramEditForm = ({ program, onClose }: { program: Program; onClose: () =
   const canToggleLock = isAdmin || (userName && program.createdBy === userName);
 
   const handleSave = async () => {
+    if (programDate && !isValidProgramDate(programDate)) {
+      setError('Date Performed must be a full date or a four-digit year');
+      return;
+    }
     setSaving(true);
     try {
       let body: Partial<Program>;
