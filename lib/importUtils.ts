@@ -53,8 +53,6 @@ const isStoredFileCurrent = async (stored: { blobUrl: string | null; createdAt: 
 
 import { normalizeString, isHeaderStartingWithBy, convertHeaderToItalics, resolveRelativeLinks } from './markdownUtils';
 
-const isMarkdownFile = (fileName: string) => path.extname(fileName).toLowerCase() === '.md';
-
 const normalizeTitle = (name: string) => name.replace(/_/g, ' ').trim();
 
 // Process markdown content: remove first line if it matches the song title (same logic as processMarkdownVersions.ts)
@@ -117,7 +115,7 @@ const processReadmeContent = (content: string, songTitle: string): string => {
 
 const getProcessedTextContent = (buffer: Buffer, relativePath: string, dirName: string): string => {
   const content = buffer.toString('utf-8');
-  if (!isMarkdownFile(relativePath)) return content;
+  if (path.extname(relativePath).toLowerCase() !== '.md') return content;
   const readme = processReadmeContent(content, normalizeTitle(dirName));
   return resolveRelativeLinks(readme, upstreamSongPageUrl(dirName));
 };
@@ -425,7 +423,7 @@ const importTextFile = async (
   const label = normalizeTitle(sourceLabel);
   const text = buffer.toString('utf-8').trim();
   if (!text) return null;
-  const content = isMarkdownFile(fileName) ? resolveRelativeLinks(text, upstreamSpeechPageUrl(path.basename(fileName, ext))) : text;
+  const content = ext === '.md' ? resolveRelativeLinks(text, upstreamSpeechPageUrl(path.basename(fileName, ext))) : text;
 
   let songId: string | null = null;
   try {
