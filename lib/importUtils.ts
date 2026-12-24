@@ -9,6 +9,7 @@ import { IMPORT_USER } from './reservedUsernames';
 import { AUDIO_EXTENSION_SET } from './audioExtensions';
 import { runWithLimit } from './asyncUtils';
 import { storedFilename } from './storedFilename';
+import { upstreamSongPageUrl, upstreamSpeechPageUrl } from './upstreamSite';
 export { runWithLimit };
 
 
@@ -50,7 +51,9 @@ const isStoredFileCurrent = async (stored: { blobUrl: string | null; createdAt: 
   return buffer.equals(Buffer.from(await response.arrayBuffer()));
 };
 
-import { normalizeString, isHeaderStartingWithBy, convertHeaderToItalics } from './markdownUtils';
+import { normalizeString, isHeaderStartingWithBy, convertHeaderToItalics, resolveRelativeLinks } from './markdownUtils';
+
+const isMarkdownFile = (fileName: string) => path.extname(fileName).toLowerCase() === '.md';
 
 const normalizeTitle = (name: string) => name.replace(/_/g, ' ').trim();
 
@@ -112,13 +115,11 @@ const processReadmeContent = (content: string, songTitle: string): string => {
   return newLines.join('\n');
 };
 
-// Get text content from a file buffer, applying title stripping for .md files if applicable
-const getProcessedTextContent = (buffer: Buffer, relativePath: string, songTitle: string): string => {
-  let content = buffer.toString('utf-8');
-  if (path.extname(relativePath).toLowerCase() === '.md') {
-    content = processReadmeContent(content, songTitle);
-  }
-  return content;
+const getProcessedTextContent = (buffer: Buffer, relativePath: string, dirName: string): string => {
+  const content = buffer.toString('utf-8');
+  if (!isMarkdownFile(relativePath)) return content;
+  const readme = processReadmeContent(content, normalizeTitle(dirName));
+  return resolveRelativeLinks(readme, upstreamSongPageUrl(dirName));
 };
 
 const getSongByTitle = async (title: string, includeArchived = false) => {
@@ -306,7 +307,7 @@ export const importSongDirectory = async (
     // If version exists but timestamps don't match, compare content
     if (existingVersion?.existing) {
       const existingContent = existingVersion.existing.content;
-      const newContent = file.isText ? getProcessedTextContent(file.buffer, file.relativePath, songTitle) : null;
+      const newContent = file.isText ? getProcessedTextContent(file.buffer, file.relativePath, dirName) : null;
       let contentMatches: boolean;
       try {
         contentMatches = file.isText
@@ -353,7 +354,7 @@ export const importSongDirectory = async (
         }
         if (file.isText) {
           try {
-            const content = getProcessedTextContent(file.buffer, file.relativePath, songTitle);
+            const content = getProcessedTextContent(file.buffer, file.relativePath, dirName);
             const created = await createVersionWithLineage({
               songId: songId!, label, content, previousVersionId, createdBy: IMPORT_USER, createdAt, dbCreatedAt: new Date(),
               archived,
@@ -422,8 +423,9 @@ const importTextFile = async (
   const title = normalizeTitle(path.basename(fileName, ext || undefined));
   const sourceLabel = fileName;
   const label = normalizeTitle(sourceLabel);
-  const content = buffer.toString('utf-8').trim();
-  if (!content) return null;
+  const text = buffer.toString('utf-8').trim();
+  if (!text) return null;
+  const content = isMarkdownFile(fileName) ? resolveRelativeLinks(text, upstreamSpeechPageUrl(path.basename(fileName, ext))) : text;
 
   let songId: string | null = null;
   try {

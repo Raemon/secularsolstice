@@ -24,3 +24,8 @@ export const convertHeaderToItalics = (line: string): string => {
   // Convert to italics
   return `*${withoutHeader}*`;
 };
+
+const RELATIVE_LINK_TARGET = /(?<=\]\()(?![a-z][a-z\d+.-]*:|[/\\]{2}|[#<])[^)\s]+/gi;
+
+export const resolveRelativeLinks = (markdown: string, pageUrl: string): string =>
+  markdown.replace(RELATIVE_LINK_TARGET, target => new URL(target, pageUrl).href);
