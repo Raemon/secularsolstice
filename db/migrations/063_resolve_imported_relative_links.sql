@@ -10,4 +10,9 @@ FROM songs s
 WHERE s.id = v.song_id
   AND v.created_by = 'secularsolstice-import'
   AND v.label LIKE '%.md'
-  AND v.content ~* '\]\((?![a-z][a-z0-9+.-]*:|[/#<)[:space:]])|\]\(/speeches/gen/';
+  AND v.content ~* '\]\((?![a-z][a-z0-9+.-]*:|[/#<)[:space:]])|\]\(/speeches/gen/'
+  -- Superseded versions keep their text, so the changelog still shows what each person changed
+  AND NOT EXISTS (
+    SELECT 1 FROM song_versions newer
+    WHERE newer.song_id = v.song_id AND newer.label = v.label AND newer.created_at > v.created_at
+  );
