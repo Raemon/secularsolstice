@@ -14,9 +14,10 @@ export async function GET(request: NextRequest) {
         u.created_at, 
         u.is_admin,
         u.ever_set_username,
-        (SELECT COUNT(*) FROM votes v WHERE v.user_id = u.id) as vote_count,
+        (SELECT COUNT(*) FROM votes v WHERE v.user_id = u.id AND v.retracted_at IS NULL) as vote_count,
         (SELECT COUNT(*) FROM comments c WHERE c.user_id = u.id) as comment_count
       FROM users u
+      WHERE u.merged_into IS NULL
       ORDER BY u.created_at DESC
     `;
     return NextResponse.json(users);

@@ -18,7 +18,8 @@ async function verifyGoogleIdToken(credential: string): Promise<GoogleProfile | 
 }
 
 async function findUnusedUsername(base: string) {
-  const cleaned = base.trim().slice(0, 40) || 'Google user';
+  // Brackets are kept for automated accounts' names
+  const cleaned = base.replace(/[[\]]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Google user';
   for (let suffix = 1; suffix < 100; suffix++) {
     const candidate = suffix === 1 ? cleaned : `${cleaned} ${suffix}`;
     const taken = await sql`SELECT 1 FROM users WHERE username = ${candidate}`;

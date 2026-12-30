@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getProgramById, updateProgramElementIds, updateProgram } from '../../../../lib/programsRepository';
 import { getSessionUser } from '@/lib/session';
-import { anonymousCallerName } from '@/lib/assistant/aiIdentity';
+import { actorOf, authorOf } from '@/lib/adminAuth';
 import { canLogIn, canModifyLocked } from '@/lib/programAuth';
 import { isOwnerOrAdmin } from '@/lib/ownership';
 import { isValidProgramDate } from '@/lib/programDate';
@@ -42,7 +42,7 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
       if (!Array.isArray(elementIds) || !Array.isArray(programIds)) {
         return NextResponse.json({error: 'elementIds and programIds must be arrays'}, {status: 400});
       }
-      const program = await updateProgramElementIds(id, elementIds, programIds, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
+      const program = await updateProgramElementIds(id, elementIds, programIds, (await actorOf(request)).username);
       return NextResponse.json({program});
     }
 
@@ -100,8 +100,11 @@ export async function PATCH(request: NextRequest, {params}: {params: Promise<{id
     if ('locked' in body) updates.locked = body.locked === true;
     if ('archived' in body) updates.archived = body.archived === true;
     if ('draft' in body) updates.draft = body.draft === true;
-    if ('createdBy' in body) updates.createdBy = body.createdBy;
-    const program = await updateProgram(id, updates, verifiedUser ? verifiedUser.username : await anonymousCallerName(request));
+    const editor = (await actorOf(request)).username;
+    // An admin's createdBy goes through the same rule as everywhere else: an existing account, or a name without
+    // the brackets that mark automated accounts. A name that breaks it is credited to the admin.
+    if ('createdBy' in body) updates.createdBy = typeof body.createdBy === 'string' && body.createdBy.trim() ? await authorOf(request, body.createdBy) : body.createdBy;
+    const program = await updateProgram(id, updates, editor);
     return NextResponse.json({program});
   } catch (error) {
     console.error('Failed to update program:', error);

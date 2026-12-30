@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
       SELECT v.version_id, v.weight, v.type, v.category, v.user_id, v.created_at, u.username
       FROM votes v
       LEFT JOIN users u ON v.user_id = u.id
-      WHERE v.version_id = ANY(${allVersionIds})
+      WHERE v.version_id = ANY(${allVersionIds}) AND v.retracted_at IS NULL
       ORDER BY v.created_at DESC
     `;
 

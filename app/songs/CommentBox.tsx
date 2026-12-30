@@ -22,7 +22,7 @@ const CommentBox = ({ currentVersionId, programId, placeholder = 'Add a comment.
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const { userName, userId, loading } = useUser();
-  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt();
+  const { requireSignIn, signInModal, needsSignIn } = useSignInPrompt({ guestsAllowed: true });
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const handleSubmit = async (e: React.FormEvent) => {

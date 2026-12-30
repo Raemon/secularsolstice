@@ -4,7 +4,7 @@ import { hashPassword, verifyPassword } from '@/lib/authUtils';
 import { AuthBody, DbUser } from '@/app/user/types';
 import { mergeGuestInto } from '@/lib/accountMerge';
 import { getSessionUserId, startSession } from '@/lib/session';
-import { isReservedUsername } from '@/lib/reservedUsernames';
+import { hasReservedMarker, isReservedUsername } from '@/lib/reservedUsernames';
 
 function validateInput(body: AuthBody) {
   if (!body.username || !body.password) {
@@ -50,6 +50,9 @@ async function handleLogin(existingUser: DbUser[], password: string, email: stri
 }
 
 async function handleRegister(existingUser: DbUser[], username: string, password: string, email: string | undefined, currentUserId: string | null) {
+  if (hasReservedMarker(username)) {
+    return NextResponse.json({ error: 'Usernames can\u2019t contain [ or ]' }, { status: 400 });
+  }
   if (existingUser.length > 0 || isReservedUsername(username)) {
     return NextResponse.json({ error: 'Username already taken' }, { status: 409 });
   }
@@ -58,7 +61,7 @@ async function handleRegister(existingUser: DbUser[], username: string, password
     const result = await sql`
       UPDATE users 
       SET username = ${username}, password_hash = ${passwordHash}, email = ${email ?? null}, ever_set_username = true 
-      WHERE id = ${currentUserId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false
+      WHERE id = ${currentUserId} AND password_hash IS NULL AND google_sub IS NULL AND is_admin = false AND is_ai = false AND merged_into IS NULL
       RETURNING id, username, created_at, performed_program_ids, is_admin, ever_set_username
     `;
     if (result.length > 0) {

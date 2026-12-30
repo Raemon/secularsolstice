@@ -1,9 +1,11 @@
 import { NextRequest } from 'next/server';
 import sql from '@/lib/db';
 import type { Actor } from './actor';
+import { AI_SUFFIX } from '@/lib/reservedUsernames';
 
-// An AI that connects to the MCP server without a token gets its own non-admin, passwordless account: "Claude Code (for Ray)"
-// when it names the person it works for, else "Claude Code (203.0.113.7)" after its IP address. Every edit it makes is signed
+// An AI that connects to the MCP server without a token gets its own non-admin, passwordless account: "Claude Code (for Ray) [AI]"
+// when it names the person it works for, else "Claude Code (203.0.113.7) [AI]" after its IP address. The " [AI]" ending is on
+// every such account, and people's usernames can't contain brackets, so nobody can pass for one or as one. Every edit it makes is signed
 // with that name, as created_by and on the changelogs. The AI's half of the name comes from the connection (its settings, or
 // the client program's own name), never from the AI, so the model can't sign its edits as something else.
 
@@ -50,7 +52,7 @@ export const resolveIdentity = (request: NextRequest, session: AiSession | null)
 };
 
 export const labelFor = (identity: AiIdentity) =>
-  `${identity.aiName ?? 'Unnamed AI'} (${identity.ownerName ? `for ${identity.ownerName}` : identity.ip})`;
+  `${identity.aiName ?? 'Unnamed AI'} (${identity.ownerName ? `for ${identity.ownerName}` : identity.ip})${AI_SUFFIX}`;
 
 export const sessionIdOf = (request: NextRequest) => request.headers.get('mcp-session-id')?.trim() || null;
 
@@ -79,26 +81,25 @@ export const endSession = async (id: string) => {
   if (UUID.test(id)) await sql`DELETE FROM ai_mcp_sessions WHERE id = ${id}`;
 };
 
-/** The account the AI's edits are signed with, made the first time that name writes anything. A name a person's account
- *  already holds is never taken over: the AI's account gets " [AI]" after it instead. */
+/** The account the AI's edits are signed with, made the first time that name writes anything. */
 export const ensureAiActor = async (identity: AiIdentity): Promise<Actor> => {
-  const label = labelFor(identity);
-  for (const username of [label, `${label} [AI]`]) {
-    await sql`INSERT INTO users (username, is_ai, ever_set_username) VALUES (${username}, true, true) ON CONFLICT (username) WHERE username IS NOT NULL DO NOTHING`;
-    const rows = await sql`SELECT id, username, is_ai FROM users WHERE username = ${username}` as { id: string; username: string; is_ai: boolean }[];
-    if (rows[0]?.is_ai) return { userId: rows[0].id, username: rows[0].username, isAdmin: false, isAi: true };
-  }
-  throw new Error(`The name "${label}" belongs to a person's account. Call identify with another person's name, or set X-AI-Name on the connection.`);
+  const username = labelFor(identity);
+  await sql`INSERT INTO users (username, is_ai, ever_set_username) VALUES (${username}, true, true) ON CONFLICT (username) WHERE username IS NOT NULL DO NOTHING`;
+  const rows = await sql`SELECT id, username, is_ai FROM users WHERE username = ${username}` as { id: string; username: string; is_ai: boolean }[];
+  if (rows[0]?.is_ai) return { userId: rows[0].id, username: rows[0].username, isAdmin: false, isAi: true };
+  // Can't happen for accounts made since brackets were reserved; kept so an AI never signs with a person's account
+  throw new Error(`The name "${username}" belongs to a person's account. Call identify with another person's name, or set X-AI-Name on the connection.`);
 };
 
-/** The name a caller with no session (a script, or an AI using the REST API directly) is credited with: an AI account
- *  named from its headers, like the MCP server's: X-AI-Name, else its User-Agent's product; for whom, X-AI-Owner, else
- *  the createdBy it sent, else its IP. So "Ray" sent by an agent becomes "Claude-User (for Ray)", flagged as an AI. */
-export const anonymousCallerName = async (request: Request, claimedName?: unknown): Promise<string> => {
+/** The account a caller with no login (a script, an AI using the REST API directly, or a browser's guest session) is
+ *  credited with: an AI account named from its headers, like the MCP server's: X-AI-Name, else its User-Agent's
+ *  product; for whom, X-AI-Owner, else `claimedName` (the createdBy it sent, or the guest's generated name), else its
+ *  IP. So "Ray" sent by an agent becomes "Claude-User (for Ray) [AI]", flagged as an AI. */
+export const anonymousCallerActor = async (request: Request, claimedName?: unknown): Promise<Actor> => {
   // Built from the URL and headers: `new NextRequest(request)` throws when the Request comes from another copy of the
   // class, as a route handler's does under the dev server.
   const identity = resolveIdentity(request instanceof NextRequest ? request : new NextRequest(request.url, { headers: request.headers }), null);
   identity.aiName ??= cleanName(request.headers.get('user-agent')?.split(/[\s/]/)[0]);
   identity.ownerName ??= cleanName(claimedName);
-  return (await ensureAiActor(identity)).username;
+  return ensureAiActor(identity);
 };

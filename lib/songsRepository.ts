@@ -19,6 +19,8 @@ export type SongRecord = {
   id: string;
   title: string;
   createdBy: string | null;
+  /** The account behind createdBy, where it is one. Only getSongById loads it, for ownership checks. */
+  createdByUserId?: string | null;
   createdAt: string;
   archived: boolean;
   draft: boolean;
@@ -795,7 +797,7 @@ export const addSongTags = async (songId: string, newTags: string[]): Promise<So
 
 export const getSongById = async (songId: string): Promise<SongRecord | null> => {
   const rows = await sql`
-    select id, title, created_by as "createdBy", created_at as "createdAt", archived, draft, tags
+    select id, title, created_by as "createdBy", created_by_user_id as "createdByUserId", created_at as "createdAt", archived, draft, tags
     from songs where id = ${songId}
   `;
   const typedRows = rows as SongRowResult[];
